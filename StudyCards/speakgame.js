@@ -22,7 +22,7 @@ function skNormJa(text) {
 }
 function skNorm(text, lang) {
   if (lang === 'ja') return skNormJa(text);
-  let t = String(text || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[¿¡!?.,;:"“”«»()\[\]{}…]/g, ' ').replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
+  let t = (typeof langFold === 'function' ? langFold(String(text || '').toLowerCase(), lang).replace(RTL_PUNCT, ' ') : String(text || '').toLowerCase()).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[¿¡!?.,;:"“”«»()\[\]{}…]/g, ' ').replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
   for (const a of (SK_ARTICLES[lang] || []).slice().sort((x, y) => y.length - x.length)) {
     const art = a.normalize('NFD').replace(/[̀-ͯ]/g, '');
     if (art.endsWith("'") ? t.startsWith(art) : t.startsWith(art + ' ')) { t = t.slice(art.length).trim(); break; }

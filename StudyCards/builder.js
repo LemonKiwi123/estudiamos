@@ -681,7 +681,7 @@ const bldGloss = c => c.gloss || (bld.lang === 'es' || bld.lang === 'fr' ? (c.k 
 views.builder = () => {
   if (!bld) { view = { name: 'home' }; return views.home(); }
   const d = deckById(bld.deckId), L = BLD_LANGS[bld.lang], line = bld.line.map(id => bld.tray.find(t => t.id === id));
-  const chipH = (c, where, idx) => `<button type="button" class="bld-chip t-${bldType(c)}${where === 'line' && idx === bld.bad ? ' bad' : ''}${where === 'tray' && bld.hint === c.id ? ' hint' : ''}" data-act="${where === 'line' ? 'bldRemove' : 'bldPick'}" data-id="${c.id}" ${bld.done ? 'disabled' : ''} title="${esc(bldTag(c))}: ${esc(BLD_TYPES[bldType(c)]?.[1] || '')}">
+  const chipH = (c, where, idx) => `<button type="button" class="bld-chip t-${bldType(c)}${where === 'line' && idx === bld.bad ? ' bad' : ''}${where === 'tray' && bld.hint === c.id ? ' hint' : ''}" data-act="${where === 'line' ? 'bldRemove' : 'bldPick'}" data-id="${c.id}" ${bld.done ? 'disabled' : ''}${rtlAttrs(bld.lang)} title="${esc(bldTag(c))}: ${esc(BLD_TYPES[bldType(c)]?.[1] || '')}">
       ${bld.tags ? `<span class="t">${esc(bldTag(c))}</span>` : ''}<span class="w">${esc(c.w)}</span>${bld.meanings && where === 'tray' && bldGloss(c) ? `<span class="g">${esc(bldGloss(c))}</span>` : ''}</button>`;
   const types = [...new Set(bld.tray.map(bldType))];
   return `
@@ -691,13 +691,13 @@ views.builder = () => {
     ${typeof bldModeTabs === 'function' ? bldModeTabs('build') : ''}
     <div class="flash bld-board" style="min-height:0">
       <div class="muted small">${bld.frame ? `Fill each blank with the right ${esc(bldPosNames())}. The other words are already in place. It only counts if it follows the grammar rules.` : `Tap or drag words to build a sentence in ${esc(L.name)}. Drag a word out to take it back. It only counts if it follows the grammar rules.`}</div>
-      <div class="bld-line ${bld.done ? 'done' : ''}" aria-label="Your sentence">${bld.frame ? bldFrameHtml(chipH) : line.length ? line.map((c, i) => (bld.gap === i ? '<span class="bld-gap" aria-label="empty spot"></span>' : '') + chipH(c, 'line', i)).join('') : '<span class="muted">Your sentence goes here…</span>'}</div>
+      <div class="bld-line ${bld.done ? 'done' : ''}" aria-label="Your sentence"${rtlAttrs(bld.lang)}>${bld.frame ? bldFrameHtml(chipH) : line.length ? line.map((c, i) => (bld.gap === i ? '<span class="bld-gap" aria-label="empty spot"></span>' : '') + chipH(c, 'line', i)).join('') : '<span class="muted">Your sentence goes here…</span>'}</div>
       ${bldHeatHTML(line)}
       ${bld.msg ? `<div class="bld-msg ${bld.done ? 'ok' : bld.gap != null ? 'ex' : 'no'}">${bld.msg}</div>` : ''}
       ${bld.showEx && !bld.done ? `<div class="bld-msg ex">💡 One sentence you could make: <b>${esc(bldSentence(bld.example, bld.lang))}</b>${bld.english ? ` <span class="muted">(${esc(bld.english)})</span>` : ''}</div>` : ''}
     </div>
     <div class="bld-key" aria-label="Color key">${Object.entries(BLD_TYPES).filter(([k]) => types.includes(k)).map(([k, [name, what]]) => `<span class="bld-key-i t-${k}" title="${esc(what)}"><i></i>${name}</span>`).join('')}</div>
-    <div class="bld-tray">${bld.tray.filter(c => !c.used).map(c => chipH(c, 'tray')).join('') || '<span class="muted small">All the words are in your sentence.</span>'}</div>
+    <div class="bld-tray"${rtlAttrs(bld.lang)}>${bld.tray.filter(c => !c.used).map(c => chipH(c, 'tray')).join('') || '<span class="muted small">All the words are in your sentence.</span>'}</div>
     <div class="bld-actions">
       ${bld.done ? `<button type="button" class="btn primary big" data-act="bldNew">Next sentence ▶</button>` : `
       <button type="button" class="btn" data-act="bldUndo" ${line.length ? '' : 'disabled'}>↩️ Undo</button>
@@ -921,8 +921,7 @@ Object.assign(actions, { bldWords: () => bldWordsDialog() });
   const lineEl = () => document.querySelector('.bld-line');
   const dropIndex = (line, x, y) => {
     const chips = [...line.querySelectorAll('.bld-chip')].filter(c => +c.dataset.id !== d.id);
-    for (let i = 0; i < chips.length; i++) { const r = chips[i].getBoundingClientRect(); if (y < r.top) return i; if (y <= r.bottom && x < r.left + r.width / 2) return i; }
-    return chips.length;
+    return rtlDropIndex(chips.map(c => c.getBoundingClientRect()), x, y, rtlIsRtlEl(line));   // ↔️ rtl.js: reading order, right to left too
   };
   const clearMark = () => { document.querySelectorAll('.bld-mark').forEach(m => m.remove()); lineEl()?.classList.remove('drop'); };
   const end = () => { if (!d) return; d.ghost?.remove(); d.el.classList.remove('dragging'); clearMark(); document.body.classList.remove('bld-dragging'); d = null; };
