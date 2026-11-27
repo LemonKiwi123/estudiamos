@@ -52,17 +52,25 @@ const rtlIsRtlEl = el => !!el && getComputedStyle(el).direction === 'rtl';
 
 /* ---------- Turning it on in the page ----------
    Watches what the app draws (render() replaces the page, games write their own boxes) and sets dir where needed. */
-const RTL_SEL = RTL_LANGS.map(l => `[lang="${l}" i],[lang^="${l}-" i]`).join(',');
 function rtlFix(root) {
   if (!root || root.nodeType !== 1 && root.nodeType !== 11) return;
-  if (root.nodeType === 1 && root.matches(RTL_SEL) && !root.hasAttribute('dir')) root.setAttribute('dir', 'rtl');
-  for (const el of root.querySelectorAll(RTL_SEL)) if (!el.hasAttribute('dir')) el.setAttribute('dir', 'rtl');
+  const byLang = el => { if (!el.hasAttribute('dir') && isRtl(el.getAttribute('lang'))) el.setAttribute('dir', 'rtl'); };
+  if (root.nodeType === 1 && root.hasAttribute('lang')) byLang(root);
+  for (const el of root.querySelectorAll('[lang]')) byLang(el);
   if (!hasRtl(root.textContent)) return;
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => hasRtl(n.data) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
   const done = new Set();
   for (let t = walk.nextNode(); t; t = walk.nextNode()) {
     const p = t.parentElement; if (!p || done.has(p)) continue; done.add(p);
-    const el = rtlBlockFor(p); if (el && !el.hasAttribute('dir')) el.setAttribute('dir', 'auto');
+    const el = rtlBlockFor(p); if (el && !el.hasAttribute('dir')) { el.setAttribute('dir', 'auto'); rtlKeepLtr(el); }
+  }
+}
+// inside text that turned right to left, an English part in its own tag (a translation under an example) stays left to right
+function rtlKeepLtr(el) {
+  for (const k of el.querySelectorAll('*')) {
+    if (k.hasAttribute('dir') || k.parentElement.closest('[dir]') !== el) continue;   // already done, or inside a part that was
+    const t = k.textContent, first = t.match(/\p{L}/u);
+    if (first && !hasRtl(t)) k.setAttribute('dir', 'auto');
   }
 }
 // the element that holds the text as one paragraph: climb out of plain inline tags (b, i, span…) to the first box

@@ -22,9 +22,9 @@ async function rsLoad(lang) {
 /* the words of a sentence, without the opening ¿¡ and the closing . ? ! (those are shown for you) */
 function rsTokens(text, lang) {
   if (RS_NOSPACE.has(lang)) return String(text).replace(/[。．！？!?]+$/, '').split('|').filter(Boolean);
-  return String(text).trim().replace(/^[¿¡\s]+/, '').replace(/[\s.!?…»"]+$/, '').split(/\s+/).filter(Boolean);
+  return String(text).trim().replace(/^[¿¡\s]+/, '').replace(/[\s.!?…»"؟۔]+$/, '').split(/\s+/).filter(Boolean);
 }
-const rsEnd = (text, lang) => RS_NOSPACE.has(lang) ? (/[。！？]$/.exec(text)?.[0] || '。') : (/[.!?…]+$/.exec(String(text).trim())?.[0] || '.');
+const rsEnd = (text, lang) => RS_NOSPACE.has(lang) ? (/[。！？]$/.exec(text)?.[0] || '。') : (/[.!?…؟۔]+$/.exec(String(text).trim())?.[0] || '.');
 const rsPlain = (text, lang) => RS_NOSPACE.has(lang) ? String(text).replace(/\|/g, '') : String(text).trim();
 const rsKey = (w, lang) => (RS_NOSPACE.has(lang) ? w : rsLow(w, lang)).replace(/[^\p{L}\p{N}'’-]/gu, '');
 /* your deck's cards that have an example sentence in this language (and its English) */
