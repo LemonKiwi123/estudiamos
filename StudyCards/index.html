@@ -52,6 +52,14 @@ body.look-pro .friend-tip,body.look-pro #friendToast,body.look-pro .mascot{displ
 html,body{margin:0}
 body{background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
+/* ↔️ right-to-left language content (rtl.js sets dir): system fonts that have Hebrew and Arabic letters, nothing downloaded */
+:root{--rtl-font:"Segoe UI","Noto Sans Hebrew","Noto Sans Arabic","Noto Naskh Arabic","Arial Hebrew","Geeza Pro","Tahoma",system-ui,sans-serif}
+[dir]:dir(rtl),[dir]:dir(rtl) *{font-family:var(--rtl-font)}
+:lang(ar):dir(rtl),:lang(fa):dir(rtl),:lang(ur):dir(rtl){line-height:1.45}
+[dir=rtl] .bld-chip .t,[dir=rtl] .bld-chip .g{direction:ltr;unicode-bidi:isolate}
+[dir=rtl] .bld-chip .w{unicode-bidi:plaintext}
+[dir=rtl] .rs-end{margin-left:0;margin-right:-4px}
+.bld-line[dir=rtl]>.muted,.bld-tray[dir=rtl]>.muted{direction:ltr}
 a{color:var(--accent);cursor:pointer;text-decoration:none}
 a:hover{text-decoration:underline}
 h1,h2,h3{margin:0;line-height:1.25}
@@ -2864,6 +2872,7 @@ const quizAtEnd = () => quiz?.prefs?.reveal === 'end';
 let quizPrefs = { ...QUIZ_DEFAULTS };
 function norm(s) {
   s = String(s || '').toLowerCase().normalize('NFKC');
+  if (typeof langFold === 'function') s = langFold(s).replace(RTL_PUNCT, ' ');   // ↔️ rtl.js: Hebrew niqqud, Arabic harakat… may be left out
   if (S.settings.ignoreAccents) s = s.normalize('NFD').replace(/[̀-ͯ]/g, '');
   return s.replace(/[¿?¡!.,;:"'“”‘’«»()[\]…\-–—]/g, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -3571,6 +3580,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('DOMContentLoaded', () => boot());
 </script>
+<script src="rtl.js"></script>
 <script src="mascot.js"></script>
 <script src="rich.js"></script>
 <script src="cardfmt.js"></script>

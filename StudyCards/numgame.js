@@ -128,14 +128,15 @@ function ngQuestion() {
   ng.q = q; ng.t0 = Date.now();
   if (['hear', 'abcHear', 'abcSpell'].includes(ng.mode)) setTimeout(() => ng?.q === q && ngSay(q.say, ng.mode === 'abcSpell'), 250);
 }
-const ngNorm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[\s-]+/g, ' ').trim();
+const ngFold = s => typeof langFold === 'function' ? langFold(String(s), ng?.lang) : String(s);   // ↔️ rtl.js: niqqud / harakat may be left out
+const ngNorm = s => ngFold(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[\s-]+/g, ' ').trim();
 function ngAnswer(given) {
   const q = ng.q; if (!q || q.given != null) return;
   q.given = given;
   q.ok = ng.mode === 'type' ? ngNorm(given) === ngNorm(q.answer) : given === q.answer;
   q.close = ng.mode === 'type' && !q.ok && ngNorm(given).replace(/ /g, '') === ngNorm(q.answer).replace(/ /g, '');
   if (q.close) q.ok = true;
-  q.accentMiss = ng.mode === 'type' && q.ok && String(given).trim().toLowerCase().replace(/[\s-]+/g, ' ') !== q.answer.toLowerCase().replace(/[\s-]+/g, ' ');
+  q.accentMiss = ng.mode === 'type' && q.ok && ngFold(String(given)).trim().toLowerCase().replace(/[\s-]+/g, ' ') !== ngFold(q.answer).toLowerCase().replace(/[\s-]+/g, ' ');
   if (q.ok) { ng.right++; ng.streak++; ng.best = Math.max(ng.best, ng.streak); } else ng.streak = 0;
   ng.log.push({ ...q });
   let wait = 0;   // 🎺

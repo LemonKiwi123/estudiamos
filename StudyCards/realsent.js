@@ -22,9 +22,9 @@ async function rsLoad(lang) {
 /* the words of a sentence, without the opening ¿¡ and the closing . ? ! (those are shown for you) */
 function rsTokens(text, lang) {
   if (RS_NOSPACE.has(lang)) return String(text).replace(/[。．！？!?]+$/, '').split('|').filter(Boolean);
-  return String(text).trim().replace(/^[¿¡\s]+/, '').replace(/[\s.!?…»"]+$/, '').split(/\s+/).filter(Boolean);
+  return String(text).trim().replace(/^[¿¡\s]+/, '').replace(/[\s.!?…»"؟۔]+$/, '').split(/\s+/).filter(Boolean);
 }
-const rsEnd = (text, lang) => RS_NOSPACE.has(lang) ? (/[。！？]$/.exec(text)?.[0] || '。') : (/[.!?…]+$/.exec(String(text).trim())?.[0] || '.');
+const rsEnd = (text, lang) => RS_NOSPACE.has(lang) ? (/[。！？]$/.exec(text)?.[0] || '。') : (/[.!?…؟۔]+$/.exec(String(text).trim())?.[0] || '.');
 const rsPlain = (text, lang) => RS_NOSPACE.has(lang) ? String(text).replace(/\|/g, '') : String(text).trim();
 const rsKey = (w, lang) => (RS_NOSPACE.has(lang) ? w : rsLow(w, lang)).replace(/[^\p{L}\p{N}'’-]/gu, '');
 /* your deck's cards that have an example sentence in this language (and its English) */
@@ -278,13 +278,13 @@ views.realsent = () => {
     <div class="flash bld-board" style="min-height:0">
       <div class="muted small">${rs.frame ? `Fill each blank with the right word to say this in ${esc(RS_LANGS[rs.lang])}:` : `Tap or drag the words into order to say this in ${esc(RS_LANGS[rs.lang])}:`}</div>
       <div class="rs-en">“${esc(s.en)}”${s.mine ? ' <span class="pill">from your card</span>' : ''}</div>
-      <div class="bld-line ${rs.done ? 'done' : ''}" aria-label="Your sentence">${lineHtml ? lineHtml + `<span class="rs-end">${esc(rsEnd(s.text, rs.lang))}</span>` : '<span class="muted">Your sentence goes here…</span>'}</div>
+      <div class="bld-line ${rs.done ? 'done' : ''}" aria-label="Your sentence"${rtlAttrs(rs.lang)}>${lineHtml ? lineHtml + `<span class="rs-end">${esc(rsEnd(s.text, rs.lang))}</span>` : '<span class="muted">Your sentence goes here…</span>'}</div>
       ${typeof rsHeatHTML === 'function' ? rsHeatHTML(built) : ''}
       ${rs.msg ? `<div class="bld-msg ${rs.done ? 'ok' : 'no'}">${rs.msg}${rs.done ? `<br><b lang="${rs.lang}">${esc(rsPlain(s.text, rs.lang))}</b>` : ''}</div>` : ''}
       <div class="muted small rs-src">Sentence: ${esc(s.src)}</div>
     </div>
     ${tags && types.length && typeof BLD_TYPES !== 'undefined' ? `<div class="bld-key" aria-label="Color key">${Object.entries(BLD_TYPES).filter(([k]) => types.includes(k)).map(([k, [name, what]]) => `<span class="bld-key-i t-${k}" title="${esc(what)}"><i></i>${k === 'part' ? 'particle' : name}</span>`).join('')}</div>` : ''}
-    <div class="bld-tray">${rs.tray.filter(c => !c.used && !c.gone).map(c => chip(c, 'tray')).join('') || '<span class="muted small">All the words are in your sentence.</span>'}</div>
+    <div class="bld-tray"${rtlAttrs(rs.lang)}>${rs.tray.filter(c => !c.used && !c.gone).map(c => chip(c, 'tray')).join('') || '<span class="muted small">All the words are in your sentence.</span>'}</div>
     <div class="bld-actions">
       ${rs.done ? `<button type="button" class="btn" data-act="rsSay" ${rs.reading ? 'disabled' : ''}>🔊 Hear it again</button><button type="button" class="btn primary big" data-act="rsNext" ${rs.reading ? 'disabled aria-busy="true"' : ''}>${rs.reading ? '🔊 Listen…' : 'Next sentence ▶'}</button>` : `
       <button type="button" class="btn" data-act="rsUndo" ${anyPlaced ? '' : 'disabled'}>↩️ Undo</button>

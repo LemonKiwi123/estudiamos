@@ -252,8 +252,7 @@ function rsGloss(word, lang) {
   const lineEl = () => document.querySelector('.bld-line');
   const dropIndex = (line, x, y) => {
     const chips = [...line.querySelectorAll('.bld-chip[data-id]')].filter(c => +c.dataset.id !== d.id);
-    for (let i = 0; i < chips.length; i++) { const r = chips[i].getBoundingClientRect(); if (y < r.top) return i; if (y <= r.bottom && x < r.left + r.width / 2) return i; }
-    return chips.length;
+    return rtlDropIndex(chips.map(c => c.getBoundingClientRect()), x, y, rtlIsRtlEl(line));   // ↔️ rtl.js: reading order, right to left too
   };
   const clearMark = () => { document.querySelectorAll('.bld-mark').forEach(m => m.remove()); lineEl()?.classList.remove('drop'); document.querySelectorAll('.bld-slot.over').forEach(s => s.classList.remove('over')); };
   const end = () => { if (!d) return; d.ghost?.remove(); d.el.classList.remove('dragging'); clearMark(); document.body.classList.remove('bld-dragging'); d = null; };
