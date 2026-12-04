@@ -5,7 +5,23 @@
    short (n noun, v verb, a describing word, d adverb, p pronoun, t determiner / number, r preposition, c conjunction,
    x small word) and are spelled out at load. Words with ו / ה / ב / ל / מ / ש / כ stuck on the front (והילד, בבית,
    שאני) are found from the plain word by rstag-he.js. Loaded after rsdict.js. */
-RS_DICT_SRC.he = `לקחת|v|to take / you took
+RS_DICT_SRC.he = `לקח|v|took
+חברי|n|my friends / friends of
+בתי|n|my daughter / houses of
+כפי|c|as (כפי ש: as)
+שים|v|put! (שים לב: pay attention)
+עלייך|p|on you / about you (woman)
+ים|n|sea
+להחליף|v|to change / to swap
+שבר|v|broke
+פני|n|face of (לפני: before)
+להגן|v|to defend / to protect
+להיות|v|to be
+לבוא|v|to come
+לרוץ|v|to run
+לשיר|v|to sing
+לקום|v|to get up
+לקחת|v|to take / you took
 לחכות|v|to wait
 יכולתך|n|your ability (כמיטב יכולתך: as best you can)
 יכולות|v|can (women)

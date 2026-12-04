@@ -3,7 +3,7 @@
    Hebrew sticks short words onto the front of the next word: ו (and), ה (the), ב (in), ל (to), מ (from), ש (that),
    כ (like / as), כש (when) — והילד, בבית, שאני, כשהגעתי. A word is looked up as it is first (the Sentence Builder's
    words, the list in rsdict-he.js, your own cards); if no list knows it, those letters are taken off the front one
-   at a time and the rest is looked up again. The rest must be a known word of two letters or more, so a word that only
+   at a time and the rest is looked up again. The rest must be a known word of two letters or more (a two-letter noun, verb or describing word only after ו / ה), so a word that only
    looks as if it starts with one of them (למד, משהו) is found whole first. Vowel points are taken off before looking.
    No guessing: a word no list knows, with or without those letters, gets no label. Loaded after rstag.js,
    rsdict-he.js and builder-he.js. */
@@ -72,6 +72,7 @@ function rsHeAnalyse(w) {
     if (!hit && /^\d/.test(rest)) hit = ['det', ''];
     if (!hit && /[בלכ]$/.test(p)) { const r2 = 'ה' + rest; const h2 = rsHeWhole(r2); if (h2) { hit = h2; rest = r2; } }   // בבית = ב + הבית
     if (!hit) continue;
+    if (rest.length === 2 && !/[וה]$/.test(p) && /^(noun|verb|adj)$/.test(hit[0]) && !RS_CLOSED.he.verb.has(rest)) continue;   // להגן is not ל + גן: a two-letter noun, verb or describing word only after ו / ה
     if (p !== 'ו' && (hit[0] === 'conj' || hit[0] === 'part' && !/^(לא|אי|אף|אין)/.test(rest))) continue;   // ש + אבל makes no sense (שלא, שאינני are fine)
     out = { t: hit[0], g: hit[1], pre: p, pg, rest };
     break;
@@ -89,8 +90,10 @@ function rsHeAnalyse(w) {
     for (let i = 0; i < out.length; i++) {
       // הזה / הזאת / האלה after a noun point at it; זה at the start stands for it
       if (/^(הזה|הזאת|הזו|האלה|ההוא|ההיא)$/.test(low[i]) && /^(noun|adj)$/.test(out[i - 1] || '')) out[i] = 'det';
+      // אוכל (food / eats), משחק (game / plays): after the one doing it, it is the verb — תום אוכל תפוח
+      if (/^(אוכל|משחק)$/.test(low[i]) && /^(noun|pron)$/.test(out[i - 1] || '') && !/^(של|את)$/.test(low[i - 1])) out[i] = 'verb';
       // את before a noun with ה is the object marker, not “you”
-      if (low[i] === 'את' && /^ה/.test(low[i + 1] || '') && out[i + 1] !== 'verb') out[i] = 'part';
+      if (low[i] === 'את' && (/^ה/.test(low[i + 1] || '') && out[i + 1] !== 'verb' || /^(זה|זאת|זו|כל|מה|מי|עצמי|עצמו|עצמה|עצמך|שני|שתי)$/.test(low[i + 1] || '') || out[i + 1] === 'noun' && RS_DICT_GET('he', low[i + 1])?.[1] && /^[A-Z]/.test(RS_DICT_GET('he', low[i + 1])[1]))) out[i] = 'part';   // את זה, את תום
     }
     return out;
   };
