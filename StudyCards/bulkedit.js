@@ -84,7 +84,7 @@ function openBulkAdd() {
    Works on the words only, so colors and highlights in rich text are kept. Brackets without a partner are left alone. */
 const STRIP_KINDS = { round: ['(', ')', '( ) parentheses'], square: ['[', ']', '[ ] brackets'], curly: ['{', '}', '{ } curly braces'] };
 const STRIP_MODES = { all: ['Brackets and the text inside', '“gato (m.)” → “gato”'], inner: ['Only the text inside (keep the brackets)', '“gato (m.)” → “gato ()”'], marks: ['Only the brackets (keep the text)', '“gato (m.)” → “gato m.”'] };
-let stripPrefs = { kinds: ['round', 'square'], fields: ['front', 'back'], mode: 'all', fmt: false, n2f: false, nclr: false, caps: false };
+let stripPrefs = { kinds: ['round', 'square'], fields: ['front', 'back'], mode: 'none', fmt: false, n2f: false, nclr: false, caps: false };
 function stripMask(str, kinds) {   // which characters to delete. kinds.mode: 'all' = the pair + what's inside (+ spaces before it), 'inner' = only what's inside, 'marks' = only the brackets
   const mode = kinds.mode || 'all';
   const open = {}, close = {}; for (const k of kinds) { const [o, c] = STRIP_KINDS[k]; open[o] = c; close[c] = o; }
@@ -165,8 +165,9 @@ function openBulkStrip() {
     const o = read(), p = $('#stripPreview'), f = $('#stripForm')?.closest('form'); if (!p) return;
     f.querySelector('#stripKinds').style.display = o.mode === 'none' ? 'none' : '';
     f.querySelector('#n2fClear').style.display = o.n2f ? 'flex' : 'none';
-    if (o.mode === 'none' && !o.fmt && !o.n2f && !o.caps) { p.innerHTML = '<div class="muted small">Choose what to delete, tick a Formatting option, or add notes to the front.</div>'; return; }
-    if ((o.mode !== 'none' && !o.kinds.length) || (!o.fields.length && (o.mode !== 'none' || o.fmt || o.caps))) { p.innerHTML = '<div class="muted small">Pick at least one kind of bracket and one part of the card.</div>'; return; }
+    const br = o.mode !== 'none' && o.kinds.length > 0;   // brackets only count when a kind is ticked; nothing else needs a bracket choice
+    if (!br && !o.fmt && !o.n2f && !o.caps) { p.innerHTML = `<div class="muted small">${o.mode !== 'none' ? 'Pick at least one kind of bracket, or choose' : 'Choose'} something to do: brackets, a Formatting option, or notes to the front.</div>`; return; }
+    if (!o.fields.length && (br || o.fmt || o.caps)) { p.innerHTML = '<div class="muted small">Pick at least one part of the card under From.</div>'; return; }
     const plan = planFor(o), nb = plan.filter(x => Object.keys(x.ch).length).length, nf = plan.filter(x => x.fm.length).length, nn = plan.filter(x => x.nt).length, ns = plan.filter(x => x.sc?.length).length;
     const parts = [nb && `brackets on ${nb}`, nf && `formatting on ${nf}`, nn && `notes added to ${nn}`, ns && `capitals on ${ns}`].filter(Boolean);
     p.innerHTML = plan.length ? `<div class="small"><b>${plan.length}</b> of ${cards.length} selected card${cards.length === 1 ? '' : 's'} will change${parts.length > 1 ? ` (${parts.join(', ')})` : ''}.</div>` +
@@ -197,8 +198,9 @@ function openBulkStrip() {
     onOpen: () => { const f = $('#stripForm')?.closest('form'); f.addEventListener('change', preview); preview(); },
     onOk: () => {
       const o = read(), { kinds, fields, mode, fmt, n2f, nclr, caps } = o;
-      if (mode === 'none' && !fmt && !n2f && !caps) { toast('Choose what to delete, tick a Formatting option, or add notes to the front'); return false; }
-      if ((mode !== 'none' && !kinds.length) || (!fields.length && (mode !== 'none' || fmt || caps))) { toast('Pick a kind of bracket and a part of the card'); return false; }
+      const br = mode !== 'none' && kinds.length > 0;
+      if (!br && !fmt && !n2f && !caps) { toast('Choose something to do: brackets, a Formatting option, or notes to the front'); return false; }
+      if (!fields.length && (br || fmt || caps)) { toast('Pick at least one part of the card under From'); return false; }
       stripPrefs = { kinds: mode === 'none' ? stripPrefs.kinds : [...kinds], fields, mode, fmt, n2f, nclr: n2f ? nclr : stripPrefs.nclr, caps };
       const plan = planFor(o);
       if (!plan.length) { toast('Nothing to change on those cards'); return; }
