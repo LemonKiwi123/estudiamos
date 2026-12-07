@@ -57,7 +57,7 @@ function sgStuckMenu() {
     { label: '🏘️ Go back to the last town', sub: 'Walk into the last town you visited. Your ship waits where you left it.', fn: () => sgStuckTown() },
   ], () => sgMainMenu());
 }
-{ const before = sgMainMenuMore; sgMainMenuMore = () => [...before(), { label: '🆘 I’m stuck', sub: 'Get out of a glitch: an open spot, outside, or back to town.', fn: () => sgStuckMenu() }]; }
+{ const before = sgMainMenuMore; sgMainMenuMore = () => [...before(), { label: '🆘 I’m stuck', fn: () => sgStuckMenu() }]; }
 
 /* loading a save where the hero stands inside a wall: move to an open spot (checks the map's tiles only) */
 function sgFix14(s) {
