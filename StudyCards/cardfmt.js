@@ -73,7 +73,7 @@ const CF_LIST_ICONS = {
 };
 function cfTools(id, align) {
   const b = (act, v, label, title, on) => `<button type="button" class="tool${on ? ' cf-on' : ''}" data-act="${act}" data-ed="${id}" data-v="${v}" title="${title}" aria-label="${title}"${on == null ? '' : ` aria-pressed="${!!on}"`}>${label}</button>`;
-  return [b('edCase', 'up', 'AA', 'UPPER CASE: make the selected letters capitals'), b('edCase', 'low', 'aa', 'lower case: make the selected letters small'),
+  return [b('edCase', 'up', 'AA', 'UPPER CASE: make the selected letters capitals'), b('edCase', 'low', 'aa', 'lower case: make the selected letters small'), b('edCase', 'sent', 'Aa', 'Sentence capitals: a capital letter at the start of every sentence (in the selected text, or the whole side)'),
     b('edList', 'bullet', CF_LIST_ICONS.bullet, 'Bulleted list'), b('edList', 'dash', CF_LIST_ICONS.dash, 'List with dashes'), b('edList', 'num', CF_LIST_ICONS.num, 'Numbered list'),
     ...['left', 'center', 'right'].map(a => b('edAlign', a, CF_SVG(`<path d="${CF_LINES[a]}"/>`), a === 'center' ? 'Center the text on this side (normal)' : `Move the text on this side to the ${a}`, (align || 'center') === a)),
     b('edFocus', '', '🎯', 'Focus select: in review, show or read aloud only the selected text. The rest stays on the card.')];
@@ -154,6 +154,55 @@ function cfCase(id, up) {
     return t;
   }));
 }
+/* Sentence capitals: the first letter of every sentence becomes a capital. A sentence starts at the beginning, on a new line or list item,
+   and after . ! ? … (closing quotes and brackets may follow, then a space). Other letters are left as they are, so names and acronyms stay.
+   A sentence that starts with a number gets no capital. only: a Set of the text nodes that may change (null = all). Returns the changed nodes. */
+const CF_END = /[.!?…。！？]/u, CF_CLOSE = /["'”’»)\]}]/u;
+// a period after these is not the end of a sentence (one-letter pieces like e.g. / i.e. / a.m. are skipped too)
+const CF_ABBR = new Set(['mr', 'mrs', 'ms', 'dr', 'prof', 'sr', 'sra', 'srta', 'dra', 'st', 'vs', 'etc', 'ej', 'fig', 'nr', 'bzw', 'usw', 'ca', 'vgl', 'mme', 'mlle', 'av', 'pág', 'núm']);
+function cfSentenceCase(root, only, lang) {
+  const up = ch => { try { return ch.toLocaleUpperCase(lang || undefined); } catch { return ch.toUpperCase(); } }, changed = [];
+  let start = true, end = false, word = '';
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    if (n.nodeType === 1) { if (/^(BR|DIV|P|LI|UL|OL)$/.test(n.tagName)) { start = true; end = false; word = ''; } continue; }
+    const may = !only || only.has(n), chars = [...n.nodeValue]; let out = '';
+    for (let i = 0; i < chars.length; i++) {
+      const ch = chars[i];
+      if (end && /\s/u.test(ch)) { start = true; end = false; }
+      else if (end && !CF_CLOSE.test(ch) && !CF_END.test(ch)) end = false;
+      const letter = /\p{L}/u.test(ch);
+      if (start && letter) {
+        let rest = ''; for (let j = i + 1; j < chars.length && /\p{L}/u.test(chars[j]); j++) rest += chars[j];
+        const mixed = /\p{Lu}/u.test(rest) && /\p{Ll}/u.test(ch);   // iPhone, eBay: leave as they are
+        out += may && !mixed ? up(ch) : ch; start = false; word = ch; continue;
+      }
+      if (start && /\p{N}/u.test(ch)) start = false;
+      if (CF_END.test(ch) && !(ch === '.' && (word.length === 1 || CF_ABBR.has(word.toLowerCase())))) end = true;
+      word = letter ? word + ch : '';
+      out += ch;
+    }
+    if (out !== n.nodeValue) { n.nodeValue = out; changed.push(n); }
+  }
+  return changed;
+}
+/* the same for plain text (lines split by \n) and for a side's saved HTML */
+function cfSentenceText(s, lang) {
+  if (!s) return s; const box = document.createElement('div');
+  String(s).split('\n').forEach((line, i) => { if (i) box.append(document.createElement('br')); box.append(line); });
+  cfSentenceCase(box, null, lang);
+  return [...box.childNodes].map(n => n.nodeType === 1 ? '\n' : n.nodeValue).join('');
+}
+function cfSentenceHtml(h, lang) { if (!h) return h; const m = CF_ALIGN.exec(h), box = cfBody(m ? m[2] : h); return cfSentenceCase(box, null, lang).length ? cfWrap(box.innerHTML, m?.[1]) : h; }
+function cfSentence(id) {   // the toolbar button: the selected text, or the whole side when nothing is selected
+  const ed = document.getElementById(id); if (!ed?.isContentEditable) return;
+  cfLive(id, ed);
+  const r = edRange && edId === id && ed.contains(edRange.commonAncestorContainer) && !edRange.collapsed ? edRange : null, hasSel = !!(r && cfSelected(ed, r).length);
+  if (!ed.textContent.trim()) { toast('Type some text on the card first'); return; }
+  let n = 0;
+  cfEdit(id, (root, sel, e) => { const pieces = sel.map(cfCut); n = cfSentenceCase(root, hasSel ? new Set(pieces.filter(p => p.nodeType === 3)) : null, e.lang).length; return pieces; }, hasSel);
+  if (!n) toast('Every sentence there already starts with a capital');
+}
 const cfMark = (n, v) => { const sp = document.createElement('span'); sp.dataset.focus = v; n.replaceWith(sp); sp.append(n); };
 /* take the focus marks off; any color or size the browser put on the same span stays. Returns the pieces that were marked, with their kind of mark. */
 function cfUnmark(root) {
@@ -182,7 +231,7 @@ function cfList(id, kind) {
   for (const l of here()) { if (l.tagName === tag) l.dataset.list = kind; else delete l.dataset.list; }
 }
 Object.assign(actions, {
-  edCase: el => cfCase(el.dataset.ed, el.dataset.v === 'up'),
+  edCase: el => el.dataset.v === 'sent' ? cfSentence(el.dataset.ed) : cfCase(el.dataset.ed, el.dataset.v === 'up'),
   edList: el => cfList(el.dataset.ed, el.dataset.v),
   edAlign: el => cfSetAlign(el.dataset.ed, el.dataset.v),
   edFocus: el => cfFocus(el.dataset.ed, el.dataset.k),
