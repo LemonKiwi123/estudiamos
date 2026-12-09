@@ -33,7 +33,7 @@ console.log(`  ${walk(www).length} app files`);
 
 // 2. resources: the launcher icon
 const res = path.join(OUT, 'res');
-for (const [dpi, icon] of [['mipmap-xxhdpi', 'icon-180.png'], ['mipmap-xxxhdpi', 'icon-192.png']]) { fs.mkdirSync(path.join(res, dpi), { recursive: true }); fs.copyFileSync(path.join(APP, icon), path.join(res, dpi, 'ic_launcher.png')); }
+for (const [dpi, icon] of [['mipmap-xxhdpi', 'icon-192.png'], ['mipmap-xxxhdpi', 'icon-192.png']]) { fs.mkdirSync(path.join(res, dpi), { recursive: true }); fs.copyFileSync(path.join(APP, icon), path.join(res, dpi, 'ic_launcher.png')); }
 run(tool('aapt2'), ['compile', '--dir', res, '-o', path.join(OUT, 'res.zip')]);
 run(tool('aapt2'), ['link', '-o', path.join(OUT, 'unsigned.apk'), '-I', JAR, '--manifest', path.join(AND, 'AndroidManifest.xml'),
   '--java', path.join(OUT, 'gen'), '--version-code', String(code), '--version-name', version, '--min-sdk-version', '24', '--target-sdk-version', '35', '-0', 'wasm', path.join(OUT, 'res.zip')]);

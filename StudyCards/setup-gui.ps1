@@ -18,7 +18,7 @@ $S = @{ node = $null; ts = $null; tsUrl = $null; ips = @(); log = New-Object Sys
 function Log($t) { $S.log.Add($t) }
 
 # ---------- look ----------
-$blue = [Drawing.Color]::FromArgb(59, 84, 232); $ink = [Drawing.Color]::FromArgb(30, 34, 48); $muted = [Drawing.Color]::FromArgb(110, 116, 130)
+$blue = [Drawing.Color]::FromArgb(47, 95, 208); $ink = [Drawing.Color]::FromArgb(30, 34, 48); $muted = [Drawing.Color]::FromArgb(110, 116, 130)
 $green = [Drawing.Color]::FromArgb(31, 154, 82); $amber = [Drawing.Color]::FromArgb(201, 138, 0)
 $fTitle = New-Object Drawing.Font('Segoe UI', 18, [Drawing.FontStyle]::Bold)
 $fText  = New-Object Drawing.Font('Segoe UI', 10.5)

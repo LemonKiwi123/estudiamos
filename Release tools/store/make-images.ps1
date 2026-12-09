@@ -1,28 +1,71 @@
-# Makes the Microsoft Store tile and logo images from StudyCards\icon-512.png (run by make-msix.js).
-param([string]$Out = (Join-Path $PSScriptRoot 'images'))
+# Draws the Estudiamos icon and saves the Microsoft Store tiles and logos (run by make-msix.js).
+# Same blue fade and same rounded square as the Leemos icon, with the two cards on it.
+# With -App it also makes the app's own icons in StudyCards (only needed if you change the drawing).
+param([string]$Out = (Join-Path $PSScriptRoot 'images'), [switch]$App)
+$ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-$src = [System.Drawing.Image]::FromFile((Join-Path $PSScriptRoot '..\..\StudyCards\icon-512.png'))
-$bg = ([System.Drawing.Bitmap]$src).GetPixel(4, 4)
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
-function Save-Img([string]$name, [int]$w, [int]$h, [int]$icon) {
-  $bmp = New-Object System.Drawing.Bitmap $w, $h
-  $g = [System.Drawing.Graphics]::FromImage($bmp)
-  $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-  $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
-  $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
-  $g.Clear($bg)
-  $g.DrawImage($src, [int](($w - $icon) / 2), [int](($h - $icon) / 2), $icon, $icon)
-  $g.Dispose()
-  $bmp.Save((Join-Path $Out $name), [System.Drawing.Imaging.ImageFormat]::Png)
-  $bmp.Dispose()
+
+function New-Round([float]$x, [float]$y, [float]$w, [float]$h, [float]$d) {   # $d = width of the corner circle
+  $p = New-Object System.Drawing.Drawing2D.GraphicsPath
+  $p.AddArc($x, $y, $d, $d, 180, 90); $p.AddArc($x + $w - $d, $y, $d, $d, 270, 90)
+  $p.AddArc($x + $w - $d, $y + $h - $d, $d, $d, 0, 90); $p.AddArc($x, $y + $h - $d, $d, $d, 90, 90)
+  $p.CloseFigure(); return $p
 }
+# $full: the blue goes all the way to the edges, for phones that cut the icon into their own shape
+function Draw-Icon($g, [float]$x0, [float]$y0, [float]$s, [bool]$full) {
+  $f = $s / 256.0
+  $rect = New-Object System.Drawing.RectangleF $x0, ($y0 - 1), $s, ($s + 2)
+  $fade = New-Object System.Drawing.Drawing2D.LinearGradientBrush $rect, ([System.Drawing.Color]::FromArgb(59, 130, 246)), ([System.Drawing.Color]::FromArgb(37, 79, 214)), 90
+  if ($full) { $g.FillRectangle($fade, $x0, $y0, $s, $s) } else { $g.FillPath($fade, (New-Round ($x0 + 8 * $f) ($y0 + 8 * $f) (240 * $f) (240 * $f) (56 * $f))) }
+  # the cards, on a 38 x 38 grid (the same drawing as the logo in the app)
+  $k = 5.91 * $f; $ox = $x0 + 10.65 * $f; $oy = $y0 + 13.65 * $f
+  $was = $g.Transform
+  $cx = $ox + 20 * $k; $cy = $oy + 19 * $k
+  $g.TranslateTransform($cx, $cy); $g.RotateTransform(8); $g.TranslateTransform(-$cx, -$cy)
+  $back = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(98, 255, 255, 255))
+  $g.FillPath($back, (New-Round ($ox + 9 * $k) ($oy + 6 * $k) (22 * $k) (26 * $k) (8 * $k)))
+  $g.Transform = $was
+  $g.FillPath([System.Drawing.Brushes]::White, (New-Round ($ox + 7 * $k) ($oy + 7 * $k) (22 * $k) (26 * $k) (8 * $k)))
+  $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(37, 99, 235)), ([Math]::Max(1.0, 2.3 * $k))
+  $pen.StartCap = 'Round'; $pen.EndCap = 'Round'
+  foreach ($l in @(@(15, 24), @(20, 24), @(25, 19))) { $g.DrawLine($pen, $ox + 12 * $k, $oy + $l[0] * $k, $ox + $l[1] * $k, $oy + $l[0] * $k) }
+}
+function New-Png([int]$w, [int]$h, [int]$icon, [bool]$full) {
+  $bmp = New-Object System.Drawing.Bitmap $w, $h
+  $g = [System.Drawing.Graphics]::FromImage($bmp); $g.SmoothingMode = 'AntiAlias'; $g.PixelOffsetMode = 'HighQuality'
+  $g.Clear([System.Drawing.Color]::Transparent)
+  Draw-Icon $g (($w - $icon) / 2) (($h - $icon) / 2) $icon $full
+  $g.Dispose(); $ms = New-Object System.IO.MemoryStream; $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
+  return ,$ms.ToArray()
+}
+function Save-Img([string]$name, [int]$w, [int]$h, [int]$icon) { [System.IO.File]::WriteAllBytes((Join-Path $Out $name), (New-Png $w $h $icon $false)) }
+
 Save-Img 'Square44x44Logo.png' 44 44 44
 Save-Img 'Square44x44Logo.targetsize-44_altform-unplated.png' 44 44 44
-Save-Img 'Square71x71Logo.png' 71 71 71
-Save-Img 'Square150x150Logo.png' 150 150 150
-Save-Img 'Square310x310Logo.png' 310 310 310
-Save-Img 'Wide310x150Logo.png' 310 150 150
+Save-Img 'Square71x71Logo.png' 71 71 56
+Save-Img 'Square150x150Logo.png' 150 150 110
+Save-Img 'Square310x310Logo.png' 310 310 220
+Save-Img 'Wide310x150Logo.png' 310 150 110
 Save-Img 'StoreLogo.png' 50 50 50
-Save-Img 'SplashScreen.png' 620 300 300
-$src.Dispose()
-Write-Output ("background " + $bg.Name)
+Save-Img 'SplashScreen.png' 620 300 200
+Write-Output "Store images saved in $Out"
+
+if ($App) {
+  $dir = (Resolve-Path (Join-Path $PSScriptRoot '..\..\StudyCards')).Path
+  foreach ($n in 192, 256, 512) { [System.IO.File]::WriteAllBytes((Join-Path $dir "icon-$n.png"), (New-Png $n $n $n $false)) }
+  # full squares: iPhone home screen (180) and Android (mask), which cut the corners themselves
+  [System.IO.File]::WriteAllBytes((Join-Path $dir 'icon-180.png'), (New-Png 180 180 180 $true))
+  foreach ($n in 192, 512) { [System.IO.File]::WriteAllBytes((Join-Path $dir "icon-mask-$n.png"), (New-Png $n $n $n $true)) }
+  # the Windows icon: every size in one file
+  $sizes = 16, 20, 24, 32, 40, 48, 64, 256; $pngs = @(); foreach ($s in $sizes) { $pngs += ,(New-Png $s $s $s $false) }
+  $ms = New-Object System.IO.MemoryStream; $bw = New-Object System.IO.BinaryWriter $ms
+  $bw.Write([uint16]0); $bw.Write([uint16]1); $bw.Write([uint16]$sizes.Count); $at = 6 + 16 * $sizes.Count
+  for ($i = 0; $i -lt $sizes.Count; $i++) {
+    $b = [byte]($sizes[$i] % 256); $bw.Write($b); $bw.Write($b); $bw.Write([uint16]0); $bw.Write([uint16]1); $bw.Write([uint16]32)
+    $bw.Write([uint32]$pngs[$i].Length); $bw.Write([uint32]$at); $at += $pngs[$i].Length
+  }
+  foreach ($p in $pngs) { $bw.Write([byte[]]$p) }
+  $bw.Flush(); [System.IO.File]::WriteAllBytes((Join-Path $dir 'estudiar.ico'), $ms.ToArray())
+  Write-Output "App icons saved in $dir"
+}

@@ -23,7 +23,7 @@
       <uap:VisualElements DisplayName="Estudiamos" Description="Flashcards, games and real sentences for learning a language, with phone sync."
         BackgroundColor="transparent" Square150x150Logo="images\Square150x150Logo.png" Square44x44Logo="images\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="images\Wide310x150Logo.png" Square71x71Logo="images\Square71x71Logo.png" Square310x310Logo="images\Square310x310Logo.png" />
-        <uap:SplashScreen Image="images\SplashScreen.png" BackgroundColor="#2f4f86" />
+        <uap:SplashScreen Image="images\SplashScreen.png" BackgroundColor="#2F5FD0" />
       </uap:VisualElements>
     </Application>
   </Applications>

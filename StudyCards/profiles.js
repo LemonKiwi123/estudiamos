@@ -16,7 +16,7 @@ function applyLook() {
   if (lookShown === pro) return; lookShown = pro;
   const logo = document.querySelector('.brand .logo'); if (logo) logo.innerHTML = pro ? PRO_LOGO : mascot(38);
   const icon = document.querySelector('link[rel=icon][type="image/svg+xml"]');
-  if (icon) icon.href = 'data:image/svg+xml,' + encodeURIComponent(pro ? PRO_LOGO.replace(/var\(--accent\)/g, '#2f4f86').replace(/var\(--accent-ink\)/g, '#fff').replace('width="34" height="34" ', 'xmlns="http://www.w3.org/2000/svg" ') : mascot(64).replace('<svg class="mascot"', '<svg'));
+  if (icon) icon.href = 'data:image/svg+xml,' + encodeURIComponent(pro ? PRO_LOGO.replace(/var\(--accent\)/g, '#2f5fd0').replace(/var\(--accent-ink\)/g, '#fff').replace('width="34" height="34" ', 'xmlns="http://www.w3.org/2000/svg" ') : mascot(64).replace('<svg class="mascot"', '<svg'));
 }
 function toggleLook() {
   const p = currentProfile(); if (!p) return;

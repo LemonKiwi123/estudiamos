@@ -176,7 +176,7 @@ const wireBgColorPicker = (root, initial, onChange) => wireColorPicker(root, 'bg
 const THEME_COLORS = [
   { key: 'boxColor', pfx: 'box', label: 'Boxes', def: '#ffffff', hint: 'Cards, panels, pop-ups and lists. The text inside switches between dark and light so it stays readable.' },
   { key: 'sideColor', pfx: 'side', label: 'Sidebar', def: '#f5f4f0', hint: 'The menu on the left on a PC, or the bar at the top on a phone.' },
-  { key: 'accentColor', pfx: 'acc', label: 'Accents', def: '#3b54e8', hint: 'Buttons, links, highlights, progress bars and the selected menu item.' },
+  { key: 'accentColor', pfx: 'acc', label: 'Accents', def: '#2f5fd0', hint: 'Buttons, links, highlights, progress bars and the selected menu item.' },
 ];
 let themePreview = {};   // live preview while choosing in the profile dialog: key -> hex or null
 const hexMix = (a, b, t) => { const x = hexToRgb(a), y = hexToRgb(b); return rgbToHex(...x.map((v, i) => v + (y[i] - v) * t)); };
@@ -203,7 +203,7 @@ function applyThemeColors(p) {
     const base = isHexColor(box) ? box : dark ? '#1d1d1d' : '#ffffff';
     st.setProperty('--accent', acc); st.setProperty('--accent-soft', hexMix(acc, base, 0.84)); st.setProperty('--accent-ink', hexLum(acc) > 0.4 ? '#111111' : '#ffffff');
     meta?.setAttribute('content', acc);
-  } else meta?.setAttribute('content', '#3b54e8');
+  } else meta?.setAttribute('content', '#2f5fd0');
 }
 function themeColorPickers(prof) {
   return `<details class="feat theme-colors" ${THEME_COLORS.some(t => isHexColor(prof[t.key])) ? 'open' : ''}><summary><h4 style="display:inline">🎨 Theme colors</h4> <span class="muted small">(optional)</span></summary>
