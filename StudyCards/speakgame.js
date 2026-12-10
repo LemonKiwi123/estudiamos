@@ -3,7 +3,7 @@
    See a card's meaning, say the word in the language you're learning, and the app listens.
    Uses the browser's speech recognition (Chrome, Edge, Safari) or, in the Android app, the phone's own recognizer
    (window.AndroidSpeech). What it hears is matched to the card: accents, capitals, punctuation and a leading article
-   ("el", "la", "the"…) don't matter, and small slips are forgiven. Rounds of 10. */
+   ("el", "la", "the"…) don't matter, and small slips are forgiven. Rounds of 10. Whole sentences: speaksent.js. */
 const SK_ARTICLES = {
   es: ['el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas'], fr: ['le', 'la', 'les', "l'", 'un', 'une', 'des', 'du', 'de la'], de: ['der', 'die', 'das', 'den', 'dem', 'ein', 'eine', 'einen'],
   it: ['il', 'lo', 'la', 'i', 'gli', 'le', "l'", 'un', 'uno', 'una', "un'"], pt: ['o', 'a', 'os', 'as', 'um', 'uma'], en: ['the', 'a', 'an', 'to'], nl: ['de', 'het', 'een'],
@@ -181,9 +181,14 @@ const SK_ERRORS = {
 
 /* ---------- the game ---------- */
 function startSpeak(deckId) { sk = null; go({ name: 'speakgame', deckId }); }
-function skStart() {
-  const d = deckById(view.deckId), pool = shuffle(skPool(d.id));
-  sk = { deckId: d.id, lang: d.frontLang || '', base: skLang(d), cards: pool.slice(0, Math.min(10, pool.length)), i: 0, right: 0, tries: 0, streak: 0, best: 0, log: [], state: 'ready', heard: null, msg: '' };
+async function skStart() {
+  const d = deckById(view.deckId), mode = skMode(d); let cards;
+  if (mode === 'sentences') {
+    try { cards = await skSentPick(d); } catch (e) { console.error(e); toast('The sentences couldn’t be loaded. Check the connection to your PC and try again.'); return; }
+    if (view.name !== 'speakgame' || view.deckId !== d.id) return;   // left while they were loading
+    if (!cards.length) { toast('No sentences of that length. Try another one.'); return; }
+  } else cards = shuffle(skPool(d.id)).slice(0, 10);
+  sk = { deckId: d.id, lang: d.frontLang || '', base: skLang(d), mode, show: skShow(), cards, i: 0, right: 0, tries: 0, streak: 0, best: 0, log: [], state: 'ready', heard: null, msg: '' };
   render();
 }
 const skCur = () => sk?.cards[sk.i];
@@ -191,10 +196,11 @@ function skMic() {
   if (!sk || sk.state === 'done') return;
   if (sk.state === 'listening') { sk.rec?.stop(); const s = $('.sk-status'); if (s) s.textContent = 'Stopping…'; return; }   // tap again to stop
   if (!['ready', 'wrong'].includes(sk.state)) return;
-  sk.state = 'listening'; sk.msg = ''; sk.loud = 0; render();
+  sk.state = 'listening'; sk.msg = ''; sk.word = null; sk.loud = 0; render();
   const c = skCur(), t0 = Date.now(), mine = sk;
   sk.rec = skListen(sk.lang, {
-    check: list => skMatch(list, c, mine.base).ok,
+    ...(c.sentence ? { wait: 25000, pause: 3500 } : {}),   // a sentence takes longer to say
+    check: list => skJudge(list, c, mine.base, mine.lang, true).ok,
     done: list => skHeard(list),
     error: err => { if (sk !== mine || sk.state !== 'listening') return; sk.state = sk.tries ? 'wrong' : 'ready'; sk.msg = SK_ERRORS[err] || `Something went wrong (${err}). Try again.`; render(); },
     live: text => { const el = $('#skLive'); if (el && sk === mine) el.textContent = text ? `“${text}”` : ''; },
@@ -210,7 +216,7 @@ function skMic() {
 }
 function skHeard(list) {
   if (!sk || sk.state !== 'listening') return;
-  const c = skCur(), m = skMatch(list, c, sk.base);
+  const c = skCur(), m = skJudge(list, c, sk.base, sk.lang);
   sk.tries++; sk.heard = { list, m };
   if (m.ok) {
     sk.right++; sk.streak++; sk.best = Math.max(sk.best, sk.streak); sk.state = 'right';
@@ -218,21 +224,21 @@ function skHeard(list) {
     sk.wait = typeof rightSound === 'function' ? rightSound() : 0;   // 🎺
   } else {
     sk.streak = 0; sk.state = sk.tries >= 3 ? 'reveal' : 'wrong';
-    if (sk.state === 'reveal') sk.log.push({ card: c, ok: false, tries: sk.tries, heard: m.heard });
+    if (sk.state === 'reveal') sk.log.push({ card: c, ok: false, tries: sk.tries, heard: m.heard, said: m.said });
     if (typeof sdSound === 'function') sdSound('wrong');
   }
   render();
-  if (sk.state === 'reveal' || sk.state === 'right') setTimeout(() => sk && skCur() === c && speak(plainSent(c.front), sk.lang), 300 + (sk.state === 'right' ? sk.wait || 0 : 0));
+  if (sk.state === 'reveal' || sk.state === 'right') setTimeout(() => sk && skCur() === c && !sk.word && speak(plainSent(c.front), sk.lang), 300 + (sk.state === 'right' ? sk.wait || 0 : 0));
 }
 function skNext() {
   if (!sk) return;
-  if (sk.state === 'wrong') { sk.state = 'reveal'; sk.log.push({ card: skCur(), ok: false, tries: sk.tries, heard: sk.heard?.m.heard || '' }); render(); return; }
-  sk.i++; sk.tries = 0; sk.heard = null; sk.msg = ''; sk.hint = false;
+  if (sk.state === 'wrong') { sk.state = 'reveal'; sk.log.push({ card: skCur(), ok: false, tries: sk.tries, heard: sk.heard?.m.heard || '', said: sk.heard?.m.said }); sk.word = null; render(); return; }
+  sk.i++; sk.tries = 0; sk.heard = null; sk.word = null; sk.msg = ''; sk.hint = false;
   if (sk.i >= sk.cards.length) {
     sk.state = 'done'; const nuts = Math.floor(sk.right / 3); sk.nuts = nuts;
     if (nuts && typeof rw === 'function') rw().peanuts += nuts;
     if (typeof addHistory === 'function') addHistory({ type: 'speak', deckId: sk.deckId, deckName: deckById(sk.deckId)?.name, correct: sk.right, total: sk.cards.length,
-      score: Math.round(sk.right / sk.cards.length * 100), timeMs: 0, detail: `Said ${sk.right} of ${sk.cards.length} right${nuts ? ` · 🥜 ${nuts}` : ''}`, items: sk.log.map(l => ({ cardId: l.card.id, q: l.card.back, a: l.card.front, given: l.heard, ok: l.ok })) });
+      score: Math.round(sk.right / sk.cards.length * 100), timeMs: 0, detail: `Said ${sk.right} of ${sk.cards.length}${sk.mode === 'sentences' ? ' sentences' : ''} right${nuts ? ` · 🥜 ${nuts}` : ''}`, items: sk.log.map(l => ({ cardId: l.card.sentence ? null : l.card.id, q: l.card.back, a: l.card.front, given: l.heard, ok: l.ok })) });
     else save();
   } else sk.state = 'ready';
   render();
@@ -243,17 +249,18 @@ views.speakgame = () => {
   const crumbs = `<div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d.id}">${esc(d.name)}</a> / <a data-act="games" data-id="${d.id}">Games</a> / Say it!</div>`;
   const sup = skSupport();
   if (!sk || sk.deckId !== d.id) {
-    const n = skPool(d.id).length;
+    const n = skPool(d.id).length, sents = skMode(d) === 'sentences';
     return `${crumbs}<h2 style="margin-bottom:4px">🎙️ Say it!</h2>
-      <p class="muted" style="margin:0 0 14px">See what a word means, then <b>say it out loud in ${esc(langName(d.frontLang) || 'your language')}</b>. Estudiamos listens and checks. Accents, capitals and words like “el” or “la” don’t matter, and small slips are fine.</p>
+      <p class="muted" style="margin:0 0 14px">See what ${sents ? 'a sentence' : 'a word'} means, then <b>say it out loud in ${esc(langName(d.frontLang) || 'your language')}</b>. Estudiamos listens and checks. Accents, capitals and words like “el” or “la” don’t matter, and small slips are fine.</p>
       <div class="panel stack">
         ${sup.ok ? '' : `<div class="banner" style="background:var(--bad-bg)"><span>⚠️ ${esc(sup.why)}</span></div>`}
         ${!d.frontLang ? '<div class="banner"><span>Set this deck’s front language first (deck settings), so Estudiamos knows which language to listen for.</span></div>' : ''}
+        ${sksSetup(d)}
         <div class="muted small">🔒 <b>About your voice:</b> ${window.AndroidSpeech ? 'the Android app uses your phone’s own speech recognizer. Depending on the phone, it may send your voice to Google to turn it into text.'
           : 'Chrome and Edge send what you say to Google’s or Microsoft’s speech service to turn it into text, so it needs the internet. Safari on iPhone uses Apple’s. Firefox can’t do this yet.'}
           The microphone only works on secure addresses: on this PC that’s fine, on a phone use the https:// Tailscale address.</div>
-        <div class="row-between"><span class="muted small">${n} card${n === 1 ? '' : 's'} can be said (one line on the front) · 10 per round · a peanut for every 3 right</span>
-          <button type="button" class="btn primary big" data-act="skStart" ${sup.ok && n >= 1 && d.frontLang ? '' : 'disabled'}>Start 🎙️</button></div>
+        <div class="row-between"><span class="muted small">${sents ? '10 sentences per round' : `${n} card${n === 1 ? '' : 's'} can be said (one line on the front) · 10 per round`} · a peanut for every 3 right</span>
+          <button type="button" class="btn primary big" data-act="skStart" ${sup.ok && (n >= 1 || sents) && d.frontLang ? '' : 'disabled'}>Start 🎙️</button></div>
       </div>`;
   }
   if (sk.state === 'done') {
@@ -261,37 +268,39 @@ views.speakgame = () => {
     return `${crumbs}<div class="panel stack" style="text-align:center"><div style="font-size:48px">${sk.right >= sk.cards.length * 0.9 ? '🏆' : sk.right >= sk.cards.length * 0.6 ? '🎉' : '💪'}</div>
       <h2 style="margin:0">You said ${sk.right} of ${sk.cards.length} right</h2>
       <p class="muted" style="margin:0">Best streak ${sk.best}${sk.nuts ? ` · +${sk.nuts} 🥜` : ''}</p>
-      ${missed.length ? `<div class="sk-review">${missed.map(l => `<div class="sk-miss"><button type="button" class="icon-btn speak" data-act="skHear" data-t="${esc(plainSent(l.card.front))}" title="Hear it">🔊</button><b>${esc(plainSent(l.card.front))}</b> <span class="muted">${esc(plainSent(l.card.back))}</span>${l.heard ? `<small>I heard: “${esc(l.heard)}”</small>` : ''}</div>`).join('')}</div>` : '<p>Every word, perfectly said! ✨</p>'}
-      <div class="row" style="justify-content:center"><button type="button" class="btn primary" data-act="skStart">Play again</button><button type="button" class="btn" data-act="games" data-id="${d.id}">Other games</button></div></div>`;
+      ${missed.length ? `<div class="sk-review">${missed.map((l, k) => `<div class="sk-miss"><button type="button" class="icon-btn speak" data-act="skHear" data-t="${esc(plainSent(l.card.front))}" title="Hear it">🔊</button><b dir="auto">${sksText(l.card, l.said, 'm' + k)}</b> <span class="muted">${esc(plainSent(l.card.back))}</span>${l.heard ? `<small>I heard: “${esc(l.heard)}”</small>` : ''}${sksWordBar('m' + k)}</div>`).join('')}</div><p class="muted small" style="margin:0">Tap any word to hear it on its own.</p>` : `<p>Every ${sk.mode === 'sentences' ? 'sentence' : 'word'}, perfectly said! ✨</p>`}
+      <div class="row" style="justify-content:center"><button type="button" class="btn primary" data-act="skStart">Play again</button><button type="button" class="btn" data-act="skSetup">🔤 💬 Change what to say</button><button type="button" class="btn" data-act="games" data-id="${d.id}">Other games</button></div></div>`;
   }
   const c = skCur(), front = plainSent(c.front), st = sk.state, h = sk.heard;
-  const ans = skAnswers(c, sk.base)[0] || '', hint = sk.hint && ans ? `<div class="sk-hint">💡 Starts with <b>“${esc(ans[0])}…”</b> · ${ans.replace(/ /g, '').length} letters</div>` : '';
-  return `<div class="study-top"><button type="button" class="btn ghost" data-act="games" data-id="${d.id}">← Games</button>
+  const it = c.sentence ? 'sentence' : 'word', shown = c.sentence && sk.show, open = ['right', 'reveal'].includes(st), marks = c.sentence && h?.m.said && st !== 'listening' ? h.m.said : null;
+  const ans = c.sentence ? '' : skAnswers(c, sk.base)[0] || '', hint = c.sentence ? (sk.hint && !shown && !open ? sksHint(c, sk.hint) : '') : sk.hint && ans ? `<div class="sk-hint">💡 Starts with <b>“${esc(ans[0])}…”</b> · ${ans.replace(/ /g, '').length} letters</div>` : '';
+  return `<div class="study-top"><button type="button" class="btn ghost" data-act="skBack" title="Stop this round and go back to the start of Say it!">← Back</button>
       <div class="prompt-label muted">🎙️ Say it! · ${sk.i + 1}/${sk.cards.length}</div><div class="muted">✓ ${sk.right} · 🔥 ${sk.streak}</div>${typeof fanfarePicker === 'function' ? fanfarePicker() : ''}</div>
     <div class="panel sk-card">
-      <div class="muted small">Say this in ${esc(langName(d.frontLang) || 'the deck’s language')}:</div>
-      <div class="sk-prompt">${esc(plainSent(c.back))}</div>${hint}
+      <div class="muted small">${shown ? 'Read this out loud:' : `Say this in ${esc(langName(d.frontLang) || 'the deck’s language')}:`}</div>
+      ${shown ? `<div class="sk-prompt sk-sent" dir="auto" lang="${esc(sk.lang)}">${sksText(c, marks)}</div>${sksWordBar('card')}${sksPinyin(c)}<div class="muted">${esc(c.back)}</div>` : `<div class="sk-prompt ${c.sentence ? 'sk-sent' : ''}" dir="auto">${esc(plainSent(c.back))}</div>`}${hint}
       <button type="button" class="sk-mic ${st === 'listening' ? 'on' : ''}" data-act="skMic" ${['ready', 'wrong', 'listening'].includes(st) ? '' : 'disabled'} aria-label="${st === 'listening' ? 'Stop listening' : 'Tap and speak'}">${st === 'listening' ? '👂' : '🎙️'}</button>
       ${st === 'listening' ? '<div class="sk-meter" hidden title="How loud I hear you"><i id="skLevel"></i></div><div id="skLive" class="sk-live"></div><div id="skTip" class="sk-tip" hidden>🔈 I can barely hear you. Move closer to the microphone or speak a little louder.</div>' : ''}
-      <div class="sk-status">${st === 'listening' ? 'Listening… say the word. Tap the microphone to stop.' : st === 'ready' ? (sk.msg || 'Tap the microphone, then say the word.') : st === 'wrong' ? (sk.msg || 'Not quite. Try again!') : ''}</div>
-      ${h ? `<div class="sk-heard ${h.m.ok ? 'ok' : 'no'}">I heard: <b>“${esc(h.m.heard || h.list[0] || '…')}”</b>${h.list.length > 1 ? `<small>or: ${h.list.slice(1, 4).map(x => '“' + esc(x) + '”').join(', ')}</small>` : ''}</div>` : ''}
-      ${st === 'right' ? `<div class="sk-verdict ok">✓ ${h.m.close ? 'Close enough! It’s' : 'Right!'} <b>${esc(front)}</b></div>` : st === 'reveal' ? `<div class="sk-verdict no">It’s <b>${esc(front)}</b>. Listen and repeat it next time!</div>` : ''}
+      <div class="sk-status">${st === 'listening' ? `Listening… say the ${it}. Tap the microphone to stop.` : st === 'ready' ? (sk.msg ? sk.msg.replace('say the word', 'say the ' + it) : `Tap the microphone, then say the ${it}.`) : st === 'wrong' ? (sk.msg ? sk.msg.replace('say the word', 'say the ' + it) : h?.m.noNot ? 'So close! The word that means “not” was missing, and that changes the meaning. Try again!' : marks?.some(Boolean) && shown ? 'Not quite. The underlined words didn’t come through. Tap one to hear it, then try again!' : 'Not quite. Try again!') : ''}</div>
+      ${h ? `<div class="sk-heard ${h.m.ok ? 'ok' : 'no'}">I heard: <b>“${esc(h.m.heard || h.list[0] || '…')}”</b>${h.list.length > 1 && !c.sentence ? `<small>or: ${h.list.slice(1, 4).map(x => '“' + esc(x) + '”').join(', ')}</small>` : ''}</div>` : ''}
+      ${st === 'right' ? `<div class="sk-verdict ok">✓ ${shown ? (h.m.close ? 'Close enough!' : 'Right!') : `${h.m.close ? 'Close enough! It’s' : 'Right!'} <b dir="auto">${sksText(c, marks)}</b>`}</div>${shown ? '' : sksWordBar('card')}` : st === 'reveal' ? shown ? '<div class="sk-verdict no">Listen to it, then say it along with the voice.</div>' : `<div class="sk-verdict no">It’s <b dir="auto">${sksText(c, marks)}</b><br>Listen and repeat it next time!</div>${sksWordBar('card')}` : ''}
       <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap">
         <button type="button" class="btn" data-act="skHear" data-t="${esc(front)}">🔊 Hear it</button>
-        ${['ready', 'wrong'].includes(st) && !sk.hint ? '<button type="button" class="btn ghost" data-act="skHint">💡 Hint</button>' : ''}
-        ${st === 'wrong' ? '<button type="button" class="btn ghost" data-act="skNext">Show the answer</button>' : ''}
+        ${['ready', 'wrong'].includes(st) && (c.sentence ? !shown && (sk.hint || 0) < c.words.length - 1 : !sk.hint) ? '<button type="button" class="btn ghost" data-act="skHint">💡 Hint</button>' : ''}
+        ${st === 'wrong' ? `<button type="button" class="btn ghost" data-act="skNext">${shown ? 'Move on' : 'Show the answer'}</button>` : ''}
         ${['right', 'reveal'].includes(st) ? '<button type="button" class="btn primary" data-act="skNext">Next ▶</button>' : ''}
         ${st === 'ready' && !sk.tries ? '<button type="button" class="btn ghost" data-act="skSkip">Skip</button>' : ''}
-      </div></div>`;
+      </div>${c.sentence ? `<div class="muted small">${esc(c.src)}</div>` : ''}</div>`;
 };
 Object.assign(actions, {
   skStart: () => skStart(), skMic: () => skMic(), skNext: () => skNext(),
   skSkip: () => { if (!sk) return; sk.log.push({ card: skCur(), ok: false, tries: 0, heard: '' }); sk.state = 'reveal'; sk.streak = 0; render(); },
-  skHint: () => { if (sk) { sk.hint = true; render(); } },
+  skHint: () => { if (sk) { sk.hint = skCur()?.sentence ? (sk.hint || 0) + 1 : true; render(); } },
+  skSetup: () => { sk = null; render(); },
   skHear: el => speak(el.dataset.t, sk?.lang || deckById(view.deckId)?.frontLang),
 });
 document.addEventListener('keydown', e => {
-  if (view.name !== 'speakgame' || !sk || $('#dlg')?.open || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (view.name !== 'speakgame' || !sk || $('#dlg')?.open || /^(INPUT|TEXTAREA)$/.test(e.target.tagName) || e.target.closest?.('.sks-w, .sks-bar')) return;
   if (e.key === ' ' && ['ready', 'wrong', 'listening'].includes(sk.state)) { e.preventDefault(); skMic(); }
   else if (e.key === 'Enter' && ['right', 'reveal', 'wrong'].includes(sk.state)) { e.preventDefault(); skNext(); }
 });

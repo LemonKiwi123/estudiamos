@@ -69,7 +69,7 @@ function gameAvail(d) {
     match: { ok: n >= 3, info: n >= 3 ? `Up to ${Math.min(n, 18)} pairs per game` : 'Needs at least 3 cards' },
     builder: { ok: true, info: '📖 Real sentences, with word types, meanings and a hot/cold meter · your cards’ sentences first' },
     sentence: { ok: sent >= 1 && n >= 2, info: sent ? `${sent} sentence${sent > 1 ? 's' : ''} ready` : 'Add example sentences to your cards first' },
-    speak: (() => { const n = skPool(d.id).length, sup = skSupport(); return { ok: n >= 1 && !!d.frontLang && sup.ok, info: !d.frontLang ? 'Set a front language for this deck first' : !sup.ok ? 'Needs Chrome, Edge or Safari on a secure address' : `🎙️ Uses your microphone · ${n} card${n === 1 ? '' : 's'}` }; })(),
+    speak: (() => { const n = skPool(d.id).length, sup = skSupport(), sents = !!skSentSource(d); return { ok: (n >= 1 || sents) && !!d.frontLang && sup.ok, info: !d.frontLang ? 'Set a front language for this deck first' : !sup.ok ? 'Needs Chrome, Edge or Safari on a secure address' : `🎙️ Uses your microphone · ${n} card${n === 1 ? '' : 's'}${sents ? ' or real sentences' : ''}` }; })(),
     listen: { ok: !!d.frontLang && d.tts !== false && n >= 2, info: d.tts === false ? 'Read aloud is turned off for this deck' : !d.frontLang ? 'Set a front language for this deck first' : lis >= 3 ? `${lis} sentences & phrases` : 'Single words. Add example sentences to hear full sentences.' },
   };
 }
@@ -79,7 +79,7 @@ const GAMES = {
   match: { emoji: '🧩', title: 'Match words', desc: 'Tap a word, then tap its meaning. Clear the board as fast as you can.' },
   sentence: { emoji: '✏️', title: 'Finish the sentence', desc: 'Pick the missing word in an example sentence.' },
   builder: { emoji: '🧩', title: 'Sentence Builder', desc: 'Put real sentences, written by people, back together word by word. Each word shows what kind of word it is and what it means, a hot/cold meter shows how close you are, and 🎯 Practice lets you fill in just the nouns, verbs or other kinds of words. Spanish, French, Italian, Portuguese, Romanian, Catalan, Galician, German, Latin, Esperanto, Japanese, Korean and Chinese.' },
-  speak: { emoji: '🎙️', title: 'Say it!', desc: 'See what a word means, then say it out loud. Estudiamos listens through your microphone and checks it.' },
+  speak: { emoji: '🎙️', title: 'Say it!', desc: 'Say words or whole sentences out loud. Estudiamos listens through your microphone and checks them.' },
   listen: { emoji: '🎧', title: 'Listen & tap', desc: 'Hear a sentence, then tap the words you heard in the right order.' },
   priceparty: { emoji: '🏷️', title: 'Price Party', desc: 'Name the products to win drop chips, then bounce them down the peg board for prizes! 1–2 players.' },
   saga: { emoji: '🗡️', title: 'Lexicon Saga', desc: 'A turn-based word RPG! Lead a knight, a scribe and a cantor through towns, fields and dungeons. Fight by picking meanings, cast spells by spelling words.' },
