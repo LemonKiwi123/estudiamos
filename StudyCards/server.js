@@ -5,7 +5,7 @@
    - Only this PC (localhost) and devices paired with a 6-digit code can read or change data.
    - Before the first change of each day a backup is saved; the last 14 days are kept.
    No extra packages needed: just Node.js. */
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto'), zlib = require('zlib');
 const Core = require('./syncmerge.js');
 const Mail = require('./mailer.js');
 
@@ -17,7 +17,12 @@ const KEEP_BACKUPS = 14, MAX_BODY = 60 * 1024 * 1024;
 for (const d of [DATA, MEDIA, BACKUPS]) fs.mkdirSync(d, { recursive: true });
 
 const readJson = (f, dflt) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return dflt; } };
-function writeJsonAtomic(f, obj) { const tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(obj)); fs.renameSync(tmp, f); }
+function writeJsonAtomic(f, obj) {
+  const tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(obj));
+  for (let i = 0; ; i++) {   // Windows refuses while another program (antivirus, backup) is reading the file: wait a moment and try again
+    try { fs.renameSync(tmp, f); return; } catch (e) { if (i >= 8 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 60); }
+  }
+}
 
 const DB_FILE = path.join(DATA, 'sync.json'), DEV_FILE = path.join(DATA, 'devices.json'), MIDX_FILE = path.join(DATA, 'media.json');
 let db = readJson(DB_FILE, { seq: 0, records: {} });          // records: key -> { v, ts, seq, del }
@@ -26,7 +31,11 @@ let mediaIdx = readJson(MIDX_FILE, {});                        // key -> { h, ts
 if (!db.id) { db.id = crypto.randomBytes(8).toString('hex'); writeJsonAtomic(DB_FILE, db); }   // lets devices notice a new/replaced data folder
 let dirty = false, saveTimer = null;
 function persist() { dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 300); }
-function flush() { if (!dirty) return; dirty = false; writeJsonAtomic(DB_FILE, db); writeJsonAtomic(DEV_FILE, devices); writeJsonAtomic(MIDX_FILE, mediaIdx); }
+function flush() {
+  if (!dirty) return;
+  try { writeJsonAtomic(DB_FILE, db); writeJsonAtomic(DEV_FILE, devices); writeJsonAtomic(MIDX_FILE, mediaIdx); dirty = false; }
+  catch (e) { console.error('Could not save yet, trying again soon:', e.message); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 2000); }   // nothing is lost: it's all still in memory
+}
 /* Updates (updater.js): check, download, verify the signature, back up, swap. PC-only. */
 const Updater = require('./updater.js')({ APP, DATA, PORT, readJson, writeJsonAtomic, beforeSwap: () => flush(), exitNow: () => { flush(); try { server.close(); } catch {} process.exit(0); } });
 process.on('SIGINT', () => { flush(); process.exit(0); });
@@ -183,10 +192,18 @@ function applyChanges(changes, offset, from) {
   }
   return touched;
 }
-function recordsSince(since, extraKeys) {
+function recordsSince(since, extraKeys) {   // a device starting from nothing (since 0) has no use for old deletions
   const out = {};
-  for (const [k, r] of Object.entries(db.records)) if (r.seq > since || extraKeys?.has(k)) out[k] = r.del ? { del: true, ts: r.ts } : { v: r.v, ts: r.ts };
+  for (const [k, r] of Object.entries(db.records)) if ((r.seq > since && (since || !r.del)) || extraKeys?.has(k)) out[k] = r.del ? { del: true, ts: r.ts } : { v: r.v, ts: r.ts };
   return out;
+}
+
+/* Everything in one ready-made piece, for a new device. Sent as separate records, a big collection is too much for a phone. */
+function wholeCopy() {
+  const live = {}, reg = { list: [] }, states = {};
+  for (const [k, r] of Object.entries(db.records)) if (!r.del) live[k] = Array.isArray(r.v) ? r.v.slice() : r.v;
+  Core.applyOps(Object.keys(live).map(k => ({ key: k, v: live[k] })), Core.hasChecker(live), i => i.scope === 'P' ? reg : (states[i.pid] ||= {}));
+  return { reg, states };
 }
 
 /* ---------- HTTP helpers ---------- */
@@ -194,7 +211,12 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
   '.ico': 'image/x-icon', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
 function send(res, code, body, headers = {}) {
   const isBuf = Buffer.isBuffer(body), data = isBuf ? body : typeof body === 'string' ? body : JSON.stringify(body);
-  res.writeHead(code, { 'Content-Type': isBuf ? 'application/octet-stream' : typeof body === 'string' ? 'text/plain; charset=utf-8' : 'application/json', 'Cache-Control': 'no-store', ...headers });
+  const head = { 'Content-Type': isBuf ? 'application/octet-stream' : typeof body === 'string' ? 'text/plain; charset=utf-8' : 'application/json', 'Cache-Control': 'no-store', ...headers };
+  if (!isBuf && typeof body !== 'string' && data.length > 4096 && /\bgzip\b/.test(res.req?.headers['accept-encoding'] || '')) {   // sync data shrinks to about a tenth
+    zlib.gzip(data, { level: 1 }, (err, z) => { res.writeHead(code, err ? head : { ...head, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' }); res.end(err ? data : z); });
+    return;
+  }
+  res.writeHead(code, head);
   res.end(data);
 }
 function readBody(req) {
@@ -211,9 +233,16 @@ function lanAddresses() {
   const out = [];
   for (const [name, list] of Object.entries(os.networkInterfaces())) for (const a of list || []) {
     if (a.family !== 'IPv4' || a.internal) continue;
-    out.push({ ip: a.address, name, tailscale: /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(a.address) || /tailscale/i.test(name) });
+    if (/^169\.254\./.test(a.address)) continue;                                  // not really connected
+    const tailscale = /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(a.address) || /tailscale/i.test(name);
+    out.push({ ip: a.address, name, tailscale, rank: lanRank(name, a) });
   }
-  return out;
+  return out.sort((x, y) => x.rank - y.rank).map(({ rank, ...a }) => a);       // the first one goes into the QR code
+}
+// A phone on the same Wi-Fi can't reach the address of a VPN or a virtual machine, so those go last.
+function lanRank(name, a) {
+  if (a.netmask === '255.255.255.255' || /vpn|hide\.?me|wireguard|openvpn|nordlynx|proton|mullvad|warp|(tun|tap|utun|wg|ppp)\d*|vethernet|virtualbox|vmware|vmnet|hyper-v|docker|wsl|br-|virbr|bluetooth/i.test(name) || /^192\.168\.56\./.test(a.address)) return 2;
+  return /^(wi-?fi|wlan|wlp|wireless|ethernet|eth\d|en[ops]?\d)/i.test(name) ? 0 : 1;
 }
 
 /* ---------- Routes ---------- */
@@ -252,6 +281,7 @@ async function api(req, res, url) {
   if (p === '/api/sync' && req.method === 'POST') {
     const b = await readJsonBody(req);
     if (b.db && b.db !== db.id) return send(res, 200, { reset: true, db: db.id, seq: db.seq, records: {} });   // device knew a different data folder: it will upload everything again
+    if (b.whole) return send(res, 200, { seq: db.seq, whole: wholeCopy(), serverNow: Date.now(), db: db.id });   // first copy for a new device
     const offset = typeof b.now === 'number' ? Date.now() - b.now : 0;
     const touched = Array.isArray(b.changes) && b.changes.length ? applyChanges(b.changes, offset, me.id) : new Set();
     const before = +b.since || 0, recs = recordsSince(before, touched);
@@ -372,6 +402,9 @@ server.on('error', e => {
   throw e;
 });
 server.listen(PORT, '::', () => {   // '::' answers on both IPv4 and IPv6 (Windows tries both for "localhost")
+  // If the last run stopped before it could save, devices may already have seen higher numbers than the file knows.
+  // Skipping ahead makes sure they never take a new change for one they already have.
+  if (Object.keys(db.records).length) { db.seq += 100000; persist(); }
   console.log(`Estudiamos server is running. Keep this window open (you can minimize it).`);
   console.log(`  On this PC:   http://localhost:${PORT}`);
   for (const a of lanAddresses()) console.log(`  ${a.tailscale ? 'Tailscale:   ' : 'Wi-Fi:       '} http://${a.ip}:${PORT}`);

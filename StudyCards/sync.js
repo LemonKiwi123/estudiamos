@@ -80,7 +80,7 @@ async function syncBoot() {
   if (ping && !SYNC.meta.joined) {
     const reg = await kvGet('profiles'); let blank = true;
     for (const p of reg?.list || []) if (!syncIsPlaceholder(p, await kvGet('state:' + p.id))) { blank = false; break; }
-    if (blank) { try { if (await syncAdopt()) for (const p of reg?.list || []) await kvDel('state:' + p.id); } catch (e) { console.error(e); } }
+    if (blank && await syncFirstCopy()) for (const p of reg?.list || []) if (!(await kvGet('profiles')).list.some(x => x.id === p.id)) await kvDel('state:' + p.id);
   }
 }
 /* The blank profile the app makes on first start: no name, PIN or picture, and nothing studied yet */
@@ -88,7 +88,7 @@ function syncIsPlaceholder(p, st) {
   if (!p || p.name || p.pin || p.avatar) return false;
   if (!st) return true;
   if (st.rewards?.points || st.rewards?.peanuts || (st.history || []).length) return false;
-  if (st.log && Object.keys(st.log).length) return false;
+  if (Object.values(st.log || {}).some(d => d && (d.reviews || d.practice || d.points))) return false;   // just opening the app already starts a day
   if ((st.decks || []).length > 1 || (st.cards || []).length > 40) return false;
   return !(st.cards || []).some(c => (c.reps || 0) > 0 || (c.state && c.state !== 'new'));
 }
@@ -196,8 +196,36 @@ async function syncPairDialog(prefill = '') {
 }
 
 /* ---------- First time on a new device: copy everything from the PC ---------- */
+// Shows what's happening, and offers to try again: going on without the copy would start an empty profile and send that to the PC
+async function syncFirstCopy() {
+  const box = document.createElement('div'); box.className = 'sync-first'; box.setAttribute('role', 'status');
+  box.style.cssText = 'position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--text);display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center';
+  document.body.append(box);
+  try {
+    for (;;) {
+      box.innerHTML = `${typeof mascot === 'function' ? mascot(90) : ''}<b style="font-size:18px">Copying your cards from your PC…</b><span class="muted">This only happens once. Keep Estudiamos open.</span>`;
+      try { return await syncAdopt(); } catch (e) {
+        console.error(e);
+        box.innerHTML = `<b style="font-size:18px">Your cards couldn’t be copied yet</b><span class="muted" style="max-width:340px">${e.name === 'AbortError' ? 'Your PC took too long to answer.' : 'The connection to your PC was interrupted.'} Check that the PC is on and awake, and that this device is on the same Wi-Fi or on Tailscale.</span><button type="button" class="btn primary">Try again</button>`;
+        await new Promise(ok => { box.querySelector('button').onclick = ok; });
+      }
+    }
+  } finally { box.remove(); }
+}
 async function syncAdopt() {
-  const r = await syncPost('/api/sync', { since: 0, now: Date.now(), changes: [] });
+  const r = await syncFetch('/api/sync', { method: 'POST', headers: syncHeaders(true), body: JSON.stringify({ since: 0, now: Date.now(), changes: [], whole: true }) }, 90000).then(x => x.json());
+  if (r.whole) {
+    const { reg, states } = r.whole; if (!reg.list?.length) return false;
+    for (const [pid, st] of Object.entries(states)) await kvPut('state:' + pid, st);
+    reg.lastId = reg.list.find(p => !syncIsPlaceholder(p, states[p.id]))?.id || reg.list[0].id;
+    await kvPut('profiles', reg);
+    const map = SyncCore.flattenAll(reg, states, false);
+    for (const k in map) map[k] = JSON.stringify(map[k]);
+    SYNC.baseMap = map; SYNC.pts = {}; SYNC.meta.seq = r.seq; SYNC.meta.joined = true; SYNC.meta.dbId = r.db;
+    await syncSaveAll();
+    try { await syncMediaNow(true); } catch (e) { console.error(e); }
+    return true;
+  }
   const keys = Object.keys(r.records).filter(k => !r.records[k].del);
   if (!keys.some(k => k.startsWith('["P"'))) return false;   // nothing on the PC yet: this device's data will be uploaded instead
   const reg = { list: [], lastId: null }, states = {}, finalMap = {};
