@@ -62,7 +62,7 @@ document.addEventListener('click', async e => {
   switch (b.dataset.hb) {
     case 'min': { const m = hbMin(); m[b.dataset.k] = !m[b.dataset.k]; save(); return homeBoxesRedraw(); }
     case 'notifOn': try { const p = await Notification.requestPermission(); toast(p === 'granted' ? '🔔 Notifications are on' : 'Notifications stay off'); } catch {} return homeBoxesRedraw();
-    case 'remDone': { const r = remList().find(x => x.id === id); if (!r) return; if (r.repeat !== 'none') { r.at = remNext(r); r.rung = false; toast(`✓ Next one: ${remWhen(r.at)}`); } else r.done = true; save(); return homeBoxesRedraw(); }
+    case 'remDone': { const r = remList().find(x => x.id === id); if (!r) return; r.doneAt = Date.now(); if (r.repeat !== 'none') { r.at = remNext(r); r.rung = false; toast(`✓ Next one: ${remWhen(r.at)}`); } else r.done = true; save(); return homeBoxesRedraw(); }
     case 'remDel': { const l = remList(), i = l.findIndex(x => x.id === id); if (i < 0) return; const [gone] = l.splice(i, 1); save(); homeBoxesRedraw();
       if (typeof undoToast === 'function') undoToast('Reminder deleted', () => { l.splice(i, 0, gone); save(); homeBoxesRedraw(); }); return; }
     case 'noteAdd': { const l = noteList(); l.unshift({ id: uid(), text: '', color: NOTE_COLORS[l.length % NOTE_COLORS.length] }); save(); homeBoxesRedraw(); hbVisible('.sticky textarea')?.focus(); return; }

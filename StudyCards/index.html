@@ -1514,6 +1514,8 @@ body.look-pro .scan-panel{border-radius:10px}
 @media (max-width:640px){ dialog.scan-sheet{width:100vw;height:100dvh;margin:0} .scan-panel{border-radius:0;height:100dvh;max-height:100dvh} .scan-body{flex:1} }
 .fav-star{color:var(--muted);font-size:20px;line-height:1}
 .fav-star.on{color:#e3a008}
+.icon-btn.fav-star.on,.icon-btn.fav-star.on:hover{background:none;border-color:transparent;box-shadow:none}   /* a gold star is enough: no box around it */
+@media (hover:none){ .icon-btn.fav-star:hover{background:none} }   /* phones keep "hover" on the last thing you tapped */
 .fav-star:hover{color:#e3a008}
 h2 .fav-star{font-size:24px;vertical-align:-2px}
 .deck .deck-fav{position:absolute;top:8px;right:46px}
@@ -2577,18 +2579,36 @@ function voicesFor(lang) {
   return voices.filter(v => normLang(v.lang).split('-')[0].toLowerCase() === base)
                .sort((a, b) => voiceScore(b, lang) - voiceScore(a, lang) || a.name.localeCompare(b.name));
 }
+/* no voice picked for Spanish (Mexico), but one for Spanish (Spain)? Use that one instead of a stranger's voice: the version most
+   of your decks use goes first. Not for Chinese, where the versions (Mandarin, Cantonese) are different languages when spoken */
+function voiceFromKin(lang, list) {
+  const base = lang.split('-')[0].toLowerCase(); if (base === 'zh') return null;
+  const decks = l => S.decks.filter(d => d.frontLang === l || d.backLang === l).length;
+  return Object.keys(S.settings.voices).filter(l => l !== lang && l.split('-')[0].toLowerCase() === base).sort((a, b) => decks(b) - decks(a))
+    .map(l => list.find(v => v.voiceURI === S.settings.voices[l])).find(Boolean) || null;
+}
 function pickVoice(lang, deck) {
   const list = voicesFor(lang);
   const own = deck?.voices?.[lang], saved = S.settings.voices[lang], game = view?.name === 'trails' ? S.settings.trVoices?.[lang] : null;
-  return list.find(v => v.voiceURI === game) || list.find(v => v.voiceURI === own) || list.find(v => v.voiceURI === saved) || list[0] || null;
+  return list.find(v => v.voiceURI === game) || list.find(v => v.voiceURI === own) || list.find(v => v.voiceURI === saved) || voiceFromKin(lang || '', list) || list[0] || null;
 }
 const warnedLangs = new Set();
+/* phones load their voices a moment after the app opens. Speaking before that would use the phone's default voice
+   instead of the one you picked, so wait for them (up to 1.5 seconds) */
+let voiceWait = null;
+function whenVoices(fn) {
+  clearTimeout(voiceWait); if (!voices.length) loadVoices();
+  if (voices.length) return fn();
+  const start = Date.now(), again = () => { loadVoices(); if (voices.length || Date.now() - start > 1500) fn(); else voiceWait = setTimeout(again, 100); };
+  voiceWait = setTimeout(again, 100);
+}
 function speak(text, lang, rateMul = 1) {
   if (!text || !lang || !('speechSynthesis' in window)) return;
   const d = ttsDeck();
   if (d && d.tts === false) return;
   const clean = String(text).replace(/\([^)]*\)/g, ' ').replace(/[\/|]/g, ', ').trim() || text;
   speechSynthesis.cancel();
+  whenVoices(() => {
   const u = new SpeechSynthesisUtterance(clean);
   const v = pickVoice(lang, d);
   if (v) { u.voice = v; u.lang = v.lang; } else {
@@ -2597,6 +2617,7 @@ function speak(text, lang, rateMul = 1) {
   }
   u.rate = Math.max(0.1, Math.min(10, ((view?.name === 'trails' && S.settings.trRate) || d?.rate || S.settings.rate) * rateMul));
   setTimeout(() => speechSynthesis.speak(u), 40);
+  });
 }
 function speakBtn(text, lang, big) {
   if (!lang || !text || !ttsOn()) return '';
@@ -2640,6 +2661,7 @@ function deckDialog(deck) {
         <label class="field">Front language<select name="frontLang">${langOptions(d.frontLang)}</select></label>
         <label class="field">Back language<select name="backLang">${langOptions(d.backLang)}</select></label>
       </div>
+      <div class="row" style="gap:8px;margin:8px 0 12px"><button type="button" class="btn sm" id="dkSwapLangs">⇄ Swap languages</button><span class="muted small">If a side is read in the wrong language. Your cards stay as they are.</span></div>
       <div class="grid2">
         <label class="field">New cards per day<input name="newPerDay" type="number" min="0" max="999" value="${d.newPerDay}"></label>
         <label class="field">When studying, show first<select name="direction">
@@ -2649,7 +2671,9 @@ function deckDialog(deck) {
       <p class="muted small" style="margin:0">The languages choose which voice reads each side aloud.</p>
       ${deckFeatureFields(d)}`,
     wide: true,
-    onOpen: dlg => { wireDeckFeatureFields(dlg.querySelector('form'), d); if (typeof subjWire === 'function') subjWire(dlg.querySelector('select[data-subj]')); },
+    onOpen: dlg => { wireDeckFeatureFields(dlg.querySelector('form'), d);
+      dlg.querySelector('#dkSwapLangs').onclick = () => { const f = dlg.querySelector('form'), t = f.frontLang.value; f.frontLang.value = f.backLang.value; f.backLang.value = t; f.frontLang.dispatchEvent(new Event('change', { bubbles: true })); };
+      if (typeof subjWire === 'function') subjWire(dlg.querySelector('select[data-subj]')); },
     onOk: f => {
       const vals = { name: f.name.value.trim() || 'Untitled deck', frontLang: f.frontLang.value, backLang: f.backLang.value,
         newPerDay: Math.max(0, parseInt(f.newPerDay.value) || 0), direction: f.direction.value, folderId: f.folder?.value || null, ...readDeckFeatures(f) };
@@ -3028,7 +3052,7 @@ function quizNext() {
 
 /* ================= Views ================= */
 let view = { name: 'home' };
-function go(v) { if ('speechSynthesis' in window) speechSynthesis.cancel(); if ($('#dlg').open) $('#dlg').close(); view = v; render(); window.scrollTo(0, 0); }
+function go(v) { clearTimeout(voiceWait); if ('speechSynthesis' in window) speechSynthesis.cancel(); if ($('#dlg').open) $('#dlg').close(); view = v; render(); window.scrollTo(0, 0); }
 function applyTheme() {
   const t = S.settings.theme;
   const dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -3823,6 +3847,7 @@ document.addEventListener('DOMContentLoaded', () => boot());
 <script src="gametr-ar2.js"></script>
 <script src="arabic.js"></script>
 <!-- Glyphs: optional line icons instead of the emoji (Settings, Icons) -->
+<script src="phone.js"></script>
 <script src="glyphs.js"></script>
 </body>
 </html>

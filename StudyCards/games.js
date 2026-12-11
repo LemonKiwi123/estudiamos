@@ -80,7 +80,7 @@ const GAMES = {
   sentence: { emoji: '✏️', title: 'Finish the sentence', desc: 'Pick the missing word in an example sentence.' },
   builder: { emoji: '🧩', title: 'Sentence Builder', desc: 'Put real sentences, written by people, back together word by word. See what each word is and what it means.' },
   speak: { emoji: '🎙️', title: 'Say it!', desc: 'Say words or whole sentences out loud. Estudiamos listens through your microphone and checks them.' },
-  listen: { emoji: '🎧', title: 'Listen & tap', desc: 'Hear a sentence, then tap the words you heard in the right order.' },
+  listen: { emoji: '🎧', title: 'Listen & tap', desc: 'Hear a word or a whole sentence, then tap what you heard.' },
   priceparty: { emoji: '🏷️', title: 'Price Party', desc: 'Name the products to win drop chips, then bounce them down the peg board for prizes! 1–2 players.' },
   saga: { emoji: '🗡️', title: 'Lexicon Saga', desc: 'A turn-based word RPG! Lead a knight, a scribe and a cantor through towns, fields and dungeons. Fight by picking meanings, cast spells by spelling words.' },
   trails: { emoji: '🌿', title: 'Wordling Trails', desc: 'A pixel adventure! Explore towns and tall grass, battle and catch word-spirits by answering cards, level them up and beat Deck Master Iris.' },

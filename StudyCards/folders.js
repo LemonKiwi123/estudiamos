@@ -25,7 +25,7 @@ function popMenu(anchor, items) {
   document.body.appendChild(m);
   const r = anchor.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
   m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + 'px';
-  m.style.top = (r.bottom + h + 8 > window.innerHeight ? r.top - h - 6 : r.bottom + 6) + 'px';
+  m.style.top = Math.max(8, r.bottom + h + 8 > window.innerHeight ? r.top - h - 6 : r.bottom + 6) + 'px';
 }
 function closePopMenu() { $('#popmenu')?.remove(); }
 document.addEventListener('click', e => { if (!e.target.closest('#popmenu') && !e.target.closest('[data-act=deckMenu],[data-act=folderMenu]')) closePopMenu(); else if (e.target.closest('#popmenu button')) setTimeout(closePopMenu, 0); }, true);
@@ -240,8 +240,10 @@ Object.assign(actions, {
   editFolder: el => folderDialog(folderById(el.dataset.id)),
   deleteFolder: el => deleteFolder(folderById(el.dataset.id)),
   deckMenu: el => {
-    const d = deckById(el.dataset.id);
-    popMenu(el, [['📝 Edit cards', 'openDeck', `data-id="${d.id}"`], ['⚙️ Deck settings', 'deckSettings', `data-id="${d.id}"`], ['📁 Move to folder…', 'moveDeck', `data-id="${d.id}"`], ['✨ Add example sentences', 'fillExamples', `data-id="${d.id}"`],
+    const d = deckById(el.dataset.id), n = cardsOf(d.id).length;
+    popMenu(el, [...(phoneUI() ? [   // phones: the row only has a Study button, so the rest is here
+      ...(n ? [['⚡ Quick review', 'quickStart', `data-id="${d.id}"`]] : []), ...(n >= 2 ? [['❓ Quiz', 'quizSetup', `data-id="${d.id}"`], ['🎮 Games', 'games', `data-id="${d.id}"`]] : []),
+      [d.fav ? '★ Remove from favorites' : '☆ Add to favorites', 'favDeck', `data-id="${d.id}"`]] : []), ['📝 Edit cards', 'openDeck', `data-id="${d.id}"`], ['⚙️ Deck settings', 'deckSettings', `data-id="${d.id}"`], ['📁 Move to folder…', 'moveDeck', `data-id="${d.id}"`], ['✨ Add example sentences', 'fillExamples', `data-id="${d.id}"`],
       ['📄 Duplicate deck…', 'duplicateDeck', `data-id="${d.id}"`], ['🔗 Merge a deck into this…', 'mergeDeck', `data-id="${d.id}"`],
       ...(d.merged?.length ? [['✂️ Unmerge…', 'unmergeDeck', `data-id="${d.id}"`]] : []),
       ['📤 Export', 'exportDialog', `data-id="${d.id}"`], ['🗑️ Delete deck…', 'deleteDeck', `data-id="${d.id}"`, true]]);

@@ -6,11 +6,14 @@
      (or the old cards grid; toggle with List / Cards). Phones keep the normal layout. */
 const RAIL_VIEWS = ['home', 'deck', 'dictionary', 'progress', 'rewards', 'packsHome', 'gallery', 'settings'];
 
+const PHONE_MQ = '(max-width:760px)', phoneClassic = () => S.settings?.phoneLayout === 'desktop', phoneUI = () => matchMedia(PHONE_MQ).matches && !phoneClassic();   // phones have their own home page and bottom bar (phone.js), unless you chose the desktop layout
+
 /* ---------- Home: deck that needs you most ---------- */
 function homeFeatured(now = Date.now()) {
   if (!S.decks.length) return '';
+  const favs = favDecks().filter(d => cardsOf(d.id).length);   // your ★ favorites are what you're studying now; none here: any deck
   let best = null, bestDue = -1;
-  for (const d of S.decks) {
+  for (const d of favs.length ? favs : S.decks) {
     const c = deckCounts(d, now), due = c.new + c.learn + c.review;
     if (due > bestDue || (due === bestDue && c.total > (best?.c.total || 0))) { best = { d, c }; bestDue = due; }
   }
@@ -19,7 +22,7 @@ function homeFeatured(now = Date.now()) {
   const pct = all.length ? learned / all.length * 100 : 0;
   return `<section class="feat-deck">
     <div class="row-between fd-head" style="align-items:flex-start;gap:10px">
-      <div><div class="muted small">${bestDue ? 'Continue studying' : 'All caught up for today 🎉'}</div>
+      <div><div class="muted small">${favs.length ? '★ ' : ''}${bestDue ? 'Continue studying' : favs.length ? 'Your favorites are done for today 🎉' : 'All caught up for today 🎉'}</div>
         <h2 style="margin:2px 0 0"><a data-act="openDeck" data-id="${d.id}">${esc(d.name)}</a></h2></div>
       <button type="button" class="icon-btn" data-act="deckMenu" data-id="${d.id}" title="Deck options">⋯</button>
     </div>
@@ -50,7 +53,7 @@ function deckRow(d, now = Date.now()) {
     <button type="button" class="icon-btn" data-act="deckMenu" data-id="${d.id}" title="Deck options: edit, move to folder, delete">⋯</button>
   </article>`;
 }
-const homeListMode = () => (S.settings?.deckView || 'list') === 'list';
+const homeListMode = () => phoneUI() || (S.settings?.deckView || 'list') === 'list';
 function deckViewToggle() {
   const list = homeListMode();
   return `<div class="seg-mini" role="group" aria-label="Show decks as">
@@ -77,8 +80,9 @@ function railHtml() {
         <div><div><b>Level ${lvl}</b></div><div class="muted small">${typeof weekPoints === 'function' ? weekPoints(mondayKey()) : r.points} points this week · 🥜 ${r.peanuts}</div></div></div></section>`);
   }
   // Today's goals
+  const focus = favDecks().some(d => cardsOf(d.id).length);   // the Go button picks from your favorites, when you have some
   let due = 0, top = null, topDue = 0;
-  for (const d of S.decks) { const c = deckCounts(d, now), n = c.new + c.learn + c.review; due += n; if (n > topDue) { topDue = n; top = d; } }
+  for (const d of S.decks) { const c = deckCounts(d, now), n = c.new + c.learn + c.review; due += n; if (n > topDue && (!focus || d.fav)) { topDue = n; top = d; } }
   const act = typeof dayActivity === 'function' ? dayActivity() : (S.log[dateKey()]?.reviews || 0), goal = typeof dailyGoal === 'function' ? dailyGoal() : 10;
   const t = S.log[dateKey()] || {}, packs = typeof packsReadyCount === 'function' ? packsReadyCount() : 0;
   const quest = (icon, label, n, of, btn = '') => `<div class="quest"><span class="q-ic">${icon}</span><div class="q-body"><div class="q-l">${label}</div>

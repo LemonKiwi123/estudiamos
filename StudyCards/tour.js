@@ -9,18 +9,18 @@
 const firstDeck = () => S.decks[0] || null;
 const TOUR_CHAPTERS = [
   { id: 'start', icon: '🏠', name: 'Getting started', about: 'Decks, folders and subjects', steps: [
-    { view: 'home', sel: '[data-act="newDeck"]', title: 'Make a deck', text: 'A <b>deck</b> is a set of flashcards about one topic, like “Food” or “Verbs”. You pick the language (or subject) for the front and the back of the cards.' },
-    { view: 'home', sel: '[data-act="importFile"]', title: 'Already have cards?', text: 'Bring them in from Anki, Quizlet-style lists, a spreadsheet (CSV) or a text file. Inside a deck you can also scan a page with your camera.' },
-    { view: 'home', sel: '.subj-tabs', title: 'Subjects', text: 'Decks are sorted by subject: <b>Languages, Math, Science, Social Studies, Art, Music, Coding</b> and more. Each subject tab also has its own tools, like a graphing calculator or a world map.' },
-    { view: 'home', sel: '.deck', needDeck: true, title: 'Your decks', text: 'Each deck shows how many cards are waiting for you today. Press <b>Study</b> to do them, or ⭐ to make it a favorite.' },
-    { view: 'home', sel: '[data-act="newFolder"]', title: 'Folders', text: 'Group decks into colored folders (and folders inside folders). Drag a deck onto a folder to move it. Pick any color for a folder.' },
+    { view: 'home', sel: '[data-act="newDeck"]', ph: '#phAdd', phDecks: true, title: 'Make a deck', text: 'A <b>deck</b> is a set of flashcards about one topic, like “Food” or “Verbs”. You pick the language (or subject) for the front and the back of the cards.' },
+    { view: 'home', sel: '[data-act="importFile"]', ph: '#phAdd', phDecks: true, title: 'Already have cards?', text: 'Bring them in from Anki, Quizlet-style lists, a spreadsheet (CSV) or a text file. Inside a deck you can also scan a page with your camera.' },
+    { view: 'home', sel: '.subj-tabs', phDecks: true, title: 'Subjects', text: 'Decks are sorted by subject: <b>Languages, Math, Science, Social Studies, Art, Music, Coding</b> and more. Each subject tab also has its own tools, like a graphing calculator or a world map.' },
+    { view: 'home', sel: '.deck', phDecks: true, phText: 'Each deck shows how many cards are waiting for you today. Press <b>Study</b> to do them. Tap <b>☆</b> to make it a favorite. Quick review, quizzes and games are in its <b>⋯</b> menu.', needDeck: true, title: 'Your decks', text: 'Each deck shows how many cards are waiting for you today. Press <b>Study</b> to do them, or ⭐ to make it a favorite.' },
+    { view: 'home', sel: '[data-act="newFolder"]', ph: '#phAdd', phDecks: true, phText: 'Group decks into colored folders (and folders inside folders). To move a deck, open its <b>⋯</b> menu and choose <b>Move to folder</b>.', title: 'Folders', text: 'Group decks into colored folders (and folders inside folders). Drag a deck onto a folder to move it. Pick any color for a folder.' },
     { view: 'home', sel: '#profileBtn', title: 'You and your character', text: 'Tap your picture for your profile. <b>🎨 Make your character</b> from head to toe: face, eyes, hair, glasses, tops, pants and shoes, with sliders to nudge each part into place. Choose <b>☀️ light or 🌙 dark</b> mode and a background there too.' },
   ] },
   { id: 'day', icon: '☀️', name: 'Your day', about: 'Streak, reminders and notes', steps: [
-    { view: 'home', sel: '.streak-panel', title: 'Your streak', text: 'Reach your daily goal to keep your <b>streak</b> going. Missed a day? A ❄️ <b>streak freeze</b> saves it. Tap <b>Calendar</b> to see every day you studied.' },
-    { view: 'home', sel: '.rem-box', title: 'Reminders', text: 'Add reminders like “Review my flashcards at 7 pm”, once or every day. Turn on notifications to get a pop-up when one is due.' },
-    { view: 'home', sel: '.note-box', title: 'Sticky notes', text: 'Jot down words to look up or homework. Notes save as you type. Tap the arrow to fold a box away.' },
-    { view: 'home', sel: '.stats', title: 'Today at a glance', text: 'Cards waiting, cards reviewed today, your streak and how many cards you have. You can also switch on a surprise <b>📝 pop quiz</b> in Settings (it stays quiet until you tap 🔊).' },
+    { view: 'home', sel: '.streak-panel', ph: '#streakBtn', phText: 'Reach your daily goal to keep your <b>streak</b> going. Missed a day? A ❄️ <b>streak freeze</b> saves it. Tap here to see every day you studied.', title: 'Your streak', text: 'Reach your daily goal to keep your <b>streak</b> going. Missed a day? A ❄️ <b>streak freeze</b> saves it. Tap <b>Calendar</b> to see every day you studied.' },
+    { view: 'home', sel: '.rem-box', ph: '.phm-boxes', title: 'Reminders', text: 'Add reminders like “Review my flashcards at 7 pm”, once or every day. Turn on notifications to get a pop-up when one is due.' },
+    { view: 'home', sel: '.note-box', ph: '.phm-boxes', phText: 'Your sticky notes are here too. Jot down words to look up or homework. Notes save as you type.', title: 'Sticky notes', text: 'Jot down words to look up or homework. Notes save as you type. Tap the arrow to fold a box away.' },
+    { view: 'home', sel: '.stats', ph: '#phPlan', phText: 'Your plan for today: cards to study, a game, words you often miss and your reminders. Each one gets a tick when it’s done.', title: 'Today at a glance', text: 'Cards waiting, cards reviewed today, your streak and how many cards you have. You can also switch on a surprise <b>📝 pop quiz</b> in Settings (it stays quiet until you tap 🔊).' },
   ] },
   { id: 'study', icon: '🧠', name: 'Studying', about: 'Study, quick review, quizzes and games', needDeck: true, steps: [
     { view: 'deck', sel: '[data-act="study"]', title: 'Study a little every day', text: 'See the front of a card, think of the answer, then flip it. Tell the app how well you knew it, and it brings the card back <b>right before you would forget it</b>.' },
@@ -43,11 +43,11 @@ const TOUR_CHAPTERS = [
     { view: 'deck', sel: '[data-act="deckSettings"]', title: 'Deck settings', text: 'Change the deck’s languages, voices, study direction (front first, back first or both), pictures and how many new cards a day.' },
   ] },
   { id: 'explore', icon: '🧭', name: 'Explore', about: 'Dictionary, progress, rewards and settings', steps: [
-    { view: 'home', sel: '[data-act="dictionary"]', title: 'Dictionary', text: 'Every word from your decks in one place. Look one up and add it to a deck in one tap.' },
-    { view: 'home', sel: '[data-act="progress"]', title: 'Progress', text: 'How many words you know, your study calendar and your streak, for each subject.' },
-    { view: 'home', sel: '[data-act="rewards"]', title: 'Rewards and packs', text: 'Studying earns 🥜 points. Spend them in the shop, earn badges, and open <b>Packs</b> to collect picture cards.' },
-    { view: 'home', sel: '[data-act="resources"]', title: 'Free resources', text: 'Hand-picked free websites, videos and tools for every subject.' },
-    { view: 'home', sel: '[data-act="settings"]', title: 'Settings', text: 'Voices, colors and themes, timers, the 📝 pop quiz and backups. <b>Phone & sync</b> shows how to use Estudiamos on your phone too. You can replay this tour from here any time.' },
+    { view: 'home', sel: '[data-act="dictionary"]', ph: '#phMore', title: 'Dictionary', text: 'Every word from your decks in one place. Look one up and add it to a deck in one tap.' },
+    { view: 'home', sel: '[data-act="progress"]', ph: '#phMore', title: 'Progress', text: 'How many words you know, your study calendar and your streak, for each subject.' },
+    { view: 'home', sel: '[data-act="rewards"]', ph: '#phMore', title: 'Rewards and packs', text: 'Studying earns 🥜 points. Spend them in the shop, earn badges, and open <b>Packs</b> to collect picture cards.' },
+    { view: 'home', sel: '[data-act="resources"]', ph: '#phMore', title: 'Free resources', text: 'Hand-picked free websites, videos and tools for every subject.' },
+    { view: 'home', sel: '[data-act="settings"]', ph: '#phMore', title: 'Settings', text: 'Voices, colors and themes, timers, the 📝 pop quiz and backups. <b>Phone & sync</b> shows how to use Estudiamos on your phone too. You can replay this tour from here any time.' },
   ] },
 ];
 let tour = null;
@@ -105,12 +105,12 @@ function tourShow() {
   const s = tour.steps[tour.i], n = tour.steps.length;
   // go to the screen this step is about
   if (s.view === 'deck' && firstDeck() && !(view.name === 'deck' && deckById(view.deckId))) go({ name: 'deck', deckId: firstDeck().id });
-  if (s.view === 'home' && (view.name !== 'home' || view.folderId || view.favOnly)) go({ name: 'home' });
+  if (s.view === 'home' && (view.name !== 'home' || view.folderId || view.favOnly || (phoneUI() && !!view.decks !== !!s.phDecks))) go(phoneUI() ? { name: 'home', [s.phDecks ? 'decks' : 'today']: true } : { name: 'home' });   // phones: Today and Decks are two pages
   const box = document.querySelector('#tour .tour-card'), ch = s.ch, chs = tourChapters();
   const label = ch ? (tour.mode === 'full' ? `${ch.icon} ${ch.name} · ${chs.indexOf(ch) + 1} of ${chs.length}` : `${ch.icon} ${ch.name}`) : '';
   box.innerHTML = `
     <div class="tour-head">${tourMascot(s.mood)}<div><div class="muted small">${label ? label + ' · ' : ''}Step ${tour.i + 1} of ${n}</div><h3 id="tourTitle">${s.title}</h3></div></div>
-    <p>${s.text}</p>
+    <p>${(phoneUI() && s.phText) || s.text}</p>
     <div class="tour-dots" aria-hidden="true">${tour.steps.map((x, k) => `<i class="${k === tour.i ? 'on' : ''}${k && x.ch !== tour.steps[k - 1].ch ? ' gap' : ''}"></i>`).join('')}</div>
     <div class="tour-btns">
       ${s.last ? '<span></span>' : `<button type="button" class="btn ghost" data-tour="skip">${tour.mode === 'full' ? 'Skip tour' : '☰ Chapters'}</button>`}
@@ -132,7 +132,7 @@ function tourShow() {
 }
 function tourTarget() {
   const s = tour?.steps[tour.i]; if (!s?.sel) return null;
-  const el = [...document.querySelectorAll(s.sel)].find(x => x.offsetParent !== null || x.getClientRects().length);
+  const el = [...document.querySelectorAll((phoneUI() && s.ph) || s.sel)].find(x => x.offsetParent !== null || x.getClientRects().length);
   return el || null;
 }
 function tourPlace() {
