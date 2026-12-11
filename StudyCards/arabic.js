@@ -128,6 +128,3 @@ if (typeof txAppIndex === 'function') {
     return (txAppCache.ar = { fwd, back, arabic: true });
   };
 }
-
-/* ---------- the games page names the languages with real sentences ---------- */
-if (typeof GAMES !== 'undefined' && GAMES.builder && !/Arabic/.test(GAMES.builder.desc)) GAMES.builder.desc = GAMES.builder.desc.replace(/,? and (\p{L}+)\.$/u, ', $1 and Arabic.');

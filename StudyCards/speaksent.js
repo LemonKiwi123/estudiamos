@@ -13,19 +13,21 @@ function skSentSource(d) {
   return f === 'en' && RS_LANGS[b] ? { data: b, flip: true } : null;
 }
 const skMode = d => S.settings.skMode === 'sentences' && skSentSource(d) ? 'sentences' : 'words';
+const SK_COUNTS = [5, 10, 15, 20, 30, 50], skCount = () => SK_COUNTS.includes(S.settings.skCount) ? S.settings.skCount : 10;   // how many to say in one game
 const skShow = () => S.settings.skShow !== false;   // see the sentence and read it aloud, or only its meaning
 
 /* names that fill Tatoeba but that a speech recognizer spells its own way */
 const SKS_NAMES = /\b(Tom|Thomas|Mary|John|Ziri|Yanni|Skura|Mennad|Baya|Sami|Layla|Fadil|Rima|Walid|Boris|Taninna|Yuba|Ali|Dan|Linda)\b/;
 const sksFold = (w, lang) => rsKey(w, lang).normalize('NFD').replace(/[̀-ͯ]/g, '');
-async function skSentPick(d, count = 10) {
-  const src = skSentSource(d), lang = src.data, noSpace = RS_NOSPACE.has(lang), level = S.settings.skLevel || 0, D = await rsLoad(lang);
+/* focus: the words (rsKey) to practice; only sentences with them, spread over the words */
+async function skSentPick(d, count = 10, focus, level = focus ? 0 : S.settings.skLevel || 0) {
+  const src = skSentSource(d), lang = src.data, noSpace = RS_NOSPACE.has(lang), D = await rsLoad(lang);
   const own = new Set(cardsOf(d.id).map(c => 'card:' + c.id));
-  const mine = src.flip ? [] : rsFromCards(d.id, lang).filter(x => own.has(x.id))
+  const mine = src.flip || focus ? [] : rsFromCards(d.id, lang).filter(x => own.has(x.id))
     .map(x => ({ id: x.id, text: x.text, en: x.en, src: x.src, n: rsTokens(x.text, lang).length })).filter(x => x.n >= 3 && (!level || (x.n <= 5 ? 1 : x.n <= 7 ? 2 : 3) === level));
   // one-word cards of this deck, to prefer sentences that use them
-  const words = new Set();
-  if (!src.flip) for (const c of cardsOf(d.id)) for (const part of plainSent(c.front || '').replace(/[（(][^）)]*[）)]/g, ' ').split(/[\/,;|\n、，]/)) {
+  const words = new Set((focus || []).map(k => sksFold(k, lang))), used = {}, most = focus ? Math.ceil(count * 1.5 / Math.max(1, words.size)) : Infinity;
+  if (!src.flip && !focus) for (const c of cardsOf(d.id)) for (const part of plainSent(c.front || '').replace(/[（(][^）)]*[）)]/g, ' ').split(/[\/,;|\n、，]/)) {
     const bits = part.trim().split(/\s+/).filter(Boolean), w = bits.length === 2 && (SK_ARTICLES[lang] || []).includes(bits[0].toLowerCase()) ? bits[1] : bits.length === 1 ? bits[0] : '';
     const k = w && sksFold(w, lang); if (k && k.length >= (noSpace ? 1 : 3)) words.add(k);
   }
@@ -33,8 +35,9 @@ async function skSentPick(d, count = 10) {
   for (const it of shuffle(D.items)) {
     if (level && it[3] !== level || SKS_NAMES.test(it[2])) continue;
     if (lang === 'pt' && !src.flip) { const v = it[4] || (typeof rsPtVariantOf === 'function' ? rsPtVariantOf(it[1]) : ''); if (v && v !== region) continue; }
-    const toks = rsTokens(it[1], lang);
-    (words.size && toks.some(t => words.has(sksFold(t, lang))) ? fits : rest).push(it);
+    const toks = src.flip && focus ? it[2].split(/\s+/) : rsTokens(it[1], lang), hit = words.size ? toks.map(t => sksFold(t, lang)).filter(k => words.has(k)) : [];
+    if (hit.some(k => (used[k] || 0) < most)) { hit.forEach(k => { used[k] = (used[k] || 0) + 1; }); fits.push(it); }
+    else if (!focus) rest.push(it);
     if (fits.length >= count || (rest.length >= 600 && !words.size)) break;
   }
   const credit = it => String(it[0]).startsWith('z') ? 'Spanish Short Sentences (Zenodo), CC BY 4.0' : `Tatoeba #${it[0]}, CC BY 2.0 FR`;
@@ -73,14 +76,26 @@ function sksAlign(want, got, same, joins) {
     if (joins && i + 1 < W && got[j] === want[i] + want[i + 1] && T[i + 2][j + 1] + 2 > best) { best = T[i + 2][j + 1] + 2; h = 6; }   // two words heard as one
     T[i][j] = best; how[i][j] = h;
   }
-  const marks = new Array(W).fill(0); let i = 0, j = 0;
+  const marks = new Array(W).fill(0), at = new Array(W).fill(-1); let i = 0, j = 0;   // at: which heard word each one is
   while (i < W && j < G) switch (how[i][j]) {
     case 1: i++; break; case 2: j++; break;
-    case 3: marks[i++] = 2; j++; break; case 4: marks[i++] = 1; j++; break;
-    case 5: marks[i++] = 2; j += 2; break; case 6: marks[i++] = 2; marks[i++] = 2; j++; break;
+    case 3: at[i] = j; marks[i++] = 2; j++; break; case 4: at[i] = j; marks[i++] = 1; j++; break;
+    case 5: at[i] = j + 1; marks[i++] = 2; j += 2; break; case 6: at[i] = at[i + 1] = j; marks[i++] = 2; marks[i++] = 2; j++; break;
     default: i++;
   }
-  return marks;
+  marks.at = at; return marks;
+}
+/* what was heard for each small slip, and in the place of each missed word when that is clear (as many wrong words heard as were missed there) */
+function sksInstead(marks, heard, got) {
+  const raw = String(heard).split(/\s+/).map(sksBare).filter(Boolean), show = raw.length === got.length ? raw : got, out = marks.map(() => ''), at = marks.at || [];
+  for (let i = 0; i < marks.length; i++) {
+    if (marks[i]) { if (marks[i] === 1) out[i] = show[at[i]] || ''; continue; }
+    let e = i; while (e < marks.length && !marks[e]) e++;
+    const from = (i ? at[i - 1] : -1) + 1, to = e < marks.length ? at[e] : got.length;
+    if (to - from === e - i) for (let k = i; k < e; k++) out[k] = show[from + k - i];
+    i = e;
+  }
+  return out;
 }
 /* leaving out "not" turns the sentence around, so that word always has to be there */
 const SKS_NOT = new Set('no nunca non mai não nao nu niet geen nicht nie kein keine keinen keiner keinem pas jamais jamai mai inte aldrig ikke aldri aldrig не ні никогда ніколи нет немає لا لم لن ليس ما לא אין tidak bukan jangan değil degil yok not never don\'t doesn\'t didn\'t isn\'t can\'t won\'t'.split(' '));
@@ -98,7 +113,8 @@ function skSentMatch(heard, card, lang, full) {
     if (hits <= best.score) continue;
     const said = card.words.map((_, i) => { const mine = marks.filter((m, k) => owner[k] === i); return !mine.length || mine.filter(Boolean).length / mine.length >= (chars ? 0.6 : 1); });
     const noNot = !chars && want.some((w, k) => !marks[k] && SKS_NOT.has(w));
-    best = { ok: hits >= SKS_OK && !noNot, close: hits < 1 || marks.includes(1), heard: h, score: hits, said, noNot };
+    const other = chars ? [] : sksInstead(marks, h, got);
+    best = { ok: hits >= SKS_OK && !noNot, close: hits < 1 || marks.includes(1), heard: h, score: hits, said, noNot, exact: chars ? said : card.words.map((_, i) => !marks.some((m, k) => owner[k] === i && m < 2)), instead: card.words.map((_, i) => parts[i].length === 1 ? other[owner.indexOf(i)] || '' : '') };
     if (hits === 1 && !best.close) break;
   }
   return best;
@@ -119,14 +135,13 @@ function sksText(card, said, at = 'card') {
   return words.map((w, i) => !sksBare(w) ? esc(w) : `<button type="button" class="sks-w ${said ? said[i] ? 'sks-ok' : 'sks-miss' : ''} ${sk?.word?.at === at && sk.word.i === i ? 'on' : ''}" data-act="sksWord" data-at="${at}" data-i="${i}" data-w="${esc(sksBare(w))}" title="Hear this word">${esc(w)}</button>`).join(tight ? '' : ' ');
 }
 /* the tapped word: hear it again, slowly, or recorded by people who speak the language (Forvo; only opens when tapped) */
-const SKS_FORVO = { nb: 'no' };
+const SKS_FORVO = { nb: 'no' }, sksForvo = (w, lang) => `https://forvo.com/word/${encodeURIComponent(w.toLowerCase())}/#${SKS_FORVO[lang] || lang}`;
 function sksWordBar(at) {
   const x = sk?.word; if (!x || x.at !== at || sk.state === 'listening') return '';
-  const url = `https://forvo.com/word/${encodeURIComponent(x.w.toLowerCase())}/#${SKS_FORVO[sk.base] || sk.base}`;
   return `<div class="sks-bar"><b dir="auto">${esc(x.w)}</b>
     <button type="button" class="btn sm" data-act="sksHear" data-rate="1">🔊 Hear it</button>
     <button type="button" class="btn sm" data-act="sksHear" data-rate="0.55">🐢 Slowly</button>
-    <a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="Recordings by native speakers on forvo.com">🌐 Real people (Forvo)</a></div>`;
+    <a class="btn sm" href="${esc(sksForvo(x.w, sk.base))}" target="_blank" rel="noopener noreferrer" title="Recordings by native speakers on forvo.com">🌐 Real people (Forvo)</a></div>`;
 }
 Object.assign(actions, {
   sksWord: el => { if (!sk || sk.state === 'listening') return; sk.word = { at: el.dataset.at, i: +el.dataset.i, w: el.dataset.w }; render(); speak(sk.word.w, sk.lang); },
@@ -144,7 +159,7 @@ function sksSetup(d) {
       <label><input type="radio" name="skMode" value="words" ${mode === 'words' ? 'checked' : ''}>🔤 Words from this deck</label>
       <label><input type="radio" name="skMode" value="sentences" ${mode === 'sentences' ? 'checked' : ''}>💬 Whole sentences</label></div>
     ${mode === 'sentences' ? `<div class="row" style="gap:12px;flex-wrap:wrap;align-items:center">
-      <select class="inp" id="skLevel" aria-label="How long the sentences are" style="margin:0;width:auto">${[[0, 'Any length'], [1, '⭐ Easier'], [2, '⭐⭐ Medium'], [3, '⭐⭐⭐ Harder']].map(([v, l]) => `<option value="${v}" ${v === lv ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <select class="inp" id="skLevel" aria-label="How hard the sentences are" style="margin:0;width:auto">${[[0, 'Any level'], [1, '⭐ Easier'], [2, '⭐⭐ Medium'], [3, '⭐⭐⭐ Harder']].map(([v, l]) => `<option value="${v}" ${v === lv ? 'selected' : ''}>${l}</option>`).join('')}</select>
       <label class="row" style="gap:6px;font-weight:400"><input type="checkbox" id="skShow" ${skShow() ? 'checked' : ''}> Show me the sentence to read aloud</label></div>
       <p class="muted small" style="margin:4px 0 0">${skShow() ? 'You see the sentence and its meaning, and read it out loud.' : 'You only see the meaning and say the sentence from memory. There is often more than one right way to say it; this game listens for one of them, so use 💡 Hint if you get stuck.'}</p>
       <p class="muted small" style="margin:0">Real sentences written by people, from <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> (CC BY 2.0 FR)${src.data === 'es' ? ' and <a href="https://zenodo.org/records/13936988" target="_blank" rel="noopener">Spanish Short Sentences</a> (CC BY 4.0)' : ''}${src.flip ? '' : ', plus the example sentences on this deck’s cards. Ones with your deck’s words come first'}.</p>` : ''}`;
@@ -155,6 +170,7 @@ document.addEventListener('change', e => {
   if (t.name === 'skMode') S.settings.skMode = t.value;
   else if (t.id === 'skLevel') S.settings.skLevel = +t.value;
   else if (t.id === 'skShow') S.settings.skShow = t.checked;
+  else if (t.id === 'skCount') S.settings.skCount = +t.value;
   else return;
   save(); render();
 });

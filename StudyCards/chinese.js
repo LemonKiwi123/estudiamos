@@ -140,8 +140,6 @@ if (typeof views !== 'undefined' && views.builder) {
   const bView = views.builder;
   views.builder = () => { const h = bView(); return bld?.lang === 'zh' && typeof S !== 'undefined' && (S.bldWords || []).some(m => m.lang === 'zh') ? h + '<p class="muted small" style="text-align:center">Pinyin for your own words comes from CC-CEDICT (cc-cedict.org, CC BY-SA 4.0).</p>' : h; };
 }
-// the games page names the languages with real sentences
-if (typeof GAMES !== 'undefined' && GAMES.builder && !/Chinese/.test(GAMES.builder.desc)) GAMES.builder.desc = GAMES.builder.desc.replace(/,? and (\p{L}+)\.$/u, ', $1 and Chinese.');
 
 /* ---------- a Chinese starter deck (New deck window) ---------- */
 if (typeof STARTERS !== 'undefined') STARTERS.zh = { name: 'Chinese basics (sample)', flag: '🇨🇳', label: 'Chinese', frontLang: 'zh-CN', backLang: 'en-US', cards: [

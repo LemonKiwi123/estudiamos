@@ -162,6 +162,3 @@ if (typeof txAppIndex === 'function') {
     return (txAppCache.he = { fwd, back, hebrew: true });
   };
 }
-
-/* ---------- the games page names the languages with real sentences ---------- */
-if (typeof GAMES !== 'undefined' && GAMES.builder && !/Hebrew/.test(GAMES.builder.desc)) GAMES.builder.desc = GAMES.builder.desc.replace(/,? and (\p{L}+)\.$/u, ', $1 and Hebrew.');

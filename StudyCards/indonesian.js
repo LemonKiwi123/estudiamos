@@ -107,6 +107,3 @@ if (typeof txAppIndex === 'function') {
     return (txAppCache.id = { fwd, back, indonesian: true });
   };
 }
-
-/* ---------- the games page names the languages with real sentences ---------- */
-if (typeof GAMES !== 'undefined' && GAMES.builder && !/Indonesian/.test(GAMES.builder.desc)) GAMES.builder.desc = GAMES.builder.desc.replace(/,? and (\p{L}+)\.$/u, ', $1 and Indonesian.');

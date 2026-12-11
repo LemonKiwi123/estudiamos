@@ -38,7 +38,7 @@ function recordGame() {
   addHistory({ ...base, correct: right, total: game.items.length, score: Math.round(right / game.items.length * 100),
     items: game.items.map(x => game.type === 'sentence'
       ? { cardId: x.card.id, q: `${x.blank.before}___${x.blank.after}`, a: x.blank.word, given: x.given ?? null, ok: x.result === 'ok' }
-      : { cardId: x.card.id, q: x.text, a: x.tr || '', given: x.mode === 'tap' ? x.placed.map(k => x.tiles[k].t).join(' ') || null : x.given ?? null, ok: x.result === 'ok' }) });
+      : { cardId: x.card.sentence ? null : x.card.id, q: x.text, a: x.tr || '', given: x.mode === 'tap' ? x.placed.map(k => x.tiles[k].t).join(' ') || null : x.given ?? null, ok: x.result === 'ok' }) });
 }
 function recordQuick() {
   if (!qr) return;
@@ -164,6 +164,7 @@ views.progress = () => {
     </section>
     ${posStandingHtml()}
     ${typeof gameRetentionHtml === 'function' ? gameRetentionHtml() : ''}
+    ${typeof spPanel === 'function' ? spPanel() : ''}
     <section class="stats six" style="margin-top:16px">
       <div class="stat"><div class="n">${streak()}</div><div class="l">Day streak</div></div>
       <div class="stat"><div class="n">${last7}</div><div class="l">Reviews, last 7 days</div></div>

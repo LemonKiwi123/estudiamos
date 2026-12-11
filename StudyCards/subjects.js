@@ -228,6 +228,6 @@ function navBySubject() {
 }
 { const r = window.render; if (typeof r === 'function') window.render = function () { const out = r.apply(this, arguments); try { navBySubject(); } catch {} return out; }; }
 
-/* ---------- games by subject: every game works with any deck's cards, except these language ones ---------- */
-const LANG_ONLY_GAMES = new Set(['builder', 'speak', 'listen', 'numbers']);
-const gameFitsSubject = (k, d) => !LANG_ONLY_GAMES.has(k) || deckSubject(d) === 'lang';
+/* ---------- games by subject: every game works with any deck's cards, except these ---------- */
+const GAME_SUBJECTS = { builder: ['lang'], speak: ['lang'], listen: ['lang'], numbers: ['lang'], chess: ['math', 'science'] };
+const gameFitsSubject = (k, d) => !GAME_SUBJECTS[k] || GAME_SUBJECTS[k].includes(deckSubject(d));

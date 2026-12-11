@@ -136,6 +136,3 @@ if (typeof txAppIndex === 'function') {
     return (txAppCache.tr = { fwd, back, turkish: true });
   };
 }
-
-/* ---------- the games page names the languages with real sentences ---------- */
-if (typeof GAMES !== 'undefined' && GAMES.builder && !/Turkish/.test(GAMES.builder.desc)) GAMES.builder.desc = GAMES.builder.desc.replace(/,? and (\p{L}+)\.$/u, ', $1 and Turkish.');

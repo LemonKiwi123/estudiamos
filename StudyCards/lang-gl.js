@@ -99,6 +99,3 @@ if (typeof txAppIndex === 'function') {
     return idx;
   };
 }
-
-/* ---------- the Sentence Builder's card on the Games page names its languages ---------- */
-if (typeof GAMES !== 'undefined' && GAMES.builder && !/Galician/.test(GAMES.builder.desc)) GAMES.builder.desc = GAMES.builder.desc.replace(/ and ([A-Z]\p{L}+)\.$/u, ', $1 and Galician.');

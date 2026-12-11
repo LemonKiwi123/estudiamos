@@ -742,7 +742,6 @@ function esvRegister(code) {
       return { w };
     },
     intro: L.mineIntro };
-  if (typeof GAMES !== 'undefined' && GAMES.builder && !GAMES.builder.desc.includes(L.name)) GAMES.builder.desc = GAMES.builder.desc.replace(/,? and (\p{L}+)\.$/u, ', $1 and ' + L.name + '.');
 }
 
 /* ---------------- your own words (📚 Add my deck's words) ---------------- */

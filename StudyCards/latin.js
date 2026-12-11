@@ -65,7 +65,7 @@ if (typeof views !== 'undefined' && views.speakgame) {
         <div class="row" style="justify-content:center"><button type="button" class="btn primary" data-act="games" data-id="${d.id}">Other games</button></div></div>`;
   };
 }
-if (typeof skStart === 'function') { const st = skStart; skStart = function () { const d = deckById(view.deckId); if (d && laIs(d.frontLang)) return toast(LA_SAY_NOTE); return st(); }; }
+if (typeof skStart === 'function') { const st = skStart; skStart = function (...a) { const d = deckById(view.deckId); if (d && laIs(d.frontLang)) return toast(LA_SAY_NOTE); return st(...a); }; }
 
 /* ---------- 🔢 Numbers & ABC: Latin number words and Roman numerals ---------- */
 if (typeof NG_LANGS !== 'undefined') {

@@ -173,7 +173,7 @@ function rsPool(lang) {
 const rsDecoyRange = () => ({ 1: [2, 3], 3: [10, 11] })[rs.level] || [5, 6];
 function rsDecoys(blanks, words) {
   const lang = rs.lang, pool = rsPool(lang), taken = new Set(words.map(w => rsKey(w, lang))), out = [];
-  // how many wrong words: ⭐ Easier 2–3, ⭐⭐ Medium (and Any length) 5–6, ⭐⭐⭐ Harder 10–11
+  // how many wrong words: ⭐ Easier 2–3, ⭐⭐ Medium (and Any level) 5–6, ⭐⭐⭐ Harder 10–11
   const [lo, hi] = rsDecoyRange(), want = lo + Math.floor(Math.random() * (hi - lo + 1));
   const stem = w => RS_NOSPACE.has(lang) ? w.slice(0, 1) : rsKey(w, lang).slice(0, Math.min(4, Math.max(3, rsKey(w, lang).length - 2)));
   for (let n = 0; out.length < want && n < want * 6; n++) {
@@ -301,7 +301,7 @@ views.realsent = () => {
       <label class="row muted small" style="gap:6px;font-weight:400"><input type="checkbox" id="rsMeter" ${S.settings.bldMeter !== false ? 'checked' : ''}> Hot/cold meter</label>
       <label class="row muted small" style="gap:6px;font-weight:400" title="Words the Sentence Builder doesn’t know get their meaning and word type from Wiktionary (only the word is sent)"><input type="checkbox" id="rsLookup" ${S.settings.rsLookup !== false ? 'checked' : ''}> 🌐 Look up missing words</label>
       ${fanfarePicker()}
-      <select class="inp" id="rsLevel" style="margin:0;width:auto">${[[0, 'Any length'], [1, '⭐ Easier'], [2, '⭐⭐ Medium'], [3, '⭐⭐⭐ Harder']].map(([v, l]) => `<option value="${v}" ${v === rs.level ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <select class="inp" id="rsLevel" style="margin:0;width:auto">${[[0, 'Any level'], [1, '⭐ Easier'], [2, '⭐⭐ Medium'], [3, '⭐⭐⭐ Harder']].map(([v, l]) => `<option value="${v}" ${v === rs.level ? 'selected' : ''}>${l}</option>`).join('')}</select>
       <select class="inp" id="rsLang" style="margin:0;width:auto">${Object.entries(RS_LANGS).map(([k, n]) => `<option value="${k}" ${k === rs.lang ? 'selected' : ''}>Build in ${n}</option>`).join('')}</select>
     </div>
     <div class="row" style="justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap">

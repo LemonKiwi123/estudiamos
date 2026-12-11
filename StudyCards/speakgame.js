@@ -3,7 +3,7 @@
    See a card's meaning, say the word in the language you're learning, and the app listens.
    Uses the browser's speech recognition (Chrome, Edge, Safari) or, in the Android app, the phone's own recognizer
    (window.AndroidSpeech). What it hears is matched to the card: accents, capitals, punctuation and a leading article
-   ("el", "la", "the"…) don't matter, and small slips are forgiven. Rounds of 10. Whole sentences: speaksent.js. */
+   ("el", "la", "the"…) don't matter, and small slips are forgiven. Rounds of 5 to 50. Whole sentences: speaksent.js. */
 const SK_ARTICLES = {
   es: ['el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas'], fr: ['le', 'la', 'les', "l'", 'un', 'une', 'des', 'du', 'de la'], de: ['der', 'die', 'das', 'den', 'dem', 'ein', 'eine', 'einen'],
   it: ['il', 'lo', 'la', 'i', 'gli', 'le', "l'", 'un', 'uno', 'una', "un'"], pt: ['o', 'a', 'os', 'as', 'um', 'uma'], en: ['the', 'a', 'an', 'to'], nl: ['de', 'het', 'een'],
@@ -181,14 +181,25 @@ const SK_ERRORS = {
 
 /* ---------- the game ---------- */
 function startSpeak(deckId) { sk = null; go({ name: 'speakgame', deckId }); }
-async function skStart() {
-  const d = deckById(view.deckId), mode = skMode(d); let cards;
-  if (mode === 'sentences') {
-    try { cards = await skSentPick(d); } catch (e) { console.error(e); toast('The sentences couldn’t be loaded. Check the connection to your PC and try again.'); return; }
+/* weak: the words to practice (speakstats.js) */
+async function skStart(weak) {
+  const d = deckById(view.deckId), count = skCount(), mode = weak ? 'weak' : skMode(d), own = weak ? shuffle(spWeakCards(d, skLang(d), weak)).slice(0, skSentSource(d) ? spAgainMax() : count) : []; let cards, again = [];   // again: words you keep missing, mixed into a normal round
+  if (weak && !skSentSource(d)) {
+    cards = own; if (!cards.length) { toast('None of your cards have those words'); return; }
+  } else if (mode !== 'words') {
+    try {
+      const often = weak || typeof spOften !== 'function' ? [] : spOften(skLang(d));
+      if (often.length) again = await skSentPick(d, spAgainMax(), often, S.settings.skLevel || 0);
+      const had = new Set(again.map(c => c.id)), more = (await skSentPick(d, count - own.length, weak)).filter(c => !had.has(c.id));
+      cards = shuffle([...own, ...again, ...more.slice(0, count - own.length - again.length)]);
+    } catch (e) { console.error(e); toast('The sentences couldn’t be loaded. Check the connection to your PC and try again.'); return; }
     if (view.name !== 'speakgame' || view.deckId !== d.id) return;   // left while they were loading
-    if (!cards.length) { toast('No sentences of that length. Try another one.'); return; }
-  } else cards = shuffle(skPool(d.id)).slice(0, 10);
-  sk = { deckId: d.id, lang: d.frontLang || '', base: skLang(d), mode, show: skShow(), cards, i: 0, right: 0, tries: 0, streak: 0, best: 0, log: [], state: 'ready', heard: null, msg: '' };
+    if (!cards.length) { toast(weak ? 'No sentences with those words yet. Play a normal round instead.' : 'No sentences of that length. Try another one.'); return; }
+  } else {
+    const pool = shuffle(skPool(d.id)); again = typeof spAgainCards === 'function' ? spAgainCards(pool, skLang(d)) : [];
+    cards = shuffle([...again, ...pool.filter(c => !again.includes(c)).slice(0, count - again.length)]);
+  }
+  sk = { deckId: d.id, lang: d.frontLang || '', base: skLang(d), mode, show: skShow(), again: new Set((weak ? cards : again).map(c => c.id)), cards, i: 0, right: 0, tries: 0, streak: 0, best: 0, log: [], state: 'ready', heard: null, msg: '' };
   render();
 }
 const skCur = () => sk?.cards[sk.i];
@@ -217,6 +228,7 @@ function skMic() {
 function skHeard(list) {
   if (!sk || sk.state !== 'listening') return;
   const c = skCur(), m = skJudge(list, c, sk.base, sk.lang);
+  if (!sk.tries && typeof spRecord === 'function') spRecord(c, m, sk.base, sk.lang);   // 📊 the first try counts
   sk.tries++; sk.heard = { list, m };
   if (m.ok) {
     sk.right++; sk.streak++; sk.best = Math.max(sk.best, sk.streak); sk.state = 'right';
@@ -256,11 +268,15 @@ views.speakgame = () => {
         ${sup.ok ? '' : `<div class="banner" style="background:var(--bad-bg)"><span>⚠️ ${esc(sup.why)}</span></div>`}
         ${!d.frontLang ? '<div class="banner"><span>Set this deck’s front language first (deck settings), so Estudiamos knows which language to listen for.</span></div>' : ''}
         ${sksSetup(d)}
+        <label class="row" style="gap:8px;font-weight:400;align-items:center;flex-wrap:wrap">How many ${sents ? 'sentences' : 'words'}
+          <select class="inp" id="skCount" style="margin:0;width:auto">${SK_COUNTS.map(x => `<option value="${x}" ${x === skCount() ? 'selected' : ''}>${x}</option>`).join('')}</select>
+          ${!sents && n && n < skCount() ? `<span class="muted small">This deck has ${n}, so you’ll get ${n === 1 ? 'that one' : 'those'}.</span>` : ''}</label>
         <div class="muted small">🔒 <b>About your voice:</b> ${window.AndroidSpeech ? 'the Android app uses your phone’s own speech recognizer. Depending on the phone, it may send your voice to Google to turn it into text.'
           : 'Chrome and Edge send what you say to Google’s or Microsoft’s speech service to turn it into text, so it needs the internet. Safari on iPhone uses Apple’s. Firefox can’t do this yet.'}
           The microphone only works on secure addresses: on this PC that’s fine, on a phone use the https:// Tailscale address.</div>
-        <div class="row-between"><span class="muted small">${sents ? '10 sentences per round' : `${n} card${n === 1 ? '' : 's'} can be said (one line on the front) · 10 per round`} · a peanut for every 3 right</span>
-          <button type="button" class="btn primary big" data-act="skStart" ${sup.ok && (n >= 1 || sents) && d.frontLang ? '' : 'disabled'}>Start 🎙️</button></div>
+        <div class="row-between"><span class="muted small">${sents ? '' : `${n} card${n === 1 ? '' : 's'} can be said (one line on the front) · `}${sents ? 'A' : 'a'} peanut for every 3 right</span>
+          <span class="row" style="gap:8px;flex-wrap:wrap">${typeof spLangs === 'function' && spLangs().includes(skLang(d)) ? `<button type="button" class="btn" data-act="spOpen" data-id="${d.id}">📊 Strengths and weaknesses</button>` : ''}
+          <button type="button" class="btn primary big" data-act="skStart" ${sup.ok && (n >= 1 || sents) && d.frontLang ? '' : 'disabled'}>Start 🎙️</button></span></div>
       </div>`;
   }
   if (sk.state === 'done') {
@@ -269,7 +285,7 @@ views.speakgame = () => {
       <h2 style="margin:0">You said ${sk.right} of ${sk.cards.length} right</h2>
       <p class="muted" style="margin:0">Best streak ${sk.best}${sk.nuts ? ` · +${sk.nuts} 🥜` : ''}</p>
       ${missed.length ? `<div class="sk-review">${missed.map((l, k) => `<div class="sk-miss"><button type="button" class="icon-btn speak" data-act="skHear" data-t="${esc(plainSent(l.card.front))}" title="Hear it">🔊</button><b dir="auto">${sksText(l.card, l.said, 'm' + k)}</b> <span class="muted">${esc(plainSent(l.card.back))}</span>${l.heard ? `<small>I heard: “${esc(l.heard)}”</small>` : ''}${sksWordBar('m' + k)}</div>`).join('')}</div><p class="muted small" style="margin:0">Tap any word to hear it on its own.</p>` : `<p>Every ${sk.mode === 'sentences' ? 'sentence' : 'word'}, perfectly said! ✨</p>`}
-      <div class="row" style="justify-content:center"><button type="button" class="btn primary" data-act="skStart">Play again</button><button type="button" class="btn" data-act="skSetup">🔤 💬 Change what to say</button><button type="button" class="btn" data-act="games" data-id="${d.id}">Other games</button></div></div>`;
+      <div class="row" style="justify-content:center"><button type="button" class="btn primary" data-act="skStart">Play again</button><button type="button" class="btn" data-act="skSetup">🔤 💬 Change what to say</button><button type="button" class="btn" data-act="spOpen" data-id="${d.id}">📊 Strengths and weaknesses</button><button type="button" class="btn" data-act="games" data-id="${d.id}">Other games</button></div></div>`;
   }
   const c = skCur(), front = plainSent(c.front), st = sk.state, h = sk.heard;
   const it = c.sentence ? 'sentence' : 'word', shown = c.sentence && sk.show, open = ['right', 'reveal'].includes(st), marks = c.sentence && h?.m.said && st !== 'listening' ? h.m.said : null;
@@ -277,6 +293,7 @@ views.speakgame = () => {
   return `<div class="study-top"><button type="button" class="btn ghost" data-act="skBack" title="Stop this round and go back to the start of Say it!">← Back</button>
       <div class="prompt-label muted">🎙️ Say it! · ${sk.i + 1}/${sk.cards.length}</div><div class="muted">✓ ${sk.right} · 🔥 ${sk.streak}</div>${typeof fanfarePicker === 'function' ? fanfarePicker() : ''}</div>
     <div class="panel sk-card">
+      ${sk.again.has(c.id) ? '<div class="small"><span class="pill" title="You missed this before, so it comes up more often until you say it right 3 times in a row">🎯 One to practice</span></div>' : ''}
       <div class="muted small">${shown ? 'Read this out loud:' : `Say this in ${esc(langName(d.frontLang) || 'the deck’s language')}:`}</div>
       ${shown ? `<div class="sk-prompt sk-sent" dir="auto" lang="${esc(sk.lang)}">${sksText(c, marks)}</div>${sksWordBar('card')}${sksPinyin(c)}<div class="muted">${esc(c.back)}</div>` : `<div class="sk-prompt ${c.sentence ? 'sk-sent' : ''}" dir="auto">${esc(plainSent(c.back))}</div>`}${hint}
       <button type="button" class="sk-mic ${st === 'listening' ? 'on' : ''}" data-act="skMic" ${['ready', 'wrong', 'listening'].includes(st) ? '' : 'disabled'} aria-label="${st === 'listening' ? 'Stop listening' : 'Tap and speak'}">${st === 'listening' ? '👂' : '🎙️'}</button>

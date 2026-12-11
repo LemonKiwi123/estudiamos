@@ -118,5 +118,3 @@ if (typeof ngAnswer === 'function') {
   };
 }
 
-/* the Sentence Builder's description in the games list names the languages: add German */
-if (typeof GAMES !== 'undefined' && GAMES.builder && !/German/.test(GAMES.builder.desc)) GAMES.builder.desc = GAMES.builder.desc.replace(/,? and (\p{L}+)\.$/u, ', $1 and German.');

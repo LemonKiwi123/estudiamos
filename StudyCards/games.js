@@ -48,7 +48,7 @@ function listenItems(d) {
   for (const c of cardsOf(d.id)) {
     const ex = plainSent(c.example), wt = wordTokens(ex);
     if (ex && wt.length >= 2 && wt.length <= 14) out.push({ card: c, text: ex, tr: c.exampleTr, words: wt.map(x => x.t) });
-    else { const fw = wordTokens(c.front); if (fw.length >= 2 && fw.length <= 10) out.push({ card: c, text: c.front, tr: c.back, words: fw.map(x => x.t) }); }
+    else { const fw = /\n\s*\S/.test(String(c.front || '').trim()) ? [] : wordTokens(c.front); if (fw.length >= 2 && fw.length <= 10) out.push({ card: c, text: c.front, tr: c.back, words: fw.map(x => x.t) }); }
   }
   return out;
 }
@@ -64,13 +64,13 @@ function gameAvail(d) {
     showdown: { ok: rp >= 5, info: rp >= 5 ? '👥 2 players on this PC' : 'Needs at least 5 cards with text on both sides' },
     tower: { ok: rp >= 3, info: rp >= 3 ? '👥 2 players on this PC' : 'Needs at least 3 cards with text on both sides' },
     runner: { ok: rw >= 3, info: rw >= 3 ? (best ? `Your best: ${best} jumps` : `Endless: how far can you go? (${rw} cards)`) : 'Needs at least 3 cards with one line on each side (not stacked like a verb chart)' },
-    chess: { ok: true, info: '🤖 vs computer or 👥 2 players · works with any deck' },
+    chess: { ok: true, info: '🤖 vs computer or 👥 2 players' },
     numbers: { ok: true, info: '🎧 Listening, reading and writing · no cards needed' },
     match: { ok: n >= 3, info: n >= 3 ? `Up to ${Math.min(n, 18)} pairs per game` : 'Needs at least 3 cards' },
-    builder: { ok: true, info: '📖 Real sentences, with word types, meanings and a hot/cold meter · your cards’ sentences first' },
+    builder: { ok: true, info: '📖 Your cards’ sentences come first' },
     sentence: { ok: sent >= 1 && n >= 2, info: sent ? `${sent} sentence${sent > 1 ? 's' : ''} ready` : 'Add example sentences to your cards first' },
-    speak: (() => { const n = skPool(d.id).length, sup = skSupport(), sents = !!skSentSource(d); return { ok: (n >= 1 || sents) && !!d.frontLang && sup.ok, info: !d.frontLang ? 'Set a front language for this deck first' : !sup.ok ? 'Needs Chrome, Edge or Safari on a secure address' : `🎙️ Uses your microphone · ${n} card${n === 1 ? '' : 's'}${sents ? ' or real sentences' : ''}` }; })(),
-    listen: { ok: !!d.frontLang && d.tts !== false && n >= 2, info: d.tts === false ? 'Read aloud is turned off for this deck' : !d.frontLang ? 'Set a front language for this deck first' : lis >= 3 ? `${lis} sentences & phrases` : 'Single words. Add example sentences to hear full sentences.' },
+    speak: (() => { const n = skPool(d.id).length, sup = skSupport(), sents = !!skSentSource(d); return { ok: (n >= 1 || sents) && !!d.frontLang && sup.ok, info: !d.frontLang ? 'Set a front language for this deck first' : !sup.ok ? 'Needs Chrome, Edge or Safari on a secure address' : `🎙️ ${n} card${n === 1 ? '' : 's'}${sents ? ' or real sentences' : ''}` }; })(),
+    listen: { ok: !!d.frontLang && d.tts !== false && (n >= 2 || !!skSentSource(d)), info: d.tts === false ? 'Read aloud is turned off for this deck' : !d.frontLang ? 'Set a front language for this deck first' : `${lis >= 3 ? `${lis} sentences & phrases` : `${n} card${n === 1 ? '' : 's'}`}${skSentSource(d) ? ' or real sentences' : ''}` },
   };
 }
 
@@ -78,7 +78,7 @@ let game = null;
 const GAMES = {
   match: { emoji: '🧩', title: 'Match words', desc: 'Tap a word, then tap its meaning. Clear the board as fast as you can.' },
   sentence: { emoji: '✏️', title: 'Finish the sentence', desc: 'Pick the missing word in an example sentence.' },
-  builder: { emoji: '🧩', title: 'Sentence Builder', desc: 'Put real sentences, written by people, back together word by word. Each word shows what kind of word it is and what it means, a hot/cold meter shows how close you are, and 🎯 Practice lets you fill in just the nouns, verbs or other kinds of words. Spanish, French, Italian, Portuguese, Romanian, Catalan, Galician, German, Latin, Esperanto, Japanese, Korean and Chinese.' },
+  builder: { emoji: '🧩', title: 'Sentence Builder', desc: 'Put real sentences, written by people, back together word by word. See what each word is and what it means.' },
   speak: { emoji: '🎙️', title: 'Say it!', desc: 'Say words or whole sentences out loud. Estudiamos listens through your microphone and checks them.' },
   listen: { emoji: '🎧', title: 'Listen & tap', desc: 'Hear a sentence, then tap the words you heard in the right order.' },
   priceparty: { emoji: '🏷️', title: 'Price Party', desc: 'Name the products to win drop chips, then bounce them down the peg board for prizes! 1–2 players.' },
@@ -94,12 +94,25 @@ const GAMES = {
   runner: { emoji: '🐘', title: 'Elephant run', desc: 'Help the elephant jump over stacks of books by picking the right meaning before they arrive.' },
 };
 
+/* when each game was last played, for all decks together: opened from the Games page, or finished (🕘 history) */
+const gamePlayed = type => Math.max(S.gameLast?.[type] || 0, (S.history || []).find(h => h.type === type)?.when || 0);
+function gameAgo(t) {
+  const day = x => new Date(x).setHours(12, 0, 0, 0), n = Math.round((day(Date.now()) - day(t)) / 864e5);
+  return n <= 0 ? 'Played today' : n === 1 ? 'Played yesterday' : n < 14 ? `Played ${n} days ago` : n < 60 ? `Played ${Math.round(n / 7)} weeks ago` : 'Played a while ago';
+}
+/* the Games page: the ones played last come first, then the others in their usual order. Games this deck can't play yet stay in place */
+function gameOrder(list, av) {
+  const recent = list.filter(([k]) => av[k].ok && gamePlayed(k)).sort((a, b) => gamePlayed(b[0]) - gamePlayed(a[0]));
+  return [...recent, ...list.filter(x => !recent.includes(x))];
+}
 function startGame(type, deckId) {
+  (S.gameLast ||= {})[type] = Date.now(); save();
   if (type === 'builder') { typeof startSentenceBuilder === 'function' ? startSentenceBuilder(deckId) : startBuilder(deckId); return; }
   if (type === 'runner') { startRunner(deckId); return; }
   if (type === 'chess') { chessSetupDialog(deckId); return; }
   if (type === 'numbers') { startNumGame(deckId); return; }
   if (type === 'speak') { startSpeak(deckId); return; }
+  if (type === 'listen') { startListen(deckId); return; }   // listen.js
   if (type === 'tower') { go({ name: 'towerSetup', deckId }); return; }
   if (type === 'showdown') { go({ name: 'showdownSetup', deckId }); return; }
   if (type === 'millionaire') { startMillionaire(deckId); return; }
@@ -121,7 +134,7 @@ function startGame(type, deckId) {
     if (boards.length > 1 && boards.at(-1).length < 3) boards.at(-2).push(...boards.pop());
     game = { type, deckId, boards, b: 0, start: Date.now(), mistakes: 0, missed: new Set(), matched: new Set(), sel: null, total: picked.length };
     setupBoard();
-  } else if (type === 'sentence') {
+  } else {
     const items = shuffle(sentenceItems(d)).slice(0, 10);
     if (!items.length) { toast('Add example sentences to your cards first'); return; }
     items.forEach(it => {
@@ -129,23 +142,8 @@ function startGame(type, deckId) {
       it.options = pickOptions(it.blank.word.toLocaleLowerCase(), pool, 4);
     });
     game = { type, deckId, items, i: 0, start: Date.now() };
-  } else {
-    if (!d.frontLang || d.tts === false) { toast(d.tts === false ? 'Read aloud is turned off for this deck' : 'Set a front language for this deck first'); return; }
-    const li = listenItems(d); let items;
-    if (li.length >= 3) {
-      items = shuffle(li).slice(0, 10).map(it => {
-        const have = new Set(it.words.map(norm));
-        const pool = [...new Set(li.filter(x => x !== it).flatMap(x => x.words).filter(w => !have.has(norm(w))))];
-        const decoys = shuffle(pool).slice(0, Math.min(3, Math.max(1, Math.round(it.words.length / 3))));
-        return { ...it, mode: 'tap', tiles: shuffle([...it.words, ...decoys]).map((t, k) => ({ k, t })), placed: [] };
-      });
-    } else {
-      items = shuffle(all).slice(0, 10).map(c => ({ card: c, mode: 'pick', text: c.front, tr: c.back, options: pickOptions(c.front, all.filter(x => x.id !== c.id).map(x => x.front), 6) }));
-    }
-    game = { type, deckId, items, i: 0, start: Date.now() };
   }
   go({ name: 'game' });
-  if (type === 'listen') setTimeout(playGameAudio, 250);
 }
 function setupBoard() {
   const bd = game.boards[game.b];
@@ -183,7 +181,7 @@ function matchPick(side, id, el) {
 }
 function gameAnswer(result) {
   const it = gItem(); if (!it || it.result) return;
-  it.result = result; render();
+  it.result = result; if (game.type === 'listen' && typeof lsRecord === 'function') lsRecord(it); render();   // 📊 which words were caught
   const d = deckById(game.deckId), wait = result === 'ok' && typeof rightSound === 'function' ? rightSound() : 0;   // 🎺 then read it out
   const say = (t, l) => setTimeout(() => { if (gItem() === it) speak(t, l); }, wait);
   if (game.type === 'sentence' && autoplayOn()) say(plainSent(it.card.example), d.frontLang);
@@ -205,8 +203,8 @@ function gamePlace(k) { const it = gItem(); if (!it || it.result || it.placed.in
 function gameUnplace(k) { const it = gItem(); if (!it || it.result) return; it.placed = it.placed.filter(x => x !== k); render(); }
 function gameNext() {
   if (!game?.items) return;
-  if (game.i < game.items.length - 1) { game.i++; render(); if (game.type === 'listen') setTimeout(playGameAudio, 150); }
-  else { game.time = Date.now() - (game.start || Date.now()); recordGame(); go({ name: 'gameResults' }); }
+  if (game.i < game.items.length - 1) { game.i++; game.word = null; render(); if (game.type === 'listen') setTimeout(playGameAudio, 150); }
+  else { game.word = null; game.time = Date.now() - (game.start || Date.now()); recordGame(); go({ name: 'gameResults' }); }
 }
 setInterval(() => { const t = $('#gTimer'); if (t && game?.type === 'match' && view.name === 'game') t.textContent = '⏱ ' + fmtTime(Date.now() - game.start); }, 500);
 
@@ -217,13 +215,13 @@ views.games = () => {
   return `
     <div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d.id}">${esc(d.name)}</a> / Games</div>
     <h2 style="margin-bottom:4px">Memory games</h2>
-    <p class="muted" style="margin:0 0 18px">Practice with the cards in “${esc(d.name)}”. Games don’t change your study schedule.</p>
+    <p class="muted" style="margin:0 0 18px">Practice with the cards in “${esc(d.name)}”. Games don’t change your study schedule. The ones you played last come first.</p>
     ${friendTip('monkey', 'games')}
-    <div class="game-grid">${Object.entries(GAMES).filter(([k]) => typeof gameFitsSubject !== 'function' || gameFitsSubject(k, d)).map(([k, g]) => `
-      <article class="game-card"><div class="emoji">${k === 'runner' ? (mascot(40) || g.emoji) : g.emoji}</div><h3>${g.title}</h3>
+    <div class="game-grid">${gameOrder(Object.entries(GAMES).filter(([k]) => typeof gameFitsSubject !== 'function' || gameFitsSubject(k, d)), av).map(([k, g]) => `
+      <article class="game-card"><div class="emoji">${k === 'runner' ? (mascot(40) || g.emoji) : g.emoji}${gamePlayed(k) ? `<span class="game-ago muted">${gameAgo(gamePlayed(k))}</span>` : ''}</div><h3>${g.title}</h3>
         <p class="muted small" style="margin:0">${g.desc}</p>
-        <div class="small" style="color:${av[k].ok ? 'var(--muted)' : 'var(--hard)'}">${esc(av[k].info)}</div>
         ${(k === 'sentence' || k === 'listen') && (typeof deckSubject !== 'function' || deckSubject(d) === 'lang') && cardsOf(d.id).some(c => !c.example && c.front) ? `<button type="button" class="btn sm" data-act="fillExamples" data-id="${d.id}">✨ Add example sentences</button>` : ''}
+        <div class="small game-info" style="color:${av[k].ok ? 'var(--muted)' : 'var(--hard)'}">${esc(av[k].info)}</div>
         <button type="button" class="btn ${av[k].ok ? 'primary' : ''}" data-act="startGame" data-type="${k}" data-id="${d.id}" ${av[k].ok ? '' : 'disabled'}>Play</button>
       </article>`).join('')}</div>
     <div class="panel" style="margin-top:18px"><h3>Tip: add example sentences</h3>
@@ -257,7 +255,7 @@ views.game = () => {
   const it = gItem(), total = game.items.length, pct = Math.round((game.i + (it.result ? 1 : 0)) / total * 100);
   const top = `
     <div class="study-top">
-      <button type="button" class="btn ghost" data-act="games" data-id="${d.id}">← Games</button>
+      ${game.type === 'listen' ? `<button type="button" class="btn ghost" data-act="lsOpen" data-id="${d.id}" title="Stop this round and go back to the start of Listen & tap">← Back</button>` : `<button type="button" class="btn ghost" data-act="games" data-id="${d.id}">← Games</button>`}
       <div class="progress"><div style="width:${pct}%"></div></div>
       <span class="muted small" style="font-variant-numeric:tabular-nums">${game.i + 1} / ${total}</span>
       ${typeof fanfarePicker === 'function' ? fanfarePicker() : ''}
@@ -291,8 +289,8 @@ views.game = () => {
   if (it.mode === 'pick') {
     return `${top}
       <div class="flash" style="min-height:200px">
-        <div class="prompt-label">${g.emoji} Which word did you hear?</div>${audio}
-        ${it.result ? `<div class="word sm">${esc(it.text)}</div><div class="muted">${esc(it.tr)}</div>` : ''}
+        ${lsTag(it)}<div class="prompt-label">${g.emoji} Which word did you hear?</div>${audio}
+        ${it.result ? `<div class="word sm" dir="auto">${lsText(it)}</div>${lsBar('card')}<div class="muted">${esc(it.tr)}</div>` : ''}
       </div>
       ${options(it.options, it.text)}
       ${feedback(it.result === 'ok' ? '' : `You heard <b>${esc(it.text)}</b>.`)}
@@ -301,12 +299,12 @@ views.game = () => {
   const placed = it.placed.map(k => `<button type="button" class="tile" data-act="gunplace" data-k="${k}" ${it.result ? 'disabled' : ''}>${esc(it.tiles[k].t)}</button>`).join('');
   return `${top}
     <div class="flash" style="min-height:190px">
-      <div class="prompt-label">${g.emoji} Tap the words you hear, in order</div>${audio}
-      ${it.result ? `<div class="sentence">${esc(it.text)}</div>${it.tr ? `<div class="muted">${esc(it.tr)}</div>` : ''}` : ''}
+      ${lsTag(it)}<div class="prompt-label">${g.emoji} Tap the words you hear, in order</div>${audio}
+      ${it.result ? `<div class="sentence" dir="auto">${lsText(it)}</div>${lsBar('card')}${it.tr ? `<div class="muted">${esc(it.tr)}</div>` : ''}` : ''}
     </div>
     <div class="answer-line ${it.result ? (it.result === 'ok' ? 'ok' : 'bad') : ''}">${placed || '<span class="hint">Tap the words below to build what you heard</span>'}</div>
     <div class="tiles">${it.tiles.map(t => `<button type="button" class="tile ${it.placed.includes(t.k) ? 'used' : ''}" data-act="gplace" data-k="${t.k}" ${it.result ? 'disabled' : ''}>${esc(t.t)}</button>`).join('')}</div>
-    ${it.result ? feedback(it.result === 'ok' ? '' : `It was: <b>${esc(it.text)}</b>`) : `
+    ${it.result ? feedback(it.result === 'ok' ? '' : it.marks?.every(Boolean) ? 'You caught every word, but the order was different.' : it.placed.length ? 'The underlined words are the ones you missed. Tap one to hear it.' : 'Tap any word to hear it.') : `
       <div class="answer-bar"><button type="button" class="btn" data-act="gskip">I don’t know</button>
         <button type="button" class="btn primary" data-act="gcheck" ${it.placed.length ? '' : 'disabled'}>Check <kbd style="background:transparent;color:inherit;border-color:currentColor;opacity:.7">Enter</kbd></button></div>`}
     <div class="shortcuts">Click a placed word to remove it · Backspace undo · R replay · S slower</div>`;
@@ -333,12 +331,13 @@ views.gameResults = () => {
       <div class="muted">${sub}</div>
       ${friendTip('monkey', 'result', { pct: game.type === 'match' ? Math.round(game.total / (game.total + game.mistakes) * 100) : Math.round(game.items.filter(x => x.result === 'ok').length / game.items.length * 100) }, { compact: true })}
       <div class="row" style="justify-content:center;margin-top:8px">
-        <button type="button" class="btn primary" data-act="startGame" data-type="${game.type}" data-id="${d.id}">Play again</button>
+        <button type="button" class="btn primary" data-act="${game.type === 'listen' ? 'lsStart' : 'startGame'}" data-type="${game.type}" data-id="${d.id}">Play again</button>
+        ${game.type === 'listen' ? `<button type="button" class="btn" data-act="lsOpen" data-id="${d.id}">🎧 Change what to hear</button><button type="button" class="btn" data-act="spOpen" data-kind="hearing" data-id="${d.id}">📊 Strengths and weaknesses</button>` : ''}
         <button type="button" class="btn" data-act="games" data-id="${d.id}">Other games</button>
         <button type="button" class="btn" data-act="openDeck" data-id="${d.id}">Back to deck</button>
       </div>
     </div>
-    ${missed.length ? `<div class="panel" style="margin-top:18px"><h3>${game.type === 'match' ? 'Pairs you mixed up' : 'To review'}</h3><div class="missed">
+    ${game.type === 'listen' ? lsMissedHtml(d) : missed.length ? `<div class="panel" style="margin-top:18px"><h3>${game.type === 'match' ? 'Pairs you mixed up' : 'To review'}</h3><div class="missed">
       ${missed.map(m => `<div class="item"><div class="cell">${speakBtn(m.a, d.frontLang)}<b>${esc(m.a)}</b></div><div class="muted">${esc(m.b || '')}</div></div>`).join('')}</div></div>` : ''}`;
 };
 

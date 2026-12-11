@@ -518,7 +518,6 @@ function noRegister(code) {
       return /^\p{L}+$/u.test(s) ? { w: s } : null;
     },
     intro: `words with <i>${Object.values(L.art).join(' / ')}</i> are nouns, and words like <i>“${L.inf} ${vEat.inf}”</i> are verbs). The “the” forms are made for you (${ex.def}, ${ex.dpl}), and the present form of common irregular verbs (${L.V.find(v => v.t === 'be').pres}, ${L.V.find(v => v.t === 'have').pres}…); check any that look wrong.` };
-  if (typeof GAMES !== 'undefined' && GAMES.builder && !GAMES.builder.desc.includes(L.name)) GAMES.builder.desc = GAMES.builder.desc.replace(/,? and (\p{L}+)\.$/u, ', $1 and ' + L.name + '.');
 }
 
 /* ---------------- your own words (📚 Add my deck's words) ---------------- */

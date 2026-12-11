@@ -17,7 +17,7 @@ const SB_DEFS = [
   ['ear', '👂', 'Golden ears', 'ear-training answers right', [10, 50, 200], s => s === 'music'],
   ['songs', '🎹', 'Composer', 'songs saved in the Music maker', [1, 5, 15], s => s === 'music'],
   ['calc', '🧮', 'Number cruncher', 'calculations worked out', [10, 100, 500], s => s === 'math'],
-  ['chess', '♟️', 'Grandmaster', 'chess games won against the computer', [1, 5, 20], s => s === 'other'],
+  ['chess', '♟️', 'Grandmaster', 'chess games won against the computer', [1, 5, 20], s => s === 'math' || s === 'science'],
 ];
 function sbCounts(k) {
   const ids = new Set(S.decks.filter(d => deckSubject(d) === k).map(d => d.id)), cards = S.cards.filter(c => ids.has(c.deckId)), hist = (S.history || []).filter(h => ids.has(h.deckId));
