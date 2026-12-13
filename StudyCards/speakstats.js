@@ -42,6 +42,23 @@ function spSave(kind, lang, entries, allRight) {
   L.d[dateKey(now)] = day;
   save();
 }
+/* the same records for the other games (Match words, Finish the sentence, Sentence Builder, Numbers & ABC), with their own key:
+   a card id, a word, or a number. gsSave: one word, right on the first try or not (and what was picked instead).
+   gsTry: one round or sentence done, all right or not. gsGroup: a tally by mode or by kind of word. The caller saves. */
+function gsLang(kind, lang) { const L = ((S[kind] ||= {})[lang] ||= { w: {}, d: {} }); L.w ||= {}; L.d ||= {}; return L; }
+function gsSave(kind, lang, key, show, ok, other) {
+  if (!lang || !key || !show) return;
+  const L = gsLang(kind, lang), now = Date.now(), day = dateKey(now), w = String(show).slice(0, 60);
+  const old = Object.hasOwn(L.w, key) && Array.isArray(L.w[key]) ? L.w[key] : [w, 0, 0, 0, '', ''], o = ok ? '' : String(other || '').trim().slice(0, 40);
+  L.w[key] = [w, old[1] + 1, old[2] + (ok ? 1 : 0), now, (old[4] + (ok ? '1' : '0')).slice(-SP_RECENT), o || old[5] || ''];
+  const t = [...(L.d[day] || [0, 0, 0, 0])]; t[0]++; if (ok) t[1]++; L.d[day] = t;
+}
+function gsTry(kind, lang, ok) {
+  if (!lang) return; const L = gsLang(kind, lang), day = dateKey(Date.now()), t = [...(L.d[day] || [0, 0, 0, 0])]; t[2]++; if (ok) t[3]++; L.d[day] = t;
+}
+function gsGroup(kind, lang, group, ok) {
+  if (!lang || !group) return; const L = gsLang(kind, lang), m = (L.m ||= {}), g = m[group] || [0, 0]; m[group] = [g[0] + 1, g[1] + (ok ? 1 : 0)];
+}
 /* called once per word or sentence, with how the first try went */
 function spRecord(card, m, lang, full) {
   if (!lang) return;
@@ -95,10 +112,10 @@ function spSpelling(word, lang) {
 }
 
 /* ---------- working it out ---------- */
-const spLangs = (kind = 'speech') => { const A = S[kind] || {}; return Object.keys(A).filter(k => Object.keys(A[k]?.d || {}).length).sort((a, b) => Object.keys(A[b].w || {}).length - Object.keys(A[a].w || {}).length); };
+const spLangs = (kind = 'speech') => { const A = gsStore(kind) || {}; return Object.keys(A).filter(k => Object.keys(A[k]?.d || {}).length).sort((a, b) => Object.keys(A[b].w || {}).length - Object.keys(A[a].w || {}).length); };
 const spOnes = r => [...r].filter(x => x === '1').length;
 function spStats(lang, kind = 'speech') {
-  const L = S[kind]?.[lang]; if (!L) return null;
+  const L = gsStore(kind)?.[lang]; if (!L) return null;
   const words = Object.entries(L.w || {}).filter(([, x]) => Array.isArray(x)).map(([k, [w, n, ok, t, r, heard]]) => ({ k, w, n, ok, t, r: r || '', heard, right: spOnes(r || ''), rate: r ? spOnes(r) / r.length : 0 }));
   const out = { words, n: 0, ok: 0, items: 0, itemsOk: 0, weeks: Array.from({ length: SP_WEEKS }, () => [0, 0]) }, start = startOfDay(Date.now()) - (SP_WEEKS * 7 - 1) * DAY;
   for (const [day, v] of Object.entries(L.d || {})) {
@@ -114,6 +131,7 @@ function spStats(lang, kind = 'speech') {
     const mine = spelled.filter(([, s]) => re.test(s)).map(([x]) => x), n = mine.reduce((a, x) => a + x.r.length, 0), ok = mine.reduce((a, x) => a + x.right, 0);
     return { name, n, ok, rate: n ? ok / n : 0, words: mine.sort((a, b) => a.rate - b.rate || b.n - a.n) };
   }).filter(g => g.n >= 5 && g.words.length >= 2).sort((a, b) => a.rate - b.rate || b.n - a.n);
+  out.groups = Object.entries(L.m || {}).filter(([, v]) => Array.isArray(v) && v[0]).map(([k, [n, ok]]) => ({ k, n, ok, rate: ok / n })).sort((a, b) => a.rate - b.rate || b.n - a.n);
   return out;
 }
 
@@ -129,8 +147,70 @@ const SP_TEXT = {
     words: 'Different words heard', right: 'Words you caught', first: 'Answers all right', none1: 'nothing played', until: 'catch them', other: 'you tapped', panel: 'Words you caught in Listen & tap',
     sounds: 'How often you catch words with each spelling. A spelling shows up once you’ve heard it 5 times.', strong: 'Words you’ve heard at least 3 times, and nearly always caught, show up here.',
     note: 'The words are read by your device’s voice. Real people often speak faster and run words together, so try the Forvo recordings too.' },
+  matching: { emoji: '🧩', title: 'My matching', game: 'Match words', noun: 'matching', open: 'mtOpen',
+    none: 'this page will show which words you match right away and which you mix up', intro: 'Which words you match right away in <b>🧩 Match words</b>. A word counts as right when you match it without a wrong try first.',
+    words: 'Different words matched', right: 'Matched on the first try', first: 'Rounds with no mistakes', none1: 'nothing matched', until: 'match them right', other: 'you matched it with', panel: 'Words matched on the first try in Match words',
+    sounds: '', strong: 'Words you’ve matched at least 3 times, and nearly always on the first try, show up here.',
+    note: 'A mix-up counts against the word you were matching (the front of the card), and shows what you matched it with.', anyDeck: true },
+  sentence: { emoji: '✏️', title: 'My sentences', game: 'Finish the sentence', noun: 'Finish the sentence', open: 'gsSentence',
+    none: 'this page will show which missing words you find and which you miss', intro: 'Which missing words you find in <b>✏️ Finish the sentence</b>. Your first pick counts.',
+    words: 'Different words asked', right: 'Words found', first: 'Games with no mistakes', none1: 'nothing played', until: 'find them', other: 'you picked', panel: 'Missing words found in Finish the sentence',
+    sounds: '', strong: 'Words you’ve been asked at least 3 times, and nearly always found, show up here.', anyDeck: true,
+    note: 'Each card counts with the word that was left out of its example sentence.' },
+  builder: { emoji: '🧱', title: 'My sentence building', game: 'Sentence Builder', noun: 'Sentence Builder', open: 'gsBuilder',
+    none: 'this page will show which words you put in the right place and which trip you up', intro: 'Which words you put in the right place in <b>🧩 Sentence Builder</b>. Your first check of each sentence counts, and a word you got a hint for counts as missed.',
+    words: 'Different words placed', right: 'Words in the right place', first: 'Sentences right on the first check', none1: 'nothing built', until: 'place them right', other: 'you put', panel: 'Words placed right in Sentence Builder',
+    sounds: '', groups: 'By kind of word', strong: 'Words you’ve placed at least 3 times, and nearly always right, show up here.',
+    note: 'A word counts as missed when something else was in its spot at your first check. Sentences you skip don’t count.' },
+  numbers: { emoji: '🔢', title: 'My numbers & ABC', game: 'Numbers & ABC', noun: 'numbers and letters', open: 'numGame',
+    none: 'this page will show which numbers and letters you know and which you mix up', intro: 'Which numbers and letters you get right in <b>🔢 Numbers &amp; ABC</b>. Your first answer counts.',
+    words: 'Different numbers and letters', right: 'Answers right', first: 'Rounds with no mistakes', none1: 'nothing played', until: 'get them right', other: 'you answered', panel: 'Numbers and letters right in Numbers & ABC',
+    sounds: '', groups: 'By mode', anyDeck: true, strong: 'Numbers and letters you’ve had at least 3 times, and nearly always right, show up here.',
+    note: 'Numbers count the same in every mode: hearing, reading or writing 42 all go to “42”.' },
 };
-const spKind = () => view.kind === 'hearing' ? 'hearing' : 'speech';
+/* the other games keep no stats of their own: their tab is worked out from the saved games (🕘 history), which note every card answered */
+const GS_HIST = { runner: ['🐘', 'Elephant run'], tower: ['🧱', 'Word Tower'], showdown: ['🎤', 'Word Showdown'], millionaire: ['🥜', 'Peanut Millionaire'], priceparty: ['🏷️', 'Price Party'],
+  wordtown: ['🎲', 'Word Town'], spinspell: ['🎡', 'Spin & Spell'], saga: ['🗡️', 'Lexicon Saga'], trails: ['🌿', 'Wordling Trails'] };
+for (const [k, [emoji, name]] of Object.entries(GS_HIST)) SP_TEXT[k] = { emoji, title: name, game: name, noun: name, open: 'games', hist: true, anyDeck: true, sounds: '',
+  none: 'this page will show which words you get right and which you miss', intro: `Which words you get right in <b>${emoji} ${esc(name)}</b>, from all your saved games. Every answer counts.`,
+  words: 'Different words asked', right: 'Answers right', first: 'Games with no mistakes', none1: 'nothing played', other: 'you answered', panel: `Answers right in ${name}`,
+  strong: 'Words you’ve been asked at least 3 times, and nearly always got right, show up here.',
+  note: `Worked out from your saved games (the last ${typeof HISTORY_MAX !== 'undefined' ? HISTORY_MAX : 500} results of all games).${['tower', 'showdown', 'priceparty'].includes(k) ? ' With two players, both players’ answers count.' : k === 'wordtown' ? ' Only your answers count, not the computer’s.' : ''}` };
+const GS_KIND_OF = { speak: 'speech', listen: 'hearing', match: 'matching', sentence: 'sentence', builder: 'builder', numbers: 'numbers', ...Object.fromEntries(Object.keys(GS_HIST).map(k => [k, k])) };   // game → its word stats
+let gsCache = null;
+/* the stats of one game: its own record, or (for the games above) the same shape worked out from the saved games */
+function gsStore(kind) {
+  if (!GS_HIST[kind]) return S[kind];
+  const hist = S.history || [], key = `${hist.length}:${hist[0]?.id}:${S.cards.length}`;
+  if (gsCache?.key !== key) gsCache = { key };
+  if (gsCache[kind]) return gsCache[kind];
+  const out = {}, cards = new Map(S.cards.map(c => [c.id, c]));
+  for (const h of hist.filter(h => h.type === kind).reverse()) {   // oldest first, so "recent tries" end with the newest
+    const day = dateKey(h.when), langs = new Map();
+    for (const it of h.items || []) {
+      if (kind === 'wordtown' && (it.cpu ?? it.player > 0)) continue;   // the computer's answers (older games: only player 1, who is you)
+      const c = cards.get(it.cardId); if (!c) continue;
+      const d = deckById(c.deckId), lang = skLang(d) || '@other', L = (out[lang] ||= { w: {}, d: {} }), ok = !!it.ok;
+      const w = String(c.front || it.q || '').trim().split('\n')[0].slice(0, 60); if (!w) continue;
+      const old = L.w[c.id] || [w, 0, 0, 0, '', ''], other = ok || it.given == null ? '' : String(it.given).slice(0, 40);
+      L.w[c.id] = [w, old[1] + 1, old[2] + (ok ? 1 : 0), h.when, (old[4] + (ok ? '1' : '0')).slice(-SP_RECENT), other || old[5]];
+      const t = (L.d[day] ||= [0, 0, 0, 0]); t[0]++; if (ok) t[1]++;
+      langs.set(lang, (langs.get(lang) ?? true) && ok);
+    }
+    for (const [lang, all] of langs) { const t = out[lang].d[day]; t[2]++; if (all) t[3]++; }
+  }
+  return (gsCache[kind] = out);
+}
+/* 🎯 for those games: a quiz on the words you miss (from the deck that has most of them) */
+function gsQuiz(keys) {
+  const byDeck = new Map(); for (const id of keys) { const c = S.cards.find(x => x.id === id); if (c && deckById(c.deckId)) (byDeck.get(c.deckId) || byDeck.set(c.deckId, []).get(c.deckId)).push(c.id); }
+  if (!byDeck.size) return toast('Those cards were deleted');
+  const d0 = deckById(view.deckId), [deckId, ids] = d0 && byDeck.has(d0.id) ? [d0.id, byDeck.get(d0.id)] : [...byDeck.entries()].sort((a, b) => b[1].length - a[1].length)[0];
+  if (cardsOf(deckId).length < 2) return toast('Add at least 2 cards to that deck to practice');
+  toast(`🎯 A quiz on the words you miss from “${deckById(deckId).name}”`);
+  startQuiz(deckId, { ...(typeof QUIZ_DEFAULTS !== 'undefined' ? QUIZ_DEFAULTS : {}), ...(typeof quizPrefs !== 'undefined' ? quizPrefs : {}), count: 'all' }, ids.slice(0, 20));
+}
+const spKind = () => SP_TEXT[view.kind] ? view.kind : view.kind === 'all' ? 'all' : 'speech';
 const spDeck = lang => { const d = deckById(view.deckId); return d && skLang(d) === lang ? d : S.decks.filter(x => skLang(x) === lang).sort((a, b) => cardsOf(b.id).length - cardsOf(a.id).length)[0] || null; };
 /* the language shown: the one picked, else the deck's, else the one spoken most */
 const spShown = () => { const all = spLangs(spKind()), d = deckById(view.deckId); return all.includes(view.spLang) ? view.spLang : d && all.includes(skLang(d)) ? skLang(d) : all[0]; };
@@ -140,10 +220,11 @@ const spBar = (lang, w, voice) => `<div class="sks-bar" style="justify-content:f
   <a class="btn sm" href="${esc(sksForvo(w, lang))}" target="_blank" rel="noopener noreferrer" title="Recordings by native speakers on forvo.com">🌐 Real people (Forvo)</a></div>`;
 const spRow = (label, n, ok) => { const p = Math.round(ok / n * 100); return `<div class="ret-row"><span>${label}</span><span class="ret-bar"><span style="width:${p}%;background:${scoreColor(p)}"></span></span><span class="small"><b style="color:${scoreColor(p)}">${p}%</b> <span class="muted">(${ok} of ${n})</span></span></div>`; };
 views.speakstats = () => {
+  if (spKind() === 'all') return gsAllHtml();
   const kind = spKind(), T = SP_TEXT[kind], langs = spLangs(kind), d0 = deckById(view.deckId), lang = spShown();
-  const crumbs = d0 ? `<div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d0.id}">${esc(d0.name)}</a> / <a data-act="games" data-id="${d0.id}">Games</a> / <a data-act="${T.open}" data-id="${d0.id}">${esc(T.game)}</a> / ${T.title}</div>` : `<div class="crumbs"><a data-act="progress">Progress</a> / ${T.title}</div>`;
+  const crumbs = d0 ? `<div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d0.id}">${esc(d0.name)}</a> / <a data-act="games" data-id="${d0.id}">Games</a> / <a data-act="${T.open}" data-id="${d0.id}">${esc(T.game)}</a> / ${T.hist ? 'Strengths and weaknesses' : T.title}</div>` : `<div class="crumbs"><a data-act="progress">Progress</a> / ${T.title}</div>`;
   const head = `${crumbs}<h2 style="margin-bottom:4px">📊 ${T.title}</h2>
-    <div class="row" style="gap:6px;margin:6px 0 10px">${Object.entries(SP_TEXT).map(([k, x]) => `<button type="button" class="btn sm ret-chip ${k === kind ? 'on' : ''}" data-act="spKind" data-k="${k}">${x.emoji} ${x.title}</button>`).join('')}</div>`;
+    ${gsChips(kind)}`;
   if (!lang) return `${head}<div class="panel stack"><p style="margin:0">Nothing here yet. Play a round of <b>${T.emoji} ${esc(T.game)}</b> and ${T.none}.</p>${d0 ? `<div><button type="button" class="btn primary" data-act="${T.open}" data-id="${d0.id}">${T.emoji} ${esc(T.game)}</button></div>` : ''}</div>`;
   const s = spStats(lang, kind), d = spDeck(lang), pct = (a, b) => b ? Math.round(a / b * 100) : null, acc = pct(s.ok, s.n), first = pct(s.itemsOk, s.items);
   const tile = (v, label, c) => `<div class="stat"><div class="n" style="${c ? `color:${c}` : ''}">${v}</div><div class="l">${label}</div></div>`;
@@ -155,30 +236,171 @@ views.speakstats = () => {
     <p class="muted" style="margin:0 0 14px">${T.intro}</p>
     ${langs.length > 1 ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">${langs.map(k => `<button type="button" class="btn sm ret-chip ${k === lang ? 'on' : ''}" data-act="spLang" data-k="${esc(k)}">${esc(retLangName(k))}</button>`).join('')}</div>` : ''}
     <section class="panel stack">
-      <div class="row-between"><h3>${esc(retLangName(lang))}</h3>${d && s.weak.length ? `<button type="button" class="btn primary" data-act="spPractice" data-k="${esc(lang)}">🎯 Practice my weak words</button>` : ''}</div>
+      <div class="row-between"><h3>${esc(kind === 'numbers' ? NG_LANGS[lang]?.name || retLangName(lang) : retLangName(lang))}</h3>${(d || T.anyDeck) && s.weak.length ? `<button type="button" class="btn primary" data-act="spPractice" data-k="${esc(lang)}">${T.hist ? '🎯 Quiz me on these' : `🎯 Practice my weak words`}</button>` : ''}</div>
       <section class="stats ret-stats" style="margin-top:10px">${tile(s.words.length, T.words)}${tile(acc == null ? '–' : acc + '%', T.right, acc == null ? '' : scoreColor(acc))}${tile(first == null ? '–' : first + '%', T.first, first == null ? '' : scoreColor(first))}${tile(s.weak.length, '🎯 Need practice', s.weak.length ? 'var(--again)' : '')}</section>
       <div><b>Week by week</b><span class="muted small"> · ${T.right.toLowerCase()}, last ${SP_WEEKS} weeks</span>
         <div class="trend" style="height:70px">${s.weeks.map(([n, ok], i) => { const p = n ? Math.round(ok / n * 100) : 0, ago = SP_WEEKS - 1 - i; return `<div class="bar" title="${ago ? `${ago} week${ago === 1 ? '' : 's'} ago` : 'This week'}: ${n ? `${p}% of ${n} words` : T.none1}" style="height:${n ? Math.max(4, p) : 2}%;background:${n ? scoreColor(p) : 'var(--surface2)'}"></div>`; }).join('')}</div>
         <div class="row-between muted small"><span>${SP_WEEKS} weeks ago</span><span>This week</span></div></div>
     </section>
+    ${(() => { const c = { know: 0, mid: 0, weak: 0 }; for (const v of gsKnowOf(s).values()) c[v]++; return gsKnowHtml(c, `<b>You know these</b>: right at least 3 times and nearly always. <b>Getting there</b>: newer words, or ones you sometimes miss. <b>Need practice</b>: the list below.`); })()}
     <section class="panel" style="margin-top:16px"><h3>🎯 Words to practice</h3>
-      ${weak.length ? `<p class="muted small" style="margin:4px 0 8px">From your last ${SP_RECENT} tries at each word. These come up more often in ${esc(T.game)} until you ${T.until} 3 times in a row. Tap one to hear it.</p>
+      ${weak.length ? `<p class="muted small" style="margin:4px 0 8px">From your last ${SP_RECENT} tries at each word. ${T.hist ? 'A word leaves this list once you get it right 3 times in a row. Tap one to hear it, or quiz yourself on them with the button above.' : `These come up more often in ${esc(T.game)} until you ${T.until} 3 times in a row. Tap one to hear it.`}</p>
       <div class="sp-list">${weak.map(x => `<div class="sp-item"><div class="row-between"><span>${spWordBtn(x, 'w:')}${x.heard ? ` <span class="muted small">${T.other} “<span dir="auto">${esc(x.heard)}</span>”</span>` : ''}</span><span class="muted small">missed ${x.r.length - x.right} of ${x.r.length}</span></div>${open('w:', [x])}</div>`).join('')}</div>
       ${s.weak.length > 10 ? `<div style="margin-top:8px"><button type="button" class="btn sm" data-act="spAll">${view.spAll ? 'Show fewer' : `Show more (${more})`}</button></div>` : ''}` : '<p class="muted" style="margin:6px 0 0">Nothing to practice right now 🎉</p>'}</section>
-    <section class="panel" style="margin-top:16px"><h3>🔤 Sounds and spellings</h3>
+    ${T.groups && s.groups.length ? `<section class="panel" style="margin-top:16px"><h3>🧭 ${T.groups}</h3><div class="ret-rows">${s.groups.map(g => spRow(esc(gsGroupName(kind, g.k)), g.n, g.ok)).join('')}</div>
+      <p class="muted small" style="margin:6px 0 0">Your first answers, weakest first.</p></section>` : ''}
+    ${!T.sounds ? '' : `<section class="panel" style="margin-top:16px"><h3>🔤 Sounds and spellings</h3>
       <p class="muted small" style="margin:4px 0 8px">${T.sounds}</p>
       ${hard.length ? `<b class="small">Work on these</b><div class="ret-rows">${hard.map((g, i) => sound(g, i, 'h')).join('')}</div>` : ''}
       ${good.length ? `<b class="small" style="display:block;margin-top:${hard.length ? 14 : 0}px">💪 Going well</b><div class="ret-rows">${good.map((g, i) => sound(g, i, 'g')).join('')}</div>` : ''}
-      ${hard.length || good.length ? '' : '<p class="muted" style="margin:0">Keep playing and they’ll appear here.</p>'}</section>
+      ${hard.length || good.length ? '' : '<p class="muted" style="margin:0">Keep playing and they’ll appear here.</p>'}</section>`}
     <section class="panel" style="margin-top:16px"><h3>💪 Your strongest words</h3>
       ${s.strong.length ? `<p class="sp-strong" style="margin:6px 0 0">${s.strong.slice(0, 30).map(x => spWordBtn(x, 's:')).join(' ')}</p>${open('s:', s.strong)}${s.strong.length > 30 ? `<p class="muted small" style="margin:6px 0 0">…and ${s.strong.length - 30} more</p>` : ''}` : `<p class="muted" style="margin:6px 0 0">${T.strong}</p>`}</section>
     <p class="muted small" style="margin:14px 4px 0">ℹ️ ${T.note}${lang === 'zh' && kind === 'speech' ? ' It can’t tell you about your tones.' : ''}
-      <a data-act="spClear" data-k="${esc(lang)}" style="color:var(--again)">Clear my ${esc(retLangName(lang))} ${T.noun} stats</a></p>`;
+      ${T.hist ? '' : `<a data-act="spClear" data-k="${esc(lang)}" style="color:var(--again)">Clear my ${esc(retLangName(lang))} ${T.noun} stats</a>`}</p>`;
 };
+/* the tabs on top: every game together, then one per game with word stats */
+const gsChips = kind => `<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0 10px"><button type="button" class="btn sm ret-chip ${kind === 'all' ? 'on' : ''}" data-act="spKind" data-k="all">🎮 All games</button>${Object.entries(SP_TEXT).filter(([k, x]) => k === kind || !x.hist || spLangs(k).length).map(([k, x]) => `<button type="button" class="btn sm ret-chip ${k === kind ? 'on' : ''}" data-act="spKind" data-k="${k}">${x.emoji} ${x.title}</button>`).join('')}</div>`;
+function gsGroupName(kind, k) {
+  if (kind === 'numbers') return typeof NG_MODES !== 'undefined' && NG_MODES[k] ? `${NG_MODES[k].icon} ${NG_MODES[k].label}` : k;
+  const n = typeof rsTagName === 'function' ? rsTagName(k, '') : k; return n.charAt(0).toUpperCase() + n.slice(1);
+}
+const gsAgo = t => { if (!t) return 'Not played yet'; const n = Math.round((startOfDay(Date.now()) - startOfDay(t)) / DAY); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 14 ? `${n} days ago` : n < 60 ? `${Math.round(n / 7)} weeks ago` : `${Math.round(n / 30)} months ago`; };
+const gsTime = ms => { const m = Math.round(ms / 60000); return m < 1 ? (ms ? '<1 min' : '') : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60 ? `${m % 60} min` : ''}`.trim(); };
+/* 🎮 every game in one place: how often, how well, and the words each one shows you need to practice */
+function gsGame(type) {
+  const hist = (S.history || []).filter(h => h.type === type), kind = GS_KIND_OF[type], out = { type, plays: hist.length, last: Math.max(hist[0]?.when || 0, S.gameLast?.[type] || 0), time: hist.reduce((a, h) => a + (h.timeMs || 0), 0),
+    scores: hist.filter(h => Number.isFinite(h.score)).map(h => h.score), right: hist.reduce((a, h) => a + (h.correct || 0), 0), total: hist.reduce((a, h) => a + (h.total || 0), 0), kind, words: 0, weak: 0, wn: 0, wok: 0, tries: 0 };
+  if (kind) for (const lang of spLangs(kind)) {
+    const st = spStats(lang, kind); if (!st) continue;
+    out.words += st.words.length; out.weak += st.weak.length; out.wn += st.n; out.wok += st.ok; out.tries += st.items;
+    const lastDay = Object.keys(gsStore(kind)[lang].d || {}).sort().pop(); if (lastDay) out.last = Math.max(out.last, new Date(lastDay + 'T12:00').getTime());
+  }
+  out.avg = null; out.acc = out.wn ? Math.round(out.wok / out.wn * 100) : null;   // first-try accuracy where words are tracked, else the average score
+  out.avg = out.scores.length ? Math.round(out.scores.reduce((a, b) => a + b, 0) / out.scores.length) : null; if (out.acc == null) out.acc = out.avg;
+  out.best = out.scores.length ? Math.max(...out.scores) : null;
+  return out;
+}
+/* 🥧 and 📅 for the Game stats page. A "game" is a saved result; Numbers & ABC counts its rounds and Sentence Builder each day you built sentences */
+const GS_WEEKS = 12;
+function gsEvents() {
+  const ev = (S.history || []).filter(h => !isQuizResult(h) && typeof GAMES !== 'undefined' && GAMES[h.type]).map(h => ({ type: h.type, t: h.when, n: 1 }));
+  for (const L of Object.values(gsStore('numbers') || {})) for (const [day, v] of Object.entries(L.d || {})) if (v[2]) ev.push({ type: 'numbers', t: new Date(day + 'T12:00').getTime(), n: v[2] });
+  const bDays = new Set(); for (const L of Object.values(S.builder || {})) for (const [day, v] of Object.entries(L.d || {})) if (v[2]) bDays.add(day);
+  for (const day of bDays) ev.push({ type: 'builder', t: new Date(day + 'T12:00').getTime(), n: 1 });
+  return ev;
+}
+/* colors: the 7 most played games get the chart colors (in the Games page order, so a game keeps its color while it stays in the top 7); the rest are "Other" */
+function gsSeries(ev) {
+  const tot = new Map(); for (const e of ev) tot.set(e.type, (tot.get(e.type) || 0) + e.n);
+  const ranked = [...tot].filter(([, n]) => n).sort((a, b) => b[1] - a[1]), order = Object.keys(GAMES);
+  const top = (ranked.length > 7 ? ranked.slice(0, 6) : ranked).map(([k]) => k).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const series = top.map((k, i) => ({ k, name: GAMES[k].title, emoji: GAMES[k].emoji, n: tot.get(k), color: `var(--gs-c${i + 1})` }));
+  const rest = ranked.filter(([k]) => !top.includes(k)); if (rest.length) series.push({ k: '@other', name: `Other (${rest.length} games)`, emoji: '🎮', n: rest.reduce((a, [, n]) => a + n, 0), color: 'var(--gs-other)', of: new Set(rest.map(([k]) => k)) });
+  return series;
+}
+const gsSerOf = (series, type) => series.find(x => x.k === type) || series.find(x => x.of?.has(type));
+/* a ring chart with its legend. slices: [{ name, n, color, icon }] */
+function gsDonut(slices, center, label, aria) {
+  slices = slices.filter(x => x.n); const total = slices.reduce((a, x) => a + x.n, 0); if (!total) return '';
+  const R = 46, C = 2 * Math.PI * R, gap = slices.length > 1 ? 2 : 0; let at = 0;
+  const arcs = slices.map(x => { const len = x.n / total * C, seg = `<circle class="gs-arc" r="${R}" cx="60" cy="60" fill="none" stroke="${x.color}" stroke-width="18" stroke-dasharray="${Math.max(0.01, len - gap)} ${C}" stroke-dashoffset="${-at}" transform="rotate(-90 60 60)"><title>${esc(x.name)}: ${x.n} (${Math.round(x.n / total * 100)}%)</title></circle>`; at += len; return seg; }).join('');
+  const legend = slices.map(x => `<li><i style="background:${x.color}"></i><span>${x.icon} ${esc(x.name)}</span><b>${x.n}</b><span class="muted">${Math.round(x.n / total * 100)}%</span></li>`).join('');
+  return `<div class="gs-pie"><svg viewBox="0 0 120 120" role="img" aria-label="${esc(aria)}">${arcs}<text x="60" y="58" text-anchor="middle" class="gs-pie-n">${center ?? total}</text><text x="60" y="74" text-anchor="middle" class="gs-pie-l">${esc(label)}</text></svg><ul class="gs-legend">${legend}</ul></div>`;
+}
+/* ✅ known / 🌱 getting there / 🎯 to practice: from your last tries at each word (the same rules as the lists below it) */
+const GS_KNOW = [['know', '✅', 'You know these', 'var(--gs-good)'], ['mid', '🌱', 'Getting there', 'var(--gs-warn)'], ['weak', '🎯', 'Need practice', 'var(--gs-bad)']];
+function gsKnowOf(st) {
+  const weak = new Set(st.weak.map(x => x.k)), strong = new Set(st.strong.map(x => x.k)), out = new Map();
+  for (const x of st.words) out.set(x.k, weak.has(x.k) ? 'weak' : strong.has(x.k) ? 'know' : 'mid');
+  return out;
+}
+function gsKnowHtml(counts, note) {
+  const total = counts.know + counts.mid + counts.weak; if (!total) return '';
+  const pie = gsDonut(GS_KNOW.map(([k, icon, name, color]) => ({ n: counts[k], icon, name, color })), Math.round(counts.know / total * 100) + '%', 'known', 'Words you know and words to practice');
+  return `<section class="panel gs-viz" style="margin-top:16px"><h3>🧠 Words you know</h3>${pie}<p class="muted small" style="margin:8px 0 0">${note}</p></section>`;
+}
+/* every game together: a word counts once per language, and if any game says it needs practice, it does */
+function gsKnowAll() {
+  const rank = { weak: 2, mid: 1, know: 0 }, best = new Map();
+  for (const kind of Object.keys(SP_TEXT)) for (const lang of spLangs(kind)) {
+    const st = spStats(lang, kind); if (!st) continue;
+    const byK = new Map(st.words.map(x => [x.k, x])), cards = new Map(S.cards.map(c => [c.id, c]));
+    for (const [k, v] of gsKnowOf(st)) {
+      const w = byK.get(k), card = cards.get(k), word = String(card ? card.front : w.w).split('\n')[0].trim().toLowerCase(), key = lang + '|' + word;
+      if (!best.has(key) || rank[v] > rank[best.get(key)]) best.set(key, v);
+    }
+  }
+  const counts = { know: 0, mid: 0, weak: 0 }; for (const v of best.values()) counts[v]++;
+  return counts;
+}
+function gsChartsHtml() {
+  const ev = gsEvents(); if (!ev.length) return '';
+  const series = gsSeries(ev), total = series.reduce((a, x) => a + x.n, 0);
+  const pie = gsDonut(series.map(x => ({ n: x.n, icon: x.emoji, name: x.name, color: x.color })), total, 'played', 'Share of games played');
+  // 📅 games per week, stacked by game, the last 12 weeks
+  const start = startOfDay(Date.now()) - (GS_WEEKS * 7 - 1) * DAY, weeks = Array.from({ length: GS_WEEKS }, () => new Map());
+  for (const e of ev) { if (e.t < start) continue; const w = weeks[Math.min(GS_WEEKS - 1, Math.floor((e.t - start) / (7 * DAY)))], s2 = gsSerOf(series, e.type); if (s2) w.set(s2.k, (w.get(s2.k) || 0) + e.n); }
+  const sums = weeks.map(w => [...w.values()].reduce((a, b) => a + b, 0)), max = Math.max(1, ...sums), inRange = sums.reduce((a, b) => a + b, 0);
+  const wkName = i => { const t = start + i * 7 * DAY; return `Week of ${new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`; };
+  const cols = weeks.map((w, i) => `<div class="gs-col" title="${wkName(i)}: ${sums[i]} game${sums[i] === 1 ? '' : 's'}"><div class="gs-stack" style="height:${sums[i] / max * 100}%">${series.filter(x => w.get(x.k)).map(x => `<span style="flex:${w.get(x.k)};background:${x.color}" title="${wkName(i)} · ${esc(x.name)}: ${w.get(x.k)}"></span>`).join('')}</div></div>`).join('');
+  const table = `<details class="gs-table"><summary class="muted small">Show as a table</summary><table><thead><tr><th>Week</th>${series.map(x => `<th>${x.emoji}</th>`).join('')}<th>All</th></tr></thead><tbody>${weeks.map((w, i) => sums[i] ? `<tr><td>${wkName(i)}</td>${series.map(x => `<td>${w.get(x.k) || ''}</td>`).join('')}<td><b>${sums[i]}</b></td></tr>` : '').join('')}</tbody></table></details>`;
+  return `<div class="gs-viz gs-charts">
+    <section class="panel"><h3>🥧 What you play</h3>${pie}</section>
+    <section class="panel"><h3>📅 Week by week</h3><p class="muted small" style="margin:2px 0 8px">Games played each week, the last ${GS_WEEKS} weeks${inRange ? '' : ' (none in that time)'}.</p>
+      <div class="gs-time"><span class="gs-max muted small">${max}</span><div class="gs-cols">${cols}</div></div>
+      <div class="row-between muted small"><span>${GS_WEEKS} weeks ago</span><span>This week</span></div>${inRange ? table : ''}</section>
+    <p class="muted small" style="grid-column:1/-1;margin:0 4px">Numbers &amp; ABC counts each round, and Sentence Builder each day you built sentences. Hover or press a piece to see its number.</p></div>`;
+}
+function gsAllHtml() {
+  const d0 = deckById(view.deckId), types = typeof GAMES !== 'undefined' ? Object.keys(GAMES) : [];
+  const all = types.map(gsGame), played = all.filter(g => g.plays || g.tries || g.last).sort((a, b) => b.last - a.last), never = all.filter(g => !played.includes(g));
+  const plays = all.reduce((a, g) => a + g.plays + (g.plays ? 0 : g.tries), 0), time = all.reduce((a, g) => a + g.time, 0), weak = all.reduce((a, g) => a + g.weak, 0);
+  const scores = all.flatMap(g => g.scores), acc = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+  const tile = (v, label, c) => `<div class="stat"><div class="n" style="${c ? `color:${c}` : ''}">${v}</div><div class="l">${label}</div></div>`;
+  const crumbs = d0 ? `<div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d0.id}">${esc(d0.name)}</a> / <a data-act="games" data-id="${d0.id}">Games</a> / Game stats</div>` : `<div class="crumbs"><a data-act="progress">Progress</a> / Game stats</div>`;
+  const row = g => {
+    const G = GAMES[g.type], T = g.kind && SP_TEXT[g.kind], unit = g.type === 'builder' ? 'sentence' : g.type === 'numbers' ? 'round' : 'game';
+    const count = g.plays ? `${g.plays} game${g.plays === 1 ? '' : 's'}` : g.tries ? `${g.tries} ${unit}${g.tries === 1 ? '' : 's'}` : 'Opened';
+    const bits = [count, g.last ? `last ${gsAgo(g.last)}` : '', g.time ? gsTime(g.time) + ' played' : ''].filter(Boolean).join(' · ');
+    const spark = g.scores.length > 1 ? `<div class="trend gs-spark" title="Your last ${Math.min(12, g.scores.length)} scores, oldest first">${g.scores.slice(0, 12).reverse().map(x => `<div class="bar" style="height:${Math.max(4, x)}%;background:${scoreColor(x)}"></div>`).join('')}</div>` : '';
+    return `<div class="gs-game"><div class="row-between" style="gap:8px;align-items:flex-start"><div><b>${G.emoji} ${esc(G.title)}</b><div class="muted small">${bits}</div></div>
+        ${g.acc == null ? '' : `<div class="gs-acc" style="color:${scoreColor(g.acc)}" title="${g.wn ? 'Right on the first try' : 'Average score'}">${g.acc}%</div>`}</div>
+      ${g.avg != null ? `<div class="muted small">Average score ${g.avg}% · best ${g.best}%</div>` : ''}${spark}
+      ${T && g.words ? `<div class="row-between small" style="gap:8px;margin-top:4px"><span class="muted">${g.words} word${g.words === 1 ? '' : 's'} tracked${g.weak ? ` · <b style="color:var(--again)">🎯 ${g.weak} to practice</b>` : ' · nothing to practice 🎉'}</span>
+        <button type="button" class="btn sm" data-act="spKind" data-k="${g.kind}">${T.emoji} Strengths and weaknesses →</button></div>` : ''}</div>`;
+  };
+  return `${crumbs}<h2 style="margin-bottom:4px">📊 Game stats</h2>${gsChips('all')}
+    <p class="muted" style="margin:0 0 14px">Every game you’ve played, the newest first. Games with 📊 word stats keep track of which words you get right and which you keep missing.</p>
+    <section class="stats ret-stats">${tile(plays, 'Games played')}${tile(time ? gsTime(time) : '–', 'Time in games')}${tile(acc == null ? '–' : acc + '%', 'Average score', acc == null ? '' : scoreColor(acc))}${tile(weak, '🎯 Words to practice', weak ? 'var(--again)' : '')}</section>
+    ${gsChartsHtml()}
+    ${gsKnowHtml(gsKnowAll(), 'Every word your games keep track of, counted once. <b>You know these</b>: right at least 3 times and nearly always. <b>Need practice</b>: missed often, until you get it right 3 times in a row. A word that needs practice in any game counts as needing practice.')}
+    ${played.length ? `<section class="panel gs-list" style="margin-top:16px">${played.map(row).join('')}</section>` : '<div class="panel" style="margin-top:16px"><p class="muted" style="margin:0">No games yet. Open a deck’s Games page and play one!</p></div>'}
+    ${never.length ? `<p class="muted small" style="margin:12px 4px 0">Not played yet: ${never.map(g => `${GAMES[g.type].emoji} ${esc(GAMES[g.type].title)}`).join(' · ')}</p>` : ''}`;
+}
+{ const st = document.createElement('style');
+  st.textContent = `.gs-list{display:grid;gap:0;padding-top:4px;padding-bottom:4px}.gs-game{padding:12px 0;border-top:1px solid var(--border)}.gs-game:first-child{border-top:0}
+    .gs-acc{font-size:22px;font-weight:800;line-height:1}
+    .gs-viz{--gs-good:#0aac23;--gs-warn:#fbb315;--gs-bad:#dc3c3d;--gs-c1:#257de0;--gs-c2:#f47230;--gs-c3:#00b894;--gs-c4:#f2a600;--gs-c5:#ee7fac;--gs-c6:#008a17;--gs-c7:#6a4ce2;--gs-other:#a3a3a3}
+    :root[data-theme="dark"] .gs-viz{--gs-c1:#338ced;--gs-c2:#e76624;--gs-c3:#00a888;--gs-c4:#d28e05;--gs-c5:#e24d8b;--gs-c6:#0aac23;--gs-c7:#9887ef;--gs-other:#6e6e6e}
+    .gs-charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;margin-top:16px}.gs-charts>.panel{margin:0}
+    @media (max-width:760px){.gs-charts{grid-template-columns:minmax(0,1fr)}}
+    .gs-pie{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:8px}.gs-pie svg{width:150px;height:150px;flex:none}
+    .gs-arc{transition:stroke-width .15s;cursor:default}.gs-arc:hover{stroke-width:22px}
+    .gs-pie-n{font-size:22px;font-weight:800;fill:var(--text)}.gs-pie-l{font-size:10px;fill:var(--muted)}
+    .gs-legend{list-style:none;margin:0;padding:0;display:grid;gap:5px;flex:1;min-width:170px;font-size:14px}
+    .gs-legend li{display:grid;grid-template-columns:12px 1fr auto 38px;gap:8px;align-items:center}.gs-legend i{width:12px;height:12px;border-radius:3px}.gs-legend li>span:last-child{text-align:right}
+    .gs-time{position:relative;padding-left:22px}.gs-max{position:absolute;left:0;top:-4px}
+    .gs-cols{height:130px;display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid var(--border);background:linear-gradient(var(--border),var(--border)) 0 0/100% 1px no-repeat}
+    .gs-col{flex:1;height:100%;display:flex;align-items:flex-end}.gs-col:hover{background:color-mix(in srgb,var(--text) 6%,transparent);border-radius:4px 4px 0 0}
+    .gs-stack{width:100%;max-width:28px;margin:0 auto;display:flex;flex-direction:column-reverse;gap:2px;border-radius:4px 4px 0 0;overflow:hidden}.gs-stack>span{display:block;min-height:3px}
+    .gs-table{margin-top:8px}.gs-table table{border-collapse:collapse;font-size:13px;margin-top:6px;width:100%}.gs-table th,.gs-table td{padding:3px 6px;text-align:right;border-bottom:1px solid var(--border)}.gs-table th:first-child,.gs-table td:first-child{text-align:left}.gs-spark{height:34px;margin-top:6px;max-width:260px;justify-content:flex-start}.gs-spark .bar{flex:0 0 14px;max-width:14px}`;
+  document.head.appendChild(st); }
 /* on the Progress page */
 function spPanel() {
-  if (view.subj && !['lang', '@all'].includes(view.subj)) return '';
-  return Object.keys(SP_TEXT).map(spPanelOf).join('');
+  const all = `<section class="panel" style="margin-top:16px"><div class="row-between"><h3>🎮 Game stats</h3><button type="button" class="btn sm" data-act="spOpen" data-kind="all">Every game →</button></div><p class="muted small" style="margin:6px 0 0">How often and how well you play each game, and the words each one shows you need to practice.</p></section>`;
+  if (view.subj && !['lang', '@all'].includes(view.subj)) return all;
+  return all + Object.keys(SP_TEXT).filter(k => !SP_TEXT[k].hist).map(spPanelOf).join('');
 }
 function spPanelOf(kind) {
   const langs = spLangs(kind), T = SP_TEXT[kind]; if (!langs.length) return '';
@@ -198,7 +420,13 @@ function spAgainCards(pool, lang) {
 }
 /* 🎯 a round made of the words that need practice: your own cards for them first, then real sentences that use them */
 async function spPractice(lang) {
-  const kind = spKind(), d = spDeck(lang), s = spStats(lang, kind); if (!d || !s?.weak.length) return toast('Nothing to practice right now 🎉');
+  const kind = spKind(), d = spDeck(lang), s = spStats(lang, kind);
+  if (SP_TEXT[kind]?.hist && s?.weak.length) return gsQuiz(s.weak.slice(0, 60).map(x => x.k));
+  if (kind === 'matching' && s?.weak.length) return mtPractice(lang, s.weak.slice(0, 60).map(x => x.k));
+  if (kind === 'sentence' && s?.weak.length) return snPractice(s.weak.slice(0, 30).map(x => x.k));
+  if (kind === 'builder' && s?.weak.length) return rsPractice(lang, s.weak.slice(0, 30).map(x => x.k));
+  if (kind === 'numbers' && s?.weak.length) return ngPractice(lang, s.weak.slice(0, 30).map(x => x.k));
+  if (!d || !s?.weak.length) return toast('Nothing to practice right now 🎉');
   if (kind === 'hearing') return lsStart(d.id, s.weak.slice(0, lsCount()).map(x => x.k));
   sk = null; go({ name: 'speakgame', deckId: d.id });
   await skStart(s.weak.slice(0, skCount()).map(x => x.k));
@@ -211,9 +439,11 @@ function spWeakCards(d, lang, keys) {
   }
   return out;
 }
-const spSay = (w, rate, voice) => { const k = spShown(); speak(w, voice || spDeck(k)?.frontLang || k, rate); };
+const spSay = (w, rate, voice) => { const k = spShown(), l = voice || spDeck(k)?.frontLang || k; if (!l.startsWith('@')) speak(w, l, rate); };   // '@other': decks with no language
 Object.assign(actions, {
   spOpen: el => go({ name: 'speakstats', kind: el.dataset.kind, deckId: el.dataset.id || undefined }),
+  gsSentence: el => { const d = deckById(el.dataset.id); d ? startGame('sentence', d.id) : go({ name: 'home' }); },
+  gsBuilder: el => { const d = deckById(el.dataset.id); d ? startSentenceBuilder(d.id) : go({ name: 'home' }); },
   spKind: el => { view.kind = el.dataset.k; view.spWord = null; view.spAll = false; render(); },
   spSayIt: el => startSpeak(el.dataset.id),
   spLang: el => { view.spLang = el.dataset.k; view.spWord = null; view.spAll = false; render(); },

@@ -66,7 +66,7 @@ function gameAvail(d) {
     runner: { ok: rw >= 3, info: rw >= 3 ? (best ? `Your best: ${best} jumps` : `Endless: how far can you go? (${rw} cards)`) : 'Needs at least 3 cards with one line on each side (not stacked like a verb chart)' },
     chess: { ok: true, info: '🤖 vs computer or 👥 2 players' },
     numbers: { ok: true, info: '🎧 Listening, reading and writing · no cards needed' },
-    match: { ok: n >= 3, info: n >= 3 ? `Up to ${Math.min(n, 18)} pairs per game` : 'Needs at least 3 cards' },
+    match: { ok: n >= 3, info: n >= 3 ? `${mtRounds()} round${mtRounds() === 1 ? '' : 's'} of up to ${MT_PAIRS} pairs` : 'Needs at least 3 cards' },
     builder: { ok: true, info: '📖 Your cards’ sentences come first' },
     sentence: { ok: sent >= 1 && n >= 2, info: sent ? `${sent} sentence${sent > 1 ? 's' : ''} ready` : 'Add example sentences to your cards first' },
     speak: (() => { const n = skPool(d.id).length, sup = skSupport(), sents = !!skSentSource(d); return { ok: (n >= 1 || sents) && !!d.frontLang && sup.ok, info: !d.frontLang ? 'Set a front language for this deck first' : !sup.ok ? 'Needs Chrome, Edge or Safari on a secure address' : `🎙️ ${n} card${n === 1 ? '' : 's'}${sents ? ' or real sentences' : ''}` }; })(),
@@ -105,7 +105,8 @@ function gameOrder(list, av) {
   const recent = list.filter(([k]) => av[k].ok && gamePlayed(k)).sort((a, b) => gamePlayed(b[0]) - gamePlayed(a[0]));
   return [...recent, ...list.filter(x => !recent.includes(x))];
 }
-function startGame(type, deckId) {
+function startGame(type, deckId, direct) {
+  if (type === 'match' && !direct) { go({ name: 'matchSetup', deckId }); return; }   // 🧩 its start page: rounds, pictures, stats
   (S.gameLast ||= {})[type] = Date.now(); save();
   if (type === 'builder') { typeof startSentenceBuilder === 'function' ? startSentenceBuilder(deckId) : startBuilder(deckId); return; }
   if (type === 'runner') { startRunner(deckId); return; }
@@ -123,28 +124,107 @@ function startGame(type, deckId) {
   if (type === 'spinspell') { go({ name: 'spinSetup', deckId }); return; }
   const d = deckById(deckId), all = cardsOf(deckId);
   if (type === 'match') {
-    const picked = [], fs = new Set(), bs = new Set();
-    for (const c of shuffle(all)) {
-      const f = norm(c.front) || (/<img /.test(c.frontHtml || '') ? 'img:' + c.id : ''), b = norm(c.back) || (/<img /.test(c.backHtml || '') ? 'img:' + c.id : '');
-      if (!f || !b || fs.has(f) || bs.has(b)) continue;
-      fs.add(f); bs.add(b); picked.push(c); if (picked.length >= 18) break;
-    }
-    if (picked.length < 3) { toast('Need at least 3 cards with different words'); return; }
-    const boards = []; for (let i = 0; i < picked.length; i += 6) boards.push(picked.slice(i, i + 6));
-    if (boards.length > 1 && boards.at(-1).length < 3) boards.at(-2).push(...boards.pop());
-    game = { type, deckId, boards, b: 0, start: Date.now(), mistakes: 0, missed: new Set(), matched: new Set(), sel: null, total: picked.length };
-    setupBoard();
+    // words you keep mixing up come first (up to 4 of every 10 pairs), then the rest of the deck at random
+    const want = mtRounds() * MT_PAIRS, again = new Set(spOften(mtLang(d), Math.round(want * 0.4), 'matching'));
+    const mixed = shuffle(all), picked = mtPick([...mixed.filter(c => again.has(c.id)), ...mixed.filter(c => !again.has(c.id))], want);
+    if (picked.length < 3) { toast(S.settings.mtNoPics ? 'Need at least 3 cards with different words (pictures are hidden)' : 'Need at least 3 cards with different words'); return; }
+    mtBegin(deckId, shuffle(picked));
   } else {
-    const items = shuffle(sentenceItems(d)).slice(0, 10);
-    if (!items.length) { toast('Add example sentences to your cards first'); return; }
+    // ✏️ words you keep missing come first (up to 4 of 10). 🎯 practice: only the cards asked for
+    const every = shuffle(sentenceItems(d)), again = new Set(spOften(mtLang(d), 4, 'sentence')), only = direct?.cards && new Set(direct.cards);
+    const items = (only ? every.filter(x => only.has(x.card.id)) : [...every.filter(x => again.has(x.card.id)), ...every.filter(x => !again.has(x.card.id))]).slice(0, 10);
+    if (!items.length) { toast(only ? 'Those cards have no example sentences any more' : 'Add example sentences to your cards first'); return; }
     items.forEach(it => {
       const pool = all.filter(c => c.id !== it.card.id).map(c => coreOf(c.front).join(' ').toLocaleLowerCase()).filter(Boolean);
       it.options = pickOptions(it.blank.word.toLocaleLowerCase(), pool, 4);
     });
-    game = { type, deckId, items, i: 0, start: Date.now() };
+    game = { type, deckId, items: shuffle(items), i: 0, start: Date.now(), practice: !!only };
   }
   go({ name: 'game' });
 }
+/* ✏️ 🎯 Finish the sentence with only the words you keep missing (from the deck that has most of them) */
+function snPractice(ids) {
+  const cards = ids.map(id => S.cards.find(c => c.id === id)).filter(c => c && deckById(c.deckId)); if (!cards.length) return toast('Those cards were deleted. Play a normal game instead.');
+  const count = new Map(); for (const c of cards) count.set(c.deckId, (count.get(c.deckId) || 0) + 1);
+  const d0 = deckById(view.deckId), deckId = d0 && count.has(d0.id) ? d0.id : [...count].sort((a, b) => b[1] - a[1])[0][0];
+  startGame('sentence', deckId, { cards: cards.filter(c => c.deckId === deckId).map(c => c.id) });
+}
+/* ---------- 🧩 Match words: rounds, hidden pictures, and which words get mixed up ---------- */
+const MT_PAIRS = 6, MT_ROUNDS = [1, 2, 3, 4, 5, 6, 8, 10];
+const mtRounds = () => MT_ROUNDS.includes(S.settings.mtRounds) ? S.settings.mtRounds : 3;   // a round = one board of 6 pairs
+const mtLang = d => skLang(d) || '@other';   // stats are kept per language, like Say it! and Listen & tap
+const mtText = (c, side) => String(c[side] || '').trim();
+/* cards that can be told apart on the board: no two with the same front or the same back. Hidden pictures: only cards with words on both sides */
+function mtPick(cards, max) {
+  const noPics = !!S.settings.mtNoPics, picked = [], fs = new Set(), bs = new Set();
+  const key = (c, side) => norm(c[side]) || (!noPics && /<img /.test(c[side + 'Html'] || '') ? 'img:' + c.id : '');
+  for (const c of cards) {
+    const f = key(c, 'front'), b = key(c, 'back');
+    if (!f || !b || fs.has(f) || bs.has(b)) continue;
+    fs.add(f); bs.add(b); picked.push(c); if (picked.length >= max) break;
+  }
+  return picked;
+}
+function mtBegin(deckId, picked, practice) {
+  const boards = []; for (let i = 0; i < picked.length; i += MT_PAIRS) boards.push(picked.slice(i, i + MT_PAIRS));
+  if (boards.length > 1 && boards.at(-1).length < 3) boards.at(-2).push(...boards.pop());
+  game = { type: 'match', deckId, boards, b: 0, start: Date.now(), mistakes: 0, missed: new Set(), wrongWith: {}, boardMiss: 0, matched: new Set(), sel: null, total: picked.length, noPics: !!S.settings.mtNoPics, practice: !!practice };
+  setupBoard();
+}
+/* the word on a card, for the stats: its first line, or nothing for a picture-only card */
+const mtWord = c => mtText(c, 'front').split('\n')[0].trim().slice(0, 60);
+/* one pair matched: right if it was matched without a wrong try first. Stored like the Say it! stats (speakstats.js), by card */
+function mtSave(c, ok) {
+  const d = deckById(game.deckId), w = mtWord(c); if (!w || !d) return;
+  const L = ((S.matching ||= {})[mtLang(deckById(c.deckId) || d)] ||= { w: {}, d: {} }), now = Date.now(), day = dateKey(now); L.w ||= {}; L.d ||= {};
+  const old = Object.hasOwn(L.w, c.id) ? L.w[c.id] : [w, 0, 0, 0, '', ''], other = ok ? '' : String(game.wrongWith[c.id] || '').slice(0, 40);
+  L.w[c.id] = [w, old[1] + 1, old[2] + (ok ? 1 : 0), now, (old[4] + (ok ? '1' : '0')).slice(-SP_RECENT), other || old[5] || ''];
+  const t = [...(L.d[day] || [0, 0, 0, 0])]; t[0]++; if (ok) t[1]++; L.d[day] = t;
+}
+/* a board cleared: counts as one try, right if it had no mistakes */
+function mtBoardDone() {
+  const d = deckById(game.deckId); if (!d) return;
+  const L = S.matching?.[mtLang(d)]; if (L) { const day = dateKey(Date.now()), t = [...(L.d[day] || [0, 0, 0, 0])]; t[2]++; if (!game.boardMiss) t[3]++; L.d[day] = t; }
+  game.boardMiss = 0; save();
+}
+/* 🎯 from the stats page: a game made of the words you mix up most, topped up with other cards so there are enough pairs */
+function mtPractice(lang, keys) {
+  const weak = keys.map(id => S.cards.find(c => c.id === id)).filter(c => c && deckById(c.deckId));
+  if (!weak.length) return toast('Those cards were deleted. Play a normal game instead.');
+  const d0 = deckById(view.deckId), deckId = d0 && weak.some(c => c.deckId === d0.id) ? d0.id : weak[0].deckId;
+  const want = Math.max(MT_PAIRS, Math.min(weak.length, mtRounds() * MT_PAIRS));
+  let picked = mtPick(weak, want);
+  if (picked.length < 3 || picked.length % MT_PAIRS) picked = mtPick([...picked, ...shuffle(cardsOf(deckId))], Math.max(3, Math.ceil(picked.length / MT_PAIRS) * MT_PAIRS));
+  if (picked.length < 3) return toast('Need at least 3 cards with different words');
+  (S.gameLast ||= {}).match = Date.now(); save();
+  mtBegin(deckId, shuffle(picked), true); go({ name: 'game' });
+}
+views.matchSetup = () => {
+  const d = deckById(view.deckId); if (!d) { view = { name: 'home' }; return views.home(); }
+  const have = mtPick(shuffle(cardsOf(d.id)), 1e4).length, want = mtRounds() * MT_PAIRS, pics = cardsOf(d.id).some(c => /<img /.test((c.frontHtml || '') + (c.backHtml || '')));
+  const stats = spLangs('matching').includes(mtLang(d)), weak = stats ? spStats(mtLang(d), 'matching').weak.filter(x => S.cards.some(c => c.id === x.k && c.deckId === d.id)).length : 0;
+  return `<div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d.id}">${esc(d.name)}</a> / <a data-act="games" data-id="${d.id}">Games</a> / Match words</div>
+    <h2 style="margin-bottom:4px">🧩 Match words</h2>
+    <p class="muted" style="margin:0 0 14px">Tap a word, then tap its meaning. Clear each board as fast as you can.</p>
+    <div class="panel stack">
+      <div class="row" style="gap:12px;flex-wrap:wrap;align-items:center">
+        <label class="row" style="gap:8px;font-weight:400;align-items:center">Rounds <select class="inp" id="mtRounds" style="margin:0;width:auto">${MT_ROUNDS.map(x => `<option value="${x}" ${x === mtRounds() ? 'selected' : ''}>${x} (${x * MT_PAIRS} pairs)</option>`).join('')}</select></label>
+        <label class="row" style="gap:8px;font-weight:400;align-items:center"><input type="checkbox" id="mtNoPics" ${S.settings.mtNoPics ? 'checked' : ''}> Hide pictures</label></div>
+      ${have < want ? `<p class="muted small" style="margin:0">${have >= 3 ? `This deck has ${have} pairs${S.settings.mtNoPics && pics ? ' with words on both sides' : ''}, so you’ll get ${have <= MT_PAIRS + 2 ? '1 round' : `${Math.ceil((have - 2) / MT_PAIRS)} rounds`}.` : S.settings.mtNoPics ? 'With pictures hidden, this deck has fewer than 3 cards with words on both sides.' : 'This deck needs at least 3 cards with different words.'}</p>` : ''}
+      <p class="muted small" style="margin:0">Each round is a board of ${MT_PAIRS} pairs. ${S.settings.mtNoPics ? 'Pictures are hidden: you match the words only, and cards with just a picture are left out.' : pics ? 'Turn on <b>Hide pictures</b> to match the words without their pictures.' : ''} Words you mix up come up more often until you match them right 3 times in a row.</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end">
+        ${stats ? `<button type="button" class="btn" data-act="spOpen" data-kind="matching" data-id="${d.id}">📊 Strengths and weaknesses</button>` : ''}
+        ${weak ? `<button type="button" class="btn" data-act="mtWeak" data-id="${d.id}">🎯 Practice my ${weak} mixed-up word${weak === 1 ? '' : 's'}</button>` : ''}
+        <button type="button" class="btn primary big" data-act="startGame" data-type="match" data-id="${d.id}" data-direct="1" ${have >= 3 ? '' : 'disabled'}>Start 🧩</button></div>
+    </div>`;
+};
+document.addEventListener('change', e => {
+  if (view.name !== 'matchSetup') return;
+  if (e.target.id === 'mtRounds') S.settings.mtRounds = +e.target.value;
+  else if (e.target.id === 'mtNoPics') S.settings.mtNoPics = e.target.checked;
+  else return;
+  save(); render();
+});
 function setupBoard() {
   const bd = game.boards[game.b];
   game.left = shuffle(bd.map(c => c.id)); game.right = shuffle(bd.map(c => c.id)); game.sel = null;
@@ -165,23 +245,28 @@ function matchPick(side, id, el) {
   elA?.classList.remove('sel'); game.lock = true;
   if (other.id === id) {
     game.matched.add(id); el.classList.add('right'); elA?.classList.add('right');
+    mtSave(S.cards.find(x => x.id === id), !game.missed.has(id));   // 📊 first try right?
     setTimeout(() => {
       game.lock = false;
       if (game.boards[game.b].every(c => game.matched.has(c.id))) {
         if (typeof playFanfare === 'function') playFanfare();   // 🎺 board cleared
+        mtBoardDone();
         if (game.b < game.boards.length - 1) { game.b++; setupBoard(); render(); }
         else { game.time = Date.now() - game.start; recordGame(); go({ name: 'gameResults' }); }
       } else render();
     }, 350);
   } else {
-    game.mistakes++; game.missed.add(side === 'L' ? id : other.id);
+    game.mistakes++; game.boardMiss++; const left = side === 'L' ? id : other.id, right = side === 'L' ? other.id : id;
+    game.missed.add(left); game.wrongWith[left] ||= mtText(S.cards.find(x => x.id === right) || {}, 'back').split('\n')[0];   // what it was mixed up with
     el.classList.add('wrong'); elA?.classList.add('wrong');
     setTimeout(() => { game.lock = false; render(); }, 450);
   }
 }
 function gameAnswer(result) {
   const it = gItem(); if (!it || it.result) return;
-  it.result = result; if (game.type === 'listen' && typeof lsRecord === 'function') lsRecord(it); render();   // 📊 which words were caught
+  it.result = result; if (game.type === 'listen' && typeof lsRecord === 'function') lsRecord(it);   // 📊 which words were caught
+  if (game.type === 'sentence') { gsSave('sentence', mtLang(deckById(game.deckId)), it.card.id, it.blank.word, result === 'ok', it.given); save(); }   // 📊 found the missing word?
+  render();
   const d = deckById(game.deckId), wait = result === 'ok' && typeof rightSound === 'function' ? rightSound() : 0;   // 🎺 then read it out
   const say = (t, l) => setTimeout(() => { if (gItem() === it) speak(t, l); }, wait);
   if (game.type === 'sentence' && autoplayOn()) say(plainSent(it.card.example), d.frontLang);
@@ -204,7 +289,9 @@ function gameUnplace(k) { const it = gItem(); if (!it || it.result) return; it.p
 function gameNext() {
   if (!game?.items) return;
   if (game.i < game.items.length - 1) { game.i++; game.word = null; render(); if (game.type === 'listen') setTimeout(playGameAudio, 150); }
-  else { game.word = null; game.time = Date.now() - (game.start || Date.now()); recordGame(); go({ name: 'gameResults' }); }
+  else { game.word = null; game.time = Date.now() - (game.start || Date.now());
+    if (game.type === 'sentence') gsTry('sentence', mtLang(deckById(game.deckId)), game.items.every(x => x.result === 'ok'));
+    recordGame(); go({ name: 'gameResults' }); }
 }
 setInterval(() => { const t = $('#gTimer'); if (t && game?.type === 'match' && view.name === 'game') t.textContent = '⏱ ' + fmtTime(Date.now() - game.start); }, 500);
 
@@ -215,7 +302,8 @@ views.games = () => {
   return `
     <div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d.id}">${esc(d.name)}</a> / Games</div>
     <h2 style="margin-bottom:4px">Memory games</h2>
-    <p class="muted" style="margin:0 0 18px">Practice with the cards in “${esc(d.name)}”. Games don’t change your study schedule. The ones you played last come first.</p>
+    <div class="row-between" style="gap:10px;flex-wrap:wrap;margin:0 0 18px"><p class="muted" style="margin:0">Practice with the cards in “${esc(d.name)}”. Games don’t change your study schedule. The ones you played last come first.</p>
+      <button type="button" class="btn" data-act="spOpen" data-kind="all" data-id="${d.id}">📊 Game stats</button></div>
     ${friendTip('monkey', 'games')}
     <div class="game-grid">${gameOrder(Object.entries(GAMES).filter(([k]) => typeof gameFitsSubject !== 'function' || gameFitsSubject(k, d)), av).map(([k, g]) => `
       <article class="game-card"><div class="emoji">${k === 'runner' ? (mascot(40) || g.emoji) : g.emoji}${gamePlayed(k) ? `<span class="game-ago muted">${gameAgo(gamePlayed(k))}</span>` : ''}</div><h3>${g.title}</h3>
@@ -239,7 +327,7 @@ views.game = () => {
     const done = game.boards.slice(0, game.b).reduce((a, b) => a + b.length, 0) + game.boards[game.b].filter(c => game.matched.has(c.id)).length;
     const tile = (side, id) => {
       const c = byId(id), sel = game.sel && game.sel.side === side && game.sel.id === id;
-      return `<button type="button" class="mtile${game.matched.has(id) ? ' done' : ''}${sel ? ' sel' : ''}" data-act="mpick" data-side="${side}" data-id="${id}">${sideHtml(c, side === 'L' ? 'front' : 'back', d)}</button>`;
+      return `<button type="button" class="mtile${game.matched.has(id) ? ' done' : ''}${sel ? ' sel' : ''}" data-act="mpick" data-side="${side}" data-id="${id}">${game.noPics ? esc(mtText(c, side === 'L' ? 'front' : 'back')).replace(/\n/g, '<br>') : sideHtml(c, side === 'L' ? 'front' : 'back', d)}</button>`;
     };
     return `
       <div class="study-top">
@@ -248,8 +336,8 @@ views.game = () => {
         <span class="timer" id="gTimer">⏱ ${fmtTime(Date.now() - game.start)}</span>
         ${typeof fanfarePicker === 'function' ? fanfarePicker() : ''}
       </div>
-      <div class="row-between"><div class="prompt-label muted">${g.emoji} Match each word with its meaning</div>
-        <span class="muted small">Board ${game.b + 1} of ${game.boards.length} · ${game.mistakes} mistake${game.mistakes === 1 ? '' : 's'}</span></div>
+      <div class="row-between"><div class="prompt-label muted">${g.emoji} ${game.practice ? '🎯 Words you mix up: match' : 'Match'} each word with its meaning</div>
+        <span class="muted small">Round ${game.b + 1} of ${game.boards.length} · ${game.mistakes} mistake${game.mistakes === 1 ? '' : 's'}</span></div>
       <div class="match"><div class="col">${game.left.map(id => tile('L', id)).join('')}</div><div class="col">${game.right.map(id => tile('R', id)).join('')}</div></div>`;
   }
   const it = gItem(), total = game.items.length, pct = Math.round((game.i + (it.result ? 1 : 0)) / total * 100);
@@ -317,7 +405,7 @@ views.gameResults = () => {
   if (game.type === 'match') {
     const acc = Math.round(game.total / (game.total + game.mistakes) * 100);
     score = fmtTime(game.time || 0); sub = `${game.total} pairs matched · ${game.mistakes} mistake${game.mistakes === 1 ? '' : 's'} · ${acc}% accuracy`;
-    missed = [...game.missed].map(id => S.cards.find(c => c.id === id)).filter(Boolean).map(c => ({ a: c.front, b: c.back }));
+    missed = [...game.missed].map(id => S.cards.find(c => c.id === id)).filter(Boolean).map(c => ({ a: c.front, b: c.back + (game.wrongWith[c.id] ? ` · you matched it with “${game.wrongWith[c.id]}”` : '') }));
   } else {
     const right = game.items.filter(x => x.result === 'ok').length;
     score = Math.round(right / game.items.length * 100) + '%'; sub = `${right} of ${game.items.length} correct`;
@@ -331,7 +419,9 @@ views.gameResults = () => {
       <div class="muted">${sub}</div>
       ${friendTip('monkey', 'result', { pct: game.type === 'match' ? Math.round(game.total / (game.total + game.mistakes) * 100) : Math.round(game.items.filter(x => x.result === 'ok').length / game.items.length * 100) }, { compact: true })}
       <div class="row" style="justify-content:center;margin-top:8px">
-        <button type="button" class="btn primary" data-act="${game.type === 'listen' ? 'lsStart' : 'startGame'}" data-type="${game.type}" data-id="${d.id}">Play again</button>
+        <button type="button" class="btn primary" data-act="${game.type === 'listen' ? 'lsStart' : 'startGame'}" data-type="${game.type}" data-id="${d.id}" data-direct="1">Play again</button>
+        ${game.type === 'match' ? `<button type="button" class="btn" data-act="mtOpen" data-id="${d.id}">🧩 Change rounds</button><button type="button" class="btn" data-act="spOpen" data-kind="matching" data-id="${d.id}">📊 Strengths and weaknesses</button>` : ''}
+        ${game.type === 'sentence' ? `<button type="button" class="btn" data-act="spOpen" data-kind="sentence" data-id="${d.id}">📊 Strengths and weaknesses</button>` : ''}
         ${game.type === 'listen' ? `<button type="button" class="btn" data-act="lsOpen" data-id="${d.id}">🎧 Change what to hear</button><button type="button" class="btn" data-act="spOpen" data-kind="hearing" data-id="${d.id}">📊 Strengths and weaknesses</button>` : ''}
         <button type="button" class="btn" data-act="games" data-id="${d.id}">Other games</button>
         <button type="button" class="btn" data-act="openDeck" data-id="${d.id}">Back to deck</button>
@@ -343,7 +433,9 @@ views.gameResults = () => {
 
 Object.assign(actions, {
   games: el => go({ name: 'games', deckId: el.dataset.id }),
-  startGame: el => startGame(el.dataset.type, el.dataset.id),
+  startGame: el => startGame(el.dataset.type, el.dataset.id, !!el.dataset.direct),
+  mtOpen: el => go({ name: 'matchSetup', deckId: el.dataset.id }),
+  mtWeak: el => { const d = deckById(el.dataset.id); if (!d) return; view.deckId = d.id; mtPractice(mtLang(d), spStats(mtLang(d), 'matching').weak.map(x => x.k).filter(k => S.cards.some(c => c.id === k && c.deckId === d.id))); },
   mpick: el => matchPick(el.dataset.side, el.dataset.id, el),
   gpick: el => gamePick(+el.dataset.i),
   gplace: el => gamePlace(+el.dataset.k),

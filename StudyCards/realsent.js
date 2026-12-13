@@ -100,10 +100,11 @@ function startSentenceBuilder(deckId) {
   if (RS_LANGS[k]) return startRealSentences(deckId, k);
   return startRealSentences(deckId, 'es');
 }
-async function startRealSentences(deckId, lang) {
+async function startRealSentences(deckId, lang, focus) {
   const d = deckById(deckId);
   lang = lang || [langBase(d?.frontLang || ''), langBase(d?.backLang || '')].find(l => RS_LANGS[l]) || 'es';
-  rs = { deckId, lang, level: S.settings.rsLevel || 0, score: 0, streak: 0, loading: true, seen: new Set(), err: '' };
+  rs = { deckId, lang, level: S.settings.rsLevel || 0, score: 0, streak: 0, loading: true, seen: new Set(), err: '', focus: focus ? new Set(focus) : null,
+    weak: new Set(typeof spOften === 'function' ? spOften(lang, 30, 'builder') : []) };   // 📊 words that keep tripping you up come up more
   go({ name: 'realsent', deckId });
   try { await rsLoad(lang); } catch { rs.err = 'Couldn’t load the sentences. Check your connection to the Estudiamos PC and try again.'; }
   rs.loading = false; rs.mine = rsFromCards(deckId, lang);
@@ -118,7 +119,14 @@ function rsPick() {
     let pool = rs.mine.filter(fresh); if (!pool.length) { rs.seen.clear(); pool = rs.mine; }
     return pool[Math.floor(Math.random() * pool.length)];
   }
-  const mine = rs.mine.filter(fresh);
+  const mine = rs.mine.filter(fresh), has = (text, set) => set?.size && rsTokens(text, rs.lang).some(w => set.has(rsKey(w, rs.lang)));
+  // 🎯 practice: a sentence with one of those words whenever there is one; normal rounds: often one with a word you keep missing
+  const want = rs.focus || (Math.random() < 0.4 ? rs.weak : null);
+  if (want?.size) {
+    const m = mine.filter(x => has(x.text, want)); if (m.length) return m[Math.floor(Math.random() * m.length)];
+    const all = D.items.filter(it => (!lvl || it[3] === lvl) && !rs.seen.has(it[0]));
+    for (let t = 0; t < (rs.focus ? 600 : 120) && all.length; t++) { const it = all[Math.floor(Math.random() * all.length)]; if (has(it[1], want)) return rsItem(it, D); }
+  }
   if (mine.length && Math.random() < 0.5) return mine[Math.floor(Math.random() * mine.length)];
   const pool = D.items.filter(it => (!lvl || it[3] === lvl) && !rs.seen.has(it[0]));
   if (!pool.length) { rs.seen.clear(); return rsPick(); }
@@ -129,8 +137,27 @@ function rsPick() {
     if (!best) best = it;
     if (rs.pref.size && rsTokens(it[1], rs.lang).some(w => rs.pref.has(rsKey(w, rs.lang)) || (RS_NOSPACE.has(rs.lang) && [...rs.pref].some(p => p.length > 1 && w.includes(p))))) { best = it; break; }
   }
-  return { id: best[0], text: best[1], en: best[2], level: best[3],
-    src: String(best[0]).startsWith('z') ? D.credit.zenodo : `Tatoeba #${best[0]} (tatoeba.org, CC BY 2.0 FR)` };
+  return rsItem(best, D);
+}
+const rsItem = (best, D) => ({ id: best[0], text: best[1], en: best[2], level: best[3],
+  src: String(best[0]).startsWith('z') ? D.credit.zenodo : `Tatoeba #${best[0]} (tatoeba.org, CC BY 2.0 FR)` });
+/* 📊 your first check of a sentence: each word you had to place is right or not. A word you got a 💡 hint for counts as missed */
+function rsRecord(built) {
+  if (rs.recorded || typeof gsSave !== 'function') return; rs.recorded = true;
+  const k = w => rsKey(w, rs.lang); let all = true;
+  rs.words.forEach((w, i) => {
+    if (rs.frame && !rs.frame[i].blank) return;   // 🎯 put in place for you
+    const got = built[i], ok = !rs.hinted?.has(i) && !!got && !got.empty && k(got.w) === k(w); if (!ok) all = false;
+    gsSave('builder', rs.lang, k(w), rsPlain(rs.chips[i]?.w || w, rs.lang), ok, got && !got.empty && k(got.w) !== k(w) ? got.w : '');
+    gsGroup('builder', rs.lang, rs.chips[i]?.type, ok);
+  });
+  gsTry('builder', rs.lang, all); save();
+}
+/* 🎯 from the stats page: sentences with the words that need practice */
+function rsPractice(lang, keys) {
+  const d0 = deckById(view.deckId), d = d0 && [langBase(d0.frontLang || ''), langBase(d0.backLang || '')].includes(lang) ? d0 : S.decks.find(x => langBase(x.frontLang || '') === lang) || d0 || S.decks[0];
+  if (!d) return toast('Add a deck first');
+  toast('🎯 Sentences with the words you keep missing'); startRealSentences(d.id, lang, keys);
 }
 /* 🎯 Practice: pick word types. The other words of the sentence are put in place (locked); you place only the picked kinds. */
 const RS_POS = lang => RS_POS_BY[lang] || (lang === 'ja' ? ['noun', 'verb', 'adj', 'adv', 'pron', 'det', 'part', 'conj'] : ['noun', 'verb', 'adj', 'adv', 'pron', 'det', 'prep', 'conj']);
@@ -148,7 +175,7 @@ function rsRound() {
   if (frame) chips.push(...rsDecoys(chips.filter((c, i) => frame[i].blank), words));   // 🎯 a few wrong words of the same kind
   const tray = shuffle(frame ? chips.filter((c, i) => i >= frame.length || frame[i].blank) : chips.slice());
   if (tray.length > 1 && tray.every((c, i, a) => i === 0 || c.id > a[i - 1].id)) tray.push(tray.shift());   // never already in order
-  Object.assign(rs, { s, words, chips, frame, tray, fill: frame ? frame.map(() => null) : null, line: [], done: false, fails: 0, bad: -1, hint: -1, hintAt: -1, hintStep: 0, hintSet: null, reading: false, gap: null, heatShown: 0,
+  Object.assign(rs, { s, words, chips, frame, tray, fill: frame ? frame.map(() => null) : null, line: [], done: false, fails: 0, recorded: false, hinted: new Set(), bad: -1, hint: -1, hintAt: -1, hintStep: 0, hintSet: null, reading: false, gap: null, heatShown: 0,
     msg: focus && !frame ? 'No sentence with those word types turned up, so this one is the whole sentence.' : null });
   if (typeof rsFillMissing === 'function') setTimeout(rsFillMissing, 0);   // 🌐 look up words we don't know yet
 }
@@ -226,6 +253,7 @@ const rsComplete = () => rs.frame ? rs.fill.every((x, i) => !rs.frame[i].blank |
 function rsCheck() {
   const built = rsBuilt(), want = rs.words, k = w => rsKey(w, rs.lang);
   const bad = want.findIndex((w, i) => !built[i] || built[i].empty || k(w) !== k(built[i].w));
+  if (rsComplete()) rsRecord(built);
   if (bad < 0 && built.length === want.length) {
     rs.done = true; rs.score++; rs.streak++; rs.bad = -1;
     const pts = rs.fails ? 2 : 3; if (typeof addPoints === 'function') addPoints(pts);
@@ -259,7 +287,9 @@ views.realsent = () => {
   if (!rs) { view = { name: 'home' }; return views.home(); }
   const top = `<div class="study-top"><button type="button" class="btn ghost" data-act="games" data-id="${rs.deckId}">← Games</button>
       <div style="flex:1"><b>🧩 Sentence Builder</b> <span class="muted small">· ${esc(RS_LANGS[rs.lang])}</span></div>
-      <span class="muted small">✅ ${rs.score}${rs.streak > 1 ? ` · 🔥 ${rs.streak} in a row` : ''}</span></div>`;
+      <span class="muted small">✅ ${rs.score}${rs.streak > 1 ? ` · 🔥 ${rs.streak} in a row` : ''}</span>
+      <button type="button" class="btn sm ghost" data-act="spOpen" data-kind="builder" data-id="${rs.deckId}" title="Strengths and weaknesses">📊</button></div>
+      ${rs.focus ? `<div class="small" style="text-align:center;margin:-4px 0 8px"><span class="pill">🎯 Sentences with words you keep missing</span> <button type="button" class="btn sm ghost" data-act="rsUnfocus">Back to all sentences</button></div>` : ''}`;
   if (rs.loading) return top + '<div class="flash"><p class="muted">Loading sentences…</p></div>';
   if (rs.err) return top + `<div class="flash"><p>${esc(rs.err)}</p></div>`;
   const tags = S.settings.bldTags !== false, meanings = S.settings.bldMeanings !== false;
@@ -343,7 +373,7 @@ Object.assign(actions, {
       for (const c of got.slice(ok)) c.used = false; rs.line = rs.line.slice(0, ok); rs.gap = null; next = ok;
     }
     const want = k(rs.words[next] || ''), c = next >= 0 ? rs.tray.find(t => !t.used && !t.gone && k(t.w) === want) : null;
-    rs.fails = Math.max(rs.fails, 1) + 1; rs.hint = -1;
+    rs.fails = Math.max(rs.fails, 1) + 1; rs.hint = -1; if (next >= 0) rs.hinted?.add(next);
     if (!c) { rs.msg = null; return render(); }
     if (rs.hintAt !== next) rs.hintSet = null;
     rs.hintStep = rs.hintAt === next ? Math.min(3, (rs.hintStep || 0) + 1) : 1; rs.hintAt = next;
@@ -381,6 +411,7 @@ Object.assign(actions, {
     let sel = rsPosSel() || [];
     if (k === 'all') sel = []; else sel = sel.includes(k) ? sel.filter(x => x !== k) : [...sel, k];
     S.settings.rsPos = sel.length && sel.length < all.length ? sel : []; save(); rsRound(); render(); },
+  rsUnfocus: () => { rs.focus = null; rs.seen.clear(); rsRound(); render(); },
   rsSkip: () => { rs.streak = 0; rsRound(); render(); },
   rsNext: () => { if (rs.reading) return; rsRound(); render(); },
   rsSay: () => { if (rs.reading) return; rsReadOut(); render(); },

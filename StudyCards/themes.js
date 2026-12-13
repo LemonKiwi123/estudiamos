@@ -94,26 +94,32 @@ function resolveScene(id) {
   return SCENES.find(s => s.id === id) || SCENES[0];
 }
 let scenePreview = null, scenePreviewUrl = null;   // live preview while choosing in the profile dialog
+/* is the text light on dark right now? Your own box color decides that before dark mode does, so the background has to follow it */
+function darkPage(p) {
+  const box = 'boxColor' in themePreview ? themePreview.boxColor : p?.boxColor;
+  return isHexColor(box) ? inkFor(box) !== '#1c1b19' : document.documentElement.dataset.theme === 'dark';
+}
 function applyScene() {
   let el = $('#scene');
   if (!el) { el = document.createElement('div'); el.id = 'scene'; el.setAttribute('aria-hidden', 'true'); document.body.prepend(el); }
   const p = view.name === 'profiles' ? profiles.list.find(x => x.id === profiles.lastId) : (typeof currentProfile === 'function' ? currentProfile() : null);
-  applyThemeColors(p);
+  applyThemeColors(p); document.documentElement.style.setProperty('--fields', darkPage(p) ? 'dark' : 'light');   // date pickers, number arrows and lists
   if (typeof applyLook === 'function') applyLook();
   const id = (typeof lookPro === 'function' && lookPro() && scenePreview == null) ? 'plain' : scenePreview ?? p?.scene ?? 'meadow';
   if (id === 'custom') {
     const url = scenePreviewUrl || (p && mediaURL.get(bgKey(p.id)));
     if (url) { el.hidden = false; el.classList.add('photo'); document.body.classList.add('has-scene'); el.style.backgroundImage = `url("${url}")`; return; }
   }
-  el.classList.remove('photo', 'solid'); el.style.backgroundColor = '';
+  el.classList.remove('photo', 'solid', 'clash'); el.style.backgroundColor = '';
   const color = scenePreviewColor !== undefined ? scenePreviewColor : p?.bgColor;
   const sc = resolveScene(id === 'custom' ? 'meadow' : id);
   if (sc.id === 'plain') {
-    if (isHexColor(color)) { el.hidden = false; el.classList.add('solid'); document.body.classList.add('has-scene'); el.style.backgroundImage = 'none'; el.style.backgroundColor = color; }
+    if (isHexColor(color)) { el.hidden = false; el.classList.add('solid'); document.body.classList.add('has-scene'); el.style.backgroundImage = 'none'; el.style.backgroundColor = color;
+      el.classList.toggle('clash', (inkFor(color) === '#1c1b19') === darkPage(p)); }   // a light color in dark mode (or the other way round): tone it down so the text on it stays readable
     else { el.hidden = true; document.body.classList.remove('has-scene'); }
     return;
   }
-  const night = sc.night || document.documentElement.dataset.theme === 'dark';
+  const night = sc.night || darkPage(p);
   el.hidden = false; document.body.classList.add('has-scene');
   el.style.backgroundImage = sceneUrl(sc.id, night, color);
 }

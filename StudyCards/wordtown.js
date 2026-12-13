@@ -84,7 +84,7 @@ function wtAsk(purpose, onDone, extra = {}) {
 function wtAnswer(i) {
   const q = wt.q; if (!q || q.ok != null) return;
   q.given = q.opts[i]; q.ok = norm(q.given) === norm(q.answer);
-  wt.results.push({ player: wt.turn, cardId: q.card.id, q: q.prompt, a: q.answer, given: q.given, ok: q.ok });
+  wt.results.push({ player: wt.turn, cpu: !!wtCur().cpu, cardId: q.card.id, q: q.prompt, a: q.answer, given: q.given, ok: q.ok });   // 📊 the computer's answers don't count in your stats
   sdSound(q.ok ? 'right' : 'wrong'); render();
   setTimeout(() => { const cb = q.onDone; wt.q = null; cb(q.ok); }, wtCur().cpu ? 1100 : 1300);
 }

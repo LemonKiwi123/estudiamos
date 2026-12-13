@@ -6,7 +6,10 @@
      (or the old cards grid; toggle with List / Cards). Phones keep the normal layout. */
 const RAIL_VIEWS = ['home', 'deck', 'dictionary', 'progress', 'rewards', 'packsHome', 'gallery', 'settings'];
 
-const PHONE_MQ = '(max-width:760px)', phoneClassic = () => S.settings?.phoneLayout === 'desktop', phoneUI = () => matchMedia(PHONE_MQ).matches && !phoneClassic();   // phones have their own home page and bottom bar (phone.js), unless you chose the desktop layout
+/* A phone stays a phone when you turn it sideways (most are wider than 760px then): a touch screen whose short side is
+   phone-sized always gets the phone layout. Other screens (computers, tablets) get it only in narrow windows. */
+const PHONE_SCREEN = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) <= 540;
+const PHONE_MQ = PHONE_SCREEN ? '(min-width:0px)' : '(max-width:760px)', phoneClassic = () => S.settings?.phoneLayout === 'desktop', phoneUI = () => matchMedia(PHONE_MQ).matches && !phoneClassic();   // phones have their own home page and bottom bar (phone.js), unless you chose the desktop layout
 
 /* ---------- Home: deck that needs you most ---------- */
 function homeFeatured(now = Date.now()) {
@@ -35,12 +38,12 @@ function homeFeatured(now = Date.now()) {
 
 /* ---------- Home: one deck as a list row ---------- */
 function deckRow(d, now = Date.now()) {
-  const c = deckCounts(d, now), due = c.new + c.learn + c.review;
+  const c = deckCounts(d, now), due = c.new + c.learn + c.review, plain = phoneUI();   // the simple phone layout: no emoji on the deck boxes
   const k = typeof levelCounts === 'function' ? levelCounts(cardsOf(d.id)) : null;
   return `<article class="deck deck-row" data-deck="${d.id}" draggable="true">
     <div class="dr-main" data-act="openDeck" data-id="${d.id}" title="Open ${esc(d.name)}">
-      <div class="dr-name">${typeof deckSubject === 'function' ? `<span title="${esc(subjName(deckSubject(d)))}">${subjEmoji(deckSubject(d))}</span> ` : ''}${esc(d.name)}</div>
-      <div class="dr-sub">${due ? `🕒 ${due} card${due === 1 ? '' : 's'} to study today` : c.total ? '✓ Done for today' : 'No cards yet'}<span class="muted"> · ${c.total} card${c.total === 1 ? '' : 's'} · ${esc(langName(d.frontLang))} → ${esc(langName(d.backLang))}</span></div>
+      <div class="dr-name">${!plain && typeof deckSubject === 'function' ? `<span title="${esc(subjName(deckSubject(d)))}">${subjEmoji(deckSubject(d))}</span> ` : ''}${esc(d.name)}</div>
+      <div class="dr-sub">${due ? `${plain ? '' : '🕒 '}${due} card${due === 1 ? '' : 's'} to study today` : c.total ? '✓ Done for today' : 'No cards yet'}<span class="muted"> · ${c.total} card${c.total === 1 ? '' : 's'} · ${esc(langName(d.frontLang))} → ${esc(langName(d.backLang))}</span></div>
       ${k && k.total ? levelBar(k) : ''}
     </div>
     <div class="dr-btns">

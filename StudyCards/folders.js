@@ -183,19 +183,103 @@ function undoToast(msg, onUndo) {
   clearTimeout(undoTimer); undoTimer = setTimeout(() => el.classList.remove('show'), 10000);
 }
 
-/* ---------- Drag decks into folders ---------- */
+/* ---------- Your own order for decks and folders ----------
+   Decks and folders show in the order they have in S.decks and S.folders, and syncing carries that order to your other devices.
+   Only the things you see together trade places: a deck in another folder or subject keeps its spot. */
+function ordDecks(folderId) {   // the decks shown together with decks of this folder (null = not in a folder)
+  if (view.name === 'home' && view.favOnly) return favDecks();
+  const k = ordSubj();
+  return S.decks.filter(d => (folderById(d.folderId)?.id || null) === (folderId || null) && (!k || deckSubject(d) === k));
+}
+const ordSubj = () => (view.name === 'home' && !view.folderId && typeof homeSubj === 'function' && homeSubj()) || null;
+const ordFolders = pid => { const k = ordSubj(); return subFolders(pid).filter(f => !k || folderDecksDeep(f).some(d => deckSubject(d) === k)); };
+const ordSibs = (kind, x) => kind === 'folder' ? ordFolders(folderParent(x)?.id) : ordDecks(x.folderId);
+function ordWrite(arr, ids) {   // put the things with these ids in this order, in the places they already take up
+  const at = new Map(ids.map((id, i) => [id, i])), slots = arr.map((x, i) => i).filter(i => at.has(arr[i].id));
+  const items = slots.map(i => arr[i]).sort((a, b) => at.get(a.id) - at.get(b.id));
+  slots.forEach((slot, n) => { arr[slot] = items[n]; });
+}
+function ordMove(kind, id, step) {
+  const arr = kind === 'folder' ? folders() : S.decks, x = arr.find(y => y.id === id); if (!x) return;
+  const ids = ordSibs(kind, x).map(y => y.id), i = ids.indexOf(id), to = i + step; if (i < 0 || to < 0 || to >= ids.length) return;
+  ids.splice(i, 1); ids.splice(to, 0, id); ordWrite(arr, ids); save(); render(); ordShow(kind, id);
+}
+function ordShow(kind, id) {   // a short glow, so you can see where it went
+  const el = document.querySelector(kind === 'folder' ? `.folder-head[data-folder="${id}"]` : `article.deck[data-deck="${id}"]`); if (!el) return;
+  el.scrollIntoView({ block: 'nearest' }); el.classList.add('ord-moved'); setTimeout(() => el.classList.remove('ord-moved'), 1200);
+}
+function ordMenu(kind, x) {   // the order lines of a ⋯ menu
+  const sibs = ordSibs(kind, x), i = sibs.indexOf(x), a = `data-kind="${kind}" data-id="${x.id}"`; if (i < 0 || sibs.length < 2) return [];
+  return [...(i > 0 ? [['<span class="pm-i">↑</span> Move up', 'ordMove', `${a} data-step="-1"`]] : []), ...(i < sibs.length - 1 ? [['<span class="pm-i">↓</span> Move down', 'ordMove', `${a} data-step="1"`]] : []),
+    [kind === 'folder' ? '<span class="pm-i">↕</span> Reorder folders…' : '<span class="pm-i">↕</span> Reorder decks…', 'ordOpen', a]];
+}
+/* The Reorder window: drag the handle (finger or mouse), use the arrows, or sort A to Z. Nothing changes until Save. */
+function ordDialog(kind, list, where) {
+  if (list.length < 2) return;
+  const start = list.map(x => x.id);
+  openDialog({
+    title: kind === 'folder' ? 'Reorder folders' : 'Reorder decks', ok: 'Save order',
+    body: `<div class="row-between" style="gap:10px;margin-bottom:10px"><span class="muted small">${where ? `${esc(where)} · ` : ''}Drag ≡ or tap the arrows</span><button type="button" class="btn sm" id="ordAz">Sort A–Z</button></div>
+      <div class="ord-list">${list.map(x => `<div class="ord-row" data-id="${x.id}"><span class="ord-grip" title="Drag to move" aria-hidden="true">≡</span>
+        <span class="ord-name">${kind === 'folder' ? `<span class="ord-dot" style="background:${esc(x.color || '')}"></span>` : typeof deckSubject === 'function' ? `${subjEmoji(deckSubject(x))} ` : ''}${esc(x.name)}</span>
+        <button type="button" class="icon-btn" data-step="-1" aria-label="Move ${esc(x.name)} up">↑</button><button type="button" class="icon-btn" data-step="1" aria-label="Move ${esc(x.name)} down">↓</button></div>`).join('')}</div>`,
+    onOpen: dlg => ordWire(dlg.querySelector('.ord-list'), dlg.querySelector('#ordAz')),
+    onOk: f => {
+      const ids = [...f.querySelectorAll('.ord-row')].map(x => x.dataset.id); if (ids.join() === start.join()) return;
+      ordWrite(kind === 'folder' ? folders() : S.decks, ids); save(); render(); toast('New order saved');
+    },
+  });
+}
+function ordWire(box, az) {
+  const step = (row, n) => { const o = n < 0 ? row.previousElementSibling : row.nextElementSibling; if (!o) return false; if (n < 0) row.after(o); else row.before(o); return true; };   // moves the neighbor, so the row you hold (or its arrow) keeps the focus
+  box.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) { const row = b.closest('.ord-row'); step(row, +b.dataset.step); row.scrollIntoView({ block: 'nearest' }); } });
+  az.onclick = () => { const name = r => r.querySelector('.ord-name').textContent.replace(/^[^\p{L}\p{N}]+/u, ''); [...box.children].sort((a, b) => name(a).localeCompare(name(b), undefined, { numeric: true })).forEach(r => box.append(r)); };
+  box.addEventListener('pointerdown', e => {
+    const grip = e.target.closest('.ord-grip'); if (!grip || e.button) return; e.preventDefault();
+    const row = grip.closest('.ord-row'); let y = e.clientY, raf = 0; row.classList.add('held'); grip.setPointerCapture?.(e.pointerId);
+    const place = () => {
+      for (let o; (o = row.previousElementSibling) && y < o.getBoundingClientRect().top + o.offsetHeight / 2;) step(row, -1);
+      for (let o; (o = row.nextElementSibling) && y > o.getBoundingClientRect().top + o.offsetHeight / 2;) step(row, 1);
+    };
+    const tick = () => {   // near the top or bottom edge: scroll a long list
+      const r = box.getBoundingClientRect(), v = y < r.top + 36 ? -7 : y > r.bottom - 36 ? 7 : 0; if (v) { box.scrollTop += v; place(); }
+      raf = requestAnimationFrame(tick);
+    };
+    const move = ev => { if (ev.pointerId === e.pointerId) { y = ev.clientY; place(); } };
+    const end = ev => { if (ev.pointerId !== e.pointerId) return; cancelAnimationFrame(raf); row.classList.remove('held'); ['pointermove', 'pointerup', 'pointercancel'].forEach((t, i) => document.removeEventListener(t, i ? end : move)); };
+    document.addEventListener('pointermove', move); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end); tick();
+  });
+}
+
+/* ---------- Drag decks into folders, or to a new place ---------- */
+let deckDragId = null;
+const dropOff = () => document.querySelectorAll('.drop-on, .drop-before, .drop-after').forEach(x => x.classList.remove('drop-on', 'drop-before', 'drop-after'));
+function dropSpot(e) {   // over another deck: which one, and before or after it
+  const card = e.target.closest?.('article.deck[data-deck]'); if (!card || card.dataset.deck === deckDragId || !card.closest('.deck-grid')) return null;
+  const r = card.getBoundingClientRect(), row = card.classList.contains('deck-row'), rtl = getComputedStyle(card).direction === 'rtl';
+  return { card, after: row ? e.clientY > r.top + r.height / 2 : (e.clientX > r.left + r.width / 2) !== rtl };
+}
 document.addEventListener('dragstart', e => {
   const card = e.target.closest?.('article.deck[data-deck]'); if (!card) return;
-  e.dataTransfer.setData('text/x-deck', card.dataset.deck); e.dataTransfer.effectAllowed = 'move'; card.classList.add('dragging');
+  deckDragId = card.dataset.deck; e.dataTransfer.setData('text/x-deck', deckDragId); e.dataTransfer.effectAllowed = 'move'; card.classList.add('dragging');
 });
-document.addEventListener('dragend', e => { e.target.closest?.('article.deck')?.classList.remove('dragging'); document.querySelectorAll('.drop-on').forEach(x => x.classList.remove('drop-on')); });
+document.addEventListener('dragend', e => { e.target.closest?.('article.deck')?.classList.remove('dragging'); deckDragId = null; dropOff(); });
 document.addEventListener('dragover', e => {
-  const z = e.target.closest?.('[data-drop]'); if (!z || !e.dataTransfer.types.includes('text/x-deck')) return;
-  e.preventDefault(); document.querySelectorAll('.drop-on').forEach(x => x !== z && x.classList.remove('drop-on')); z.classList.add('drop-on');
+  if (!e.dataTransfer.types.includes('text/x-deck')) return;
+  const z = e.target.closest?.('[data-drop]'), spot = dropSpot(e); dropOff(); if (!z && !spot) return;
+  e.preventDefault(); if (spot) spot.card.classList.add(spot.after ? 'drop-after' : 'drop-before'); else z.classList.add('drop-on');
 });
 document.addEventListener('drop', e => {
-  const z = e.target.closest?.('[data-drop]'), id = e.dataTransfer?.getData('text/x-deck'); if (!z || !id) return;
+  const z = e.target.closest?.('[data-drop]'), id = e.dataTransfer?.getData('text/x-deck'), spot = id && dropSpot(e); if (!id || (!z && !spot)) return;
   e.preventDefault(); const d = deckById(id); if (!d) return;
+  if (spot) {   // dropped beside another deck: it goes there, and into that deck's folder
+    const t = deckById(spot.card.dataset.deck), was = folderById(d.folderId)?.id || null; if (!t) return;
+    if (z) d.folderId = folderById(t.folderId)?.id || null;
+    const ids = ordDecks(t.folderId).map(x => x.id).filter(x => x !== d.id); ids.splice(ids.indexOf(t.id) + (spot.after ? 1 : 0), 0, d.id);
+    ordWrite(S.decks, ids); save(); render(); ordShow('deck', d.id);
+    if ((d.folderId || null) !== was) toast(d.folderId ? `Moved to “${folderById(d.folderId).name}”` : 'Moved out of the folder');
+    return;
+  }
   const to = z.dataset.drop || null; if ((d.folderId || null) === to) { render(); return; }
   d.folderId = to; save(); render(); toast(to ? `Moved to “${folderById(to).name}”` : 'Moved out of the folder');
 });
@@ -235,7 +319,13 @@ Object.assign(actions, {
   openFolder: el => { if (!folderById(el.dataset.id)) return; try { history.pushState({ folderView: el.dataset.id }, ''); } catch {} go({ name: 'home', folderId: el.dataset.id }); },
   folderBack: el => { const to = el?.dataset?.to; if (to && folderById(to)) go({ name: 'home', folderId: to }); else if (history.state?.folderView && !to) history.back(); else go({ name: 'home' }); },
   toggleFolder: el => { const f = folderById(el.dataset.id); if (f) { f.collapsed = !f.collapsed; save(); render(); } },
-  folderMenu: el => { const f = folderById(el.dataset.id); popMenu(el, [['✏️ Rename / edit folder', 'editFolder', `data-id="${f.id}"`], ...(folderDepth(f) < FOLDER_MAX_DEPTH ? [['➕ New folder inside', 'newSubFolder', `data-id="${f.id}"`]] : []), [f.collapsed ? '📂 Open folder' : '📁 Close folder', 'toggleFolder', `data-id="${f.id}"`], ['🗑️ Delete folder', 'deleteFolder', `data-id="${f.id}"`, true]]); },
+  folderMenu: el => { const f = folderById(el.dataset.id); popMenu(el, [['✏️ Rename / edit folder', 'editFolder', `data-id="${f.id}"`], ...(folderDepth(f) < FOLDER_MAX_DEPTH ? [['➕ New folder inside', 'newSubFolder', `data-id="${f.id}"`]] : []), [f.collapsed ? '📂 Open folder' : '📁 Close folder', 'toggleFolder', `data-id="${f.id}"`], ...(view.folderId === f.id ? [] : ordMenu('folder', f)), ['🗑️ Delete folder', 'deleteFolder', `data-id="${f.id}"`, true]]); },
+  ordMove: el => ordMove(el.dataset.kind, el.dataset.id, +el.dataset.step),
+  ordOpen: el => {
+    const k = el.dataset.kind, x = k === 'folder' ? folderById(el.dataset.id) : deckById(el.dataset.id); if (!x) return;
+    const up = k === 'folder' ? folderParent(x) : folderById(x.folderId);
+    ordDialog(k, ordSibs(k, x), k === 'deck' && view.favOnly ? 'Favorites' : up?.name || '');
+  },
   newSubFolder: el => folderDialog(null, el.dataset.id),
   editFolder: el => folderDialog(folderById(el.dataset.id)),
   deleteFolder: el => deleteFolder(folderById(el.dataset.id)),
@@ -243,7 +333,7 @@ Object.assign(actions, {
     const d = deckById(el.dataset.id), n = cardsOf(d.id).length;
     popMenu(el, [...(phoneUI() ? [   // phones: the row only has a Study button, so the rest is here
       ...(n ? [['⚡ Quick review', 'quickStart', `data-id="${d.id}"`]] : []), ...(n >= 2 ? [['❓ Quiz', 'quizSetup', `data-id="${d.id}"`], ['🎮 Games', 'games', `data-id="${d.id}"`]] : []),
-      [d.fav ? '★ Remove from favorites' : '☆ Add to favorites', 'favDeck', `data-id="${d.id}"`]] : []), ['📝 Edit cards', 'openDeck', `data-id="${d.id}"`], ['⚙️ Deck settings', 'deckSettings', `data-id="${d.id}"`], ['📁 Move to folder…', 'moveDeck', `data-id="${d.id}"`], ['✨ Add example sentences', 'fillExamples', `data-id="${d.id}"`],
+      [d.fav ? '<span class="pm-i">★</span> Remove from favorites' : '<span class="pm-i">☆</span> Add to favorites', 'favDeck', `data-id="${d.id}"`]] : []), ['📝 Edit cards', 'openDeck', `data-id="${d.id}"`], ['⚙️ Deck settings', 'deckSettings', `data-id="${d.id}"`], ['📁 Move to folder…', 'moveDeck', `data-id="${d.id}"`], ...ordMenu('deck', d), ['✨ Add example sentences', 'fillExamples', `data-id="${d.id}"`],
       ['📄 Duplicate deck…', 'duplicateDeck', `data-id="${d.id}"`], ['🔗 Merge a deck into this…', 'mergeDeck', `data-id="${d.id}"`],
       ...(d.merged?.length ? [['✂️ Unmerge…', 'unmergeDeck', `data-id="${d.id}"`]] : []),
       ['📤 Export', 'exportDialog', `data-id="${d.id}"`], ['🗑️ Delete deck…', 'deleteDeck', `data-id="${d.id}"`, true]]);
@@ -268,7 +358,7 @@ function folderHomeView(cardFn, now = Date.now()) {
   return `<div class="folder-view">
     ${crumbs}
     <div class="row-between fv-top"><button type="button" class="btn" data-act="folderBack" data-to="${up?.id || ''}" title="Back up one level">← ${up ? esc(up.name) : 'All folders'}</button>
-      <div class="row">${typeof deckViewToggle === 'function' && ds.length ? deckViewToggle() : ''}${folderDepth(f) < FOLDER_MAX_DEPTH ? `<button type="button" class="btn" data-act="newSubFolder" data-id="${f.id}">📁 New folder inside</button>` : ''}<button type="button" class="btn primary" data-act="newDeck">+ New deck</button></div></div>
+      <div class="row">${typeof deckViewToggle === 'function' && ds.length ? deckViewToggle() : ''}${folderDepth(f) < FOLDER_MAX_DEPTH ? `<button type="button" class="btn" data-act="newSubFolder" data-id="${f.id}">${typeof phoneUI === 'function' && phoneUI() ? '' : '📁 '}New folder inside</button>` : ''}<button type="button" class="btn primary" data-act="newDeck">+ New deck</button></div></div>
     <div class="deck-list"><section class="folder colored" style="--fc:${f.color};--fc-ink:${ink}">${head}${body}</section></div>
     ${subs.length ? `<div class="folder-subs fv-subs${list ? ' deck-list' : ''}">${subs.map(x => folderSection(x, list ? (d => deckRow(d, now)) : cardFn, 1)).join('')}</div>` : ''}   <!-- (list view: subfolder decks need the list layout too) -->
     ${ds.length && !list ? `<div class="deck-grid" data-drop="${f.id}" style="margin-top:12px">${ds.map(cardFn).join('')}</div>` : ''}

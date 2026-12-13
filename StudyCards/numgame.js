@@ -97,29 +97,39 @@ let ng = null;
 const ngLang = () => NG_LANGS[S.settings?.ngLang] ? S.settings.ngLang : 'es';
 function ngDefaultLang(deckId) { const d = deckId && deckById(deckId), b = d ? String(d.frontLang || '').split('-')[0].toLowerCase() : ''; return NG_LANGS[b] ? b : ngLang(); }
 function ngSay(text, slow) { if (typeof speak === 'function') speak(text, NG_LANGS[ng.lang].tts, slow ? 0.8 : 1); }
-function ngPickNum() { const [, lo, hi] = NG_RANGES[ng.range]; return lo + Math.floor(Math.random() * (hi - lo + 1)); }
+const ngRange = () => NG_RANGES[ng.qRange ?? ng.range];
+function ngPickNum() { const [, lo, hi] = ngRange(); return lo + Math.floor(Math.random() * (hi - lo + 1)); }
+/* 📊 a number or letter to ask again: the practice list first, else now and then one you keep missing (that fits this mode and range) */
+function ngAgain(abc) {
+  const fits = k => abc ? k[0] === 'l' && ngAbc(ng.lang).some(x => x[0] === k.slice(1)) : k[0] === 'n' && (ng.queue || (+k.slice(1) >= NG_RANGES[ng.range][1] && +k.slice(1) <= NG_RANGES[ng.range][2]));
+  if (ng.queue) { const k = ng.queue.find(fits); if (k) { ng.queue = ng.queue.filter(x => x !== k); return k; } return null; }
+  if (Math.random() >= 0.4 || typeof spOften !== 'function') return null;
+  const k = spOften(ng.lang, 20, 'numbers').filter(fits)[0]; return k || null;
+}
 function ngNear(n) {   // believable wrong answers: one off, ten off, digits swapped
-  const [, lo, hi] = NG_RANGES[ng.range], out = new Set([n]);
+  const [, lo, hi] = ngRange(), out = new Set([n]);
   const tries = [n + 1, n - 1, n + 10, n - 10, +String(n).split('').reverse().join(''), n + 2, n - 2, n + 100, n - 100, n + 20, n - 20];
   for (const x of shuffle(tries)) { if (out.size >= 4) break; if (x >= lo && x <= hi && !out.has(x)) out.add(x); }
   while (out.size < 4) { const x = ngPickNum(); out.add(x); }
   return shuffle([...out]);
 }
 function ngQuestion() {
-  const L = ng.lang, words = NG_WORDS[L], q = { mode: ng.mode };
-  if (ng.mode === 'abcHear' || ng.mode === 'abcName') {
-    const abc = ngAbc(L), pick = abc[Math.floor(Math.random() * abc.length)], others = shuffle(abc.filter(x => x[0] !== pick[0])).slice(0, 3);
+  const L = ng.lang, words = NG_WORDS[L], q = { mode: ng.mode }, abcMode = ng.mode === 'abcHear' || ng.mode === 'abcName', again = ngAgain(abcMode);
+  ng.qRange = null;
+  if (again && !abcMode) { const n = +again.slice(1); ng.forceN = n; const [, lo, hi] = NG_RANGES[ng.range]; if (n < lo || n > hi) ng.qRange = NG_RANGES.findIndex(([, a, b]) => n >= a && n <= b); }   // practice: wrong answers from a range that fits
+  if (abcMode) {
+    const abc = ngAbc(L), pick = (again && abc.find(x => x[0] === again.slice(1))) || abc[Math.floor(Math.random() * abc.length)], others = shuffle(abc.filter(x => x[0] !== pick[0])).slice(0, 3);
     q.letter = pick[0]; q.name = pick[1];
     const kana = NG_LANGS[L].kana, show = l => kana ? l : l.toUpperCase() + ' ' + l;
     q.opts = shuffle([pick, ...others]).map(([l, nm]) => ng.mode === 'abcHear' ? show(l) : nm);
     q.answer = ng.mode === 'abcHear' ? show(pick[0]) : pick[1];
     q.say = kana ? pick[0] : pick[1];
   } else if (ng.mode === 'abcSpell') {
-    const n = ngPickNum(), w = words(n), opts = ngNear(n).map(words);
+    const n = ngNum(), w = words(n), opts = ngNear(n).map(words);
     q.n = n; q.answer = w; q.opts = opts; q.spell = [...w.replace(/[\s-]/g, '')];
     const names = Object.fromEntries(ngAbc(L)); q.say = q.spell.map(ch => NG_LANGS[L].kana ? ch : names[ch.toLowerCase()] || ch).join(', ');
   } else {
-    const n = ngPickNum(); q.n = n; q.word = words(n);
+    const n = ngNum(); q.n = n; q.word = words(n);
     if (ng.mode === 'hear' || ng.mode === 'read') { q.opts = ngNear(n).map(String); q.answer = String(n); }
     else if (ng.mode === 'word') { q.opts = ngNear(n).map(words); q.answer = q.word; }
     else { q.opts = []; q.answer = q.word; }
@@ -128,6 +138,7 @@ function ngQuestion() {
   ng.q = q; ng.t0 = Date.now();
   if (['hear', 'abcHear', 'abcSpell'].includes(ng.mode)) setTimeout(() => ng?.q === q && ngSay(q.say, ng.mode === 'abcSpell'), 250);
 }
+function ngNum() { const n = ng.forceN; ng.forceN = null; return n ?? ngPickNum(); }
 const ngFold = s => typeof langFold === 'function' ? langFold(String(s), ng?.lang) : String(s);   // ↔️ rtl.js: niqqud / harakat may be left out
 const ngNorm = s => ngFold(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[\s-]+/g, ' ').trim();
 function ngAnswer(given) {
@@ -138,6 +149,12 @@ function ngAnswer(given) {
   if (q.close) q.ok = true;
   q.accentMiss = ng.mode === 'type' && q.ok && ngFold(String(given)).trim().toLowerCase().replace(/[\s-]+/g, ' ') !== ngFold(q.answer).toLowerCase().replace(/[\s-]+/g, ' ');
   if (q.ok) { ng.right++; ng.streak++; ng.best = Math.max(ng.best, ng.streak); } else ng.streak = 0;
+  if (typeof gsSave === 'function') {   // 📊 the same number counts in every mode; letters by letter
+    const ok = q.ok && !q.accentMiss, abc = q.n == null && q.letter;
+    if (q.n != null) gsSave('numbers', ng.lang, 'n' + q.n, `${q.n} · ${NG_WORDS[ng.lang](q.n)}`, ok, given);
+    else if (abc) gsSave('numbers', ng.lang, 'l' + q.letter, `${NG_LANGS[ng.lang].kana ? q.letter : q.letter.toUpperCase() + q.letter} · ${q.name}`, ok, given);
+    gsGroup('numbers', ng.lang, ng.mode, ok);
+  }
   ng.log.push({ ...q });
   let wait = 0;   // 🎺
   if (q.ok && typeof rightSound === 'function') wait = rightSound(); else if (typeof sdSound === 'function') sdSound(q.ok ? 'right' : 'wrong');
@@ -155,9 +172,23 @@ function ngFinish() {
   const key = ng.lang + ':' + ng.mode + ':' + ng.range, best = (S.ngBest ||= {});
   ng.newBest = ng.right > (best[key] || 0); if (ng.newBest) best[key] = ng.right;
   const nuts = Math.floor(ng.right / 3); if (nuts && typeof rw === 'function') rw().peanuts += nuts; ng.nuts = nuts;
+  if (typeof gsTry === 'function') gsTry('numbers', ng.lang, ng.right === ng.total);
+  (S.gameLast ||= {}).numbers = Date.now();
   ng.done = true; ng.q = null; save(); render();
 }
 function startNumGame(deckId) { ng = null; go({ name: 'numgame', deckId: deckId || null }); }
+/* 🎯 from the stats page: a round of the numbers or letters you keep missing */
+function ngPractice(lang, keys) {
+  if (!NG_LANGS[lang]) return toast('That language isn’t in Numbers & ABC');
+  const nums = keys.filter(k => k[0] === 'n'), lets = keys.filter(k => k[0] === 'l'), cur = NG_MODES[S.settings.ngMode] ? S.settings.ngMode : 'hear';
+  let mode = cur; const curAbc = cur === 'abcHear' || cur === 'abcName';
+  if (curAbc && !lets.length) mode = 'hear'; else if (!curAbc && !nums.length) mode = 'abcName';
+  S.settings.ngLang = lang; S.settings.ngMode = mode; save();
+  const queue = mode === 'abcHear' || mode === 'abcName' ? lets : nums;
+  go({ name: 'numgame', deckId: view.deckId || null });
+  ng = { lang, mode, range: S.settings.ngRange ?? 1, i: 0, total: Math.min(10, Math.max(queue.length, 5)), right: 0, streak: 0, best: 0, log: [], queue: shuffle(queue.slice()), practice: true };
+  ngQuestion(); render();
+}
 
 views.numgame = () => {
   if (!S.settings.ngLang) S.settings.ngLang = ngDefaultLang(view.deckId);
@@ -174,7 +205,7 @@ views.numgame = () => {
         <div><b>Alphabet</b><div class="ng-modes">${Object.entries(NG_MODES).filter(([, m]) => m.abc).map(([k, m]) => ngModeBtn(k, m, mode)).join('')}</div></div>
         ${NG_MODES[mode].abc && mode !== 'abcSpell' ? '' : `<div><b>Numbers from</b><div class="ng-row">${NG_RANGES.map(([label], i) => `<button type="button" class="btn sm ${i === rng ? 'primary' : ''}" data-act="ngRange" data-i="${i}">${label}</button>`).join('')}</div></div>`}
         <div class="row-between"><div class="muted small">10 questions · a peanut for every 3 right${S.ngBest?.[L + ':' + mode + ':' + rng] ? ` · your best: ${S.ngBest[L + ':' + mode + ':' + rng]}/10` : ''}</div>
-          <button type="button" class="btn primary big" data-act="ngStart">Start ▶</button></div>
+          <span class="row" style="gap:8px">${typeof spLangs === 'function' && spLangs('numbers').includes(L) ? `<button type="button" class="btn" data-act="spOpen" data-kind="numbers" data-id="${view.deckId || ''}">📊 Strengths and weaknesses</button>` : ''}<button type="button" class="btn primary big" data-act="ngStart">Start ▶</button></span></div>
       </div>
       <details class="panel" style="margin-top:14px"><summary><b>📖 Cheat sheet: ${NG_LANGS[L].name}</b></summary>
         <div class="ng-sheet">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 30, 40, 50, 60, 70, 80, 90, 100, 200, 500, 1000].map(n => `<button type="button" class="ng-cell" data-act="ngSayIt" data-t="${esc(NG_WORDS[L](n))}"><b>${n}</b><span>${esc(NG_WORDS[L](n))}</span></button>`).join('')}</div>
@@ -188,7 +219,7 @@ views.numgame = () => {
         <h2 style="margin:0">${ng.right} / ${ng.total} right</h2>
         <p class="muted" style="margin:0">${NG_LANGS[ng.lang].flag} ${NG_LANGS[ng.lang].name} · ${NG_MODES[ng.mode].label}${ng.newBest ? ' · ⭐ new best!' : ''}${ng.nuts ? ` · +${ng.nuts} 🥜` : ''} · best streak ${ng.best}</p>
         ${wrong.length ? `<div class="ng-review">${wrong.map(q => `<button type="button" class="ng-cell wrong" data-act="ngSayIt" data-t="${esc(q.say && !q.spell ? q.say : q.answer)}"><b>${q.n != null ? q.n : q.letter ? (NG_LANGS[ng.lang].kana ? q.letter : q.letter.toUpperCase() + q.letter) : ''}</b><span>${esc(q.n != null ? NG_WORDS[ng.lang](q.n) : q.name || q.answer)}</span><small>you: ${esc(q.given || '—')}</small></button>`).join('')}</div>` : '<p>Perfect round! ✨</p>'}
-        <div class="row" style="justify-content:center"><button type="button" class="btn primary" data-act="ngStart">Play again</button><button type="button" class="btn" data-act="ngSetup">Change mode</button></div></div>`;
+        <div class="row" style="justify-content:center"><button type="button" class="btn primary" data-act="ngStart">Play again</button><button type="button" class="btn" data-act="ngSetup">Change mode</button><button type="button" class="btn" data-act="spOpen" data-kind="numbers" data-id="${view.deckId || ''}">📊 Strengths and weaknesses</button></div></div>`;
   }
   const q = ng.q, done = q.given != null, M = NG_MODES[ng.mode];
   let prompt;
@@ -203,7 +234,7 @@ views.numgame = () => {
         return `<button type="button" class="ng-opt ${st}" data-act="ngPick" data-i="${i}" ${done ? 'disabled' : ''}><kbd>${i + 1}</kbd>${esc(o)}</button>`; }).join('')}</div>`;
   const verdict = !done ? '' : q.ok ? (q.accentMiss ? `✓ Right! Watch the spelling: <b>${esc(q.answer)}</b>` : '✓ Right!') : `✗ It’s <b>${esc(q.answer)}</b>${q.n != null && ng.mode !== 'type' && ng.mode !== 'word' && ng.mode !== 'abcSpell' ? ` · ${esc(NG_WORDS[ng.lang](q.n))}` : ''}`;
   return `<div class="study-top"><button type="button" class="btn ghost" data-act="ngSetup">← Quit</button>
-      <div class="prompt-label muted">${NG_LANGS[ng.lang].flag} ${M.icon} ${M.label} · ${ng.i + 1}/${ng.total}</div><div class="muted">✓ ${ng.right} · 🔥 ${ng.streak}</div>${typeof fanfarePicker === 'function' ? fanfarePicker() : ''}</div>
+      <div class="prompt-label muted">${NG_LANGS[ng.lang].flag} ${ng.practice ? '🎯 ' : ''}${M.icon} ${M.label} · ${ng.i + 1}/${ng.total}</div><div class="muted">✓ ${ng.right} · 🔥 ${ng.streak}</div>${typeof fanfarePicker === 'function' ? fanfarePicker() : ''}</div>
     <div class="panel ng-card"><div class="muted small">${esc(M.desc)}</div>
       <div class="ng-prompt">${prompt}</div>${opts}
       ${done ? `<div class="ng-verdict ${q.ok ? 'ok' : 'no'}">${verdict} <button type="button" class="btn sm ghost" data-act="ngSayIt" data-t="${esc(q.say && ng.mode !== 'abcSpell' ? q.say : q.answer)}">🔊</button></div>

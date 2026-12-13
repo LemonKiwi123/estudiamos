@@ -16,7 +16,7 @@ const noAlias = (obj, from, to) => { if (obj && obj[to] && !(from in obj)) Objec
 for (const o of [typeof BLD_LANGS !== 'undefined' && BLD_LANGS, typeof BLD_MINE !== 'undefined' && BLD_MINE, typeof BLD_ORDER !== 'undefined' && BLD_ORDER, typeof RS_LANGS !== 'undefined' && RS_LANGS,
   typeof RS_CLOSED !== 'undefined' && RS_CLOSED, typeof RS_DICT !== 'undefined' && RS_DICT, typeof GT_BOOKS !== 'undefined' && GT_BOOKS, typeof GT_LANG_NAMES !== 'undefined' && GT_LANG_NAMES,
   typeof GT_LANG_ENGLISH !== 'undefined' && GT_LANG_ENGLISH]) noAlias(o, 'no', 'nb');
-if (typeof startRealSentences === 'function') { const prev = startRealSentences; startRealSentences = function (deckId, lang) { return prev(deckId, lang === 'no' ? 'nb' : lang); }; }
+if (typeof startRealSentences === 'function') { const prev = startRealSentences; startRealSentences = function (deckId, lang, ...rest) { return prev(deckId, lang === 'no' ? 'nb' : lang, ...rest); }; }
 // Windows calls the Norwegian voice nb-NO, some phones no-NO: either one reads both
 if (typeof voicesFor === 'function') {
   const prevVoices = voicesFor;

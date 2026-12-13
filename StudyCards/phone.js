@@ -68,16 +68,16 @@ function phPlanHtml() {
 }
 let phBoxesOpen = false;   // reminders and notes are folded away until you open them
 function phTodayHtml() {
-  const now = Date.now(), due = S.decks.reduce((a, d) => a + phDue(d), 0), rems = remList().filter(r => !r.done).length, notes = noteList().length;
+  const now = Date.now(), rems = remList().filter(r => !r.done).length, notes = noteList().length;
   const needBackup = !(typeof SYNC !== 'undefined' && SYNC.enabled) && S.cards.length >= 15 && (!S.lastBackup || now - S.lastBackup > 7 * DAY);
   return `<div class="phm-today">
     ${needBackup ? `<div class="banner"><span>${S.lastBackup ? 'It’s been over a week since your last backup.' : 'You haven’t made a backup yet.'}</span><button type="button" class="btn sm primary" data-act="backup">Back up now</button></div>` : ''}
     ${updBanner()}
     ${phPlanHtml()}
-    ${S.decks.length ? `<button type="button" class="phm-row" data-act="phDecks"><span class="phm-t"><b>🗂️ All decks</b><span class="small">${phS(S.decks.length, 'deck')} · ${due ? `${phS(due, 'card')} to study` : 'all done for today'}</span></span><span class="phm-go" aria-hidden="true">›</span></button>`
+    ${S.decks.length ? ''   /* your decks have their own tab in the bar */
       : `<div class="empty">${mascotSays('¡Hola! You don’t have any decks yet. Make one, or bring in cards you already have.', 'happy', 110)}<div class="row" style="justify-content:center;margin-top:12px"><button type="button" class="btn primary" data-act="newDeck">+ New deck</button><button type="button" class="btn" data-act="importFile">Import file…</button></div></div>`}
-    <button type="button" class="phm-row phm-boxes" data-act="phBoxes" aria-expanded="${phBoxesOpen}"><span class="phm-t"><b>🔔 Reminders and notes</b><span class="small">${phS(rems, 'reminder')} · ${phS(notes, 'note')}</span></span><span class="phm-go" aria-hidden="true">${phBoxesOpen ? '▾' : '▸'}</span></button>
-    ${phBoxesOpen ? homeBoxesHtml() : ''}</div>`;
+    <div class="phm-hb${phBoxesOpen ? ' open' : ''}"><button type="button" class="phm-row phm-boxes" data-act="phBoxes" aria-expanded="${phBoxesOpen}"><span class="phm-t"><b>🔔 Reminders and notes</b><span class="small">${phS(rems, 'reminder')} · ${phS(notes, 'note')}</span></span><span class="phm-go" aria-hidden="true">${phBoxesOpen ? '▾' : '▸'}</span></button>
+    ${phBoxesOpen ? homeBoxesHtml() : ''}</div></div>`;   // one card: the reminders and the sticky notes open inside it
 }
 /* ticking a reminder (or adding one) changes the plan too */
 { const redraw = window.homeBoxesRedraw;
@@ -124,6 +124,7 @@ function phGamesHtml(d) {
     <label class="phm-pick"><span class="muted small">Play with</span><select class="inp" id="phGameDeck">${S.decks.filter(x => cardsOf(x.id).length || x.id === d.id).map(x => `<option value="${x.id}" ${x.id === d.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
     <div class="phm-tiles phm-games">${list.map(([k, g]) => `<button type="button" class="phm-tile${av[k].ok ? '' : ' locked'}" ${av[k].ok ? `data-act="startGame" data-type="${k}" data-id="${d.id}"` : `data-act="phLocked" data-why="${esc(av[k].info)}"`}><span class="phm-i" aria-hidden="true">${icon(k, g)}</span>${esc(g.title)}${av[k].ok ? '' : '<span class="phm-lock" role="img" aria-label="Locked">🔒</span>'}</button>`).join('')}</div>
     ${deckSubject(d) === 'lang' && cardsOf(d.id).some(c => !c.example && c.front) ? `<button type="button" class="phm-row" data-act="fillExamples" data-id="${d.id}"><span class="phm-t"><b>✨ Add example sentences</b><span class="small">Finish the sentence and Listen &amp; tap use them</span></span><span class="phm-go" aria-hidden="true">›</span></button>` : ''}
+    <button type="button" class="phm-row" data-act="spOpen" data-kind="all" data-id="${d.id}"><span class="phm-t"><b>📊 Game stats</b><span class="small">How you do in every game, and the words to practice</span></span><span class="phm-go" aria-hidden="true">›</span></button>
     <details class="phm-about"><summary>What is each game?</summary><dl>${list.map(([k, g]) => `<dt>${icon(k, g)} ${esc(g.title)}</dt><dd>${g.desc}<span class="muted small">${esc(av[k].info)}</span></dd>`).join('')}</dl></details>`;
 }
 { const games = views.games;
@@ -200,7 +201,7 @@ const phStyle = document.createElement('style');
 { const st = phStyle; st.textContent = `#phBar,#phSheet:not([open]){display:none}
 @media ${PHONE_MQ}{
   header.top nav,header.top .trophy-chip{display:none!important}
-  header .inner{padding-bottom:8px;flex-wrap:nowrap} header .brand{min-width:0;overflow:hidden} header .inner>:not(.brand,.pmenu){flex:none}
+  header .inner{padding-bottom:8px;flex-wrap:nowrap} header .brand{min-width:0;overflow:hidden;padding:8px 0 8px 8px;margin:-8px auto -8px -8px} header .inner>:not(.brand,.pmenu){flex:none}
   @media (max-width:359px){ header .inner{gap:2px} header .brand{font-size:16px} }
   .phm-head{display:flex;align-items:baseline;gap:10px;margin:0 0 10px} .phm-head h2{margin:0;font-size:26px;flex:none} .phm-head .muted{font-size:14px;margin-left:auto;text-align:right}
   .phm-dhead,#phSheet .phm-head{align-items:center} .phm-dhead h2,#phSheet h2{flex:1;font-size:22px}
@@ -217,7 +218,10 @@ const phStyle = document.createElement('style');
   .phm-open,.phm-row{font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:12px;text-align:left;min-height:58px}
   .phm-open{flex:1;min-width:0;background:none;border:0;padding:9px 14px 9px 0} .phm-row{width:100%;padding:9px 14px;margin-top:10px}
   .phm-go{flex:none;color:var(--muted);font-size:20px}
-  .phm-today .home-boxes{margin-top:10px}
+  .phm-hb{margin-top:10px;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+  .phm-hb>.phm-row{margin:0;border:0;border-radius:0;background:none}
+  .phm-hb .home-boxes{display:block;margin:0}
+  .phm-hb .home-box.panel{background:none;border:0;border-top:1px solid var(--border);border-radius:0;box-shadow:none;margin:0;padding:12px 14px 14px}
   .phm-pick{display:block;margin:0 0 14px} .phm-pick .inp{width:100%;margin:4px 0 0}
   #phBar:not([hidden]){display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--border);padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left))}
   #phBar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:56px;border:0;background:none;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;position:relative}
@@ -236,4 +240,5 @@ const phStyle = document.createElement('style');
   .deck.deck-row{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:0;padding:8px 8px 2px 13px} .deck-row .dr-main{grid-area:1/1/3/2;padding:2px 18px 8px 0;justify-content:center} .deck-row .dr-btns{grid-area:1/2/2/4;margin:0 10px 0 -10px} .deck-row .dr-btns .btn:first-child{width:100%;min-width:0} .deck-row [data-act=deckMenu]{grid-area:2/2} .deck-row .fav-star{grid-area:2/3} .deck-row>.icon-btn{width:44px;height:42px;padding:0;font-size:20px} .deck-row .dr-name{white-space:normal} .deck-row .dr-sub .muted{display:none}
   .deck-row .dr-btns{width:auto;display:flex} .deck-row .dr-btns .btn:not([data-act=study]),.fv-top .seg-mini{display:none}
   .popmenu{max-height:calc(100dvh - 16px);overflow-y:auto}
+  .deck-list .folder-icon,.folder-view .folder-icon,.folder-head .folder-toggle{display:none}   /* no emoji or open/close arrows on the folder bars (⋯ still has Open / Close folder) */
 }`; document.head.append(st); }

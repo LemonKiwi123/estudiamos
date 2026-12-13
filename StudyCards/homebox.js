@@ -16,8 +16,8 @@ const remWhen = t => { const d = new Date(t), today = new Date(), tom = new Date
   const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   return d.toDateString() === today.toDateString() ? `Today ${time}` : d.toDateString() === tom.toDateString() ? `Tomorrow ${time}` : `${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} ${time}`; };
 function localInput(t) { const d = new Date(t - new Date(t).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); }
-const hbMin = () => (S.settings.hbMin ||= {});   // which boxes are minimized: { rem: true, notes: false }
-const hbToggle = (k, label) => `<button type="button" class="hb-min" data-hb="min" data-k="${k}" aria-expanded="${!hbMin()[k]}" title="${hbMin()[k] ? 'Show' : 'Minimize'} ${label}" aria-label="${hbMin()[k] ? 'Show' : 'Minimize'} ${label}">${hbMin()[k] ? '▸' : '▾'}</button>`;
+const hbMin = () => typeof phoneUI === 'function' && phoneUI() ? {} : (S.settings.hbMin ||= {});   // which boxes are minimized: { rem: true, notes: false }. Phones: the Reminders and notes card opens and closes both, so they're never folded on their own
+const hbToggle = (k, label) => typeof phoneUI === 'function' && phoneUI() ? '' : `<button type="button" class="hb-min" data-hb="min" data-k="${k}" aria-expanded="${!hbMin()[k]}" title="${hbMin()[k] ? 'Show' : 'Minimize'} ${label}" aria-label="${hbMin()[k] ? 'Show' : 'Minimize'} ${label}">${hbMin()[k] ? '▸' : '▾'}</button>`;
 function remindersHtml() {
   const list = remList().filter(r => !r.done).sort((a, b) => a.at - b.at), now = Date.now(), perm = typeof Notification === 'undefined' ? 'none' : Notification.permission;
   const soon = new Date(); soon.setMinutes(0, 0, 0); soon.setHours(soon.getHours() + 1);

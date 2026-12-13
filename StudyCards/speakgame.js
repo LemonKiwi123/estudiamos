@@ -199,7 +199,7 @@ async function skStart(weak) {
     const pool = shuffle(skPool(d.id)); again = typeof spAgainCards === 'function' ? spAgainCards(pool, skLang(d)) : [];
     cards = shuffle([...again, ...pool.filter(c => !again.includes(c)).slice(0, count - again.length)]);
   }
-  sk = { deckId: d.id, lang: d.frontLang || '', base: skLang(d), mode, show: skShow(), again: new Set((weak ? cards : again).map(c => c.id)), cards, i: 0, right: 0, tries: 0, streak: 0, best: 0, log: [], state: 'ready', heard: null, msg: '' };
+  sk = { deckId: d.id, lang: d.frontLang || '', base: skLang(d), mode, show: skShow(), wshow: skWordShow(), again: new Set((weak ? cards : again).map(c => c.id)), cards, i: 0, right: 0, tries: 0, streak: 0, best: 0, log: [], state: 'ready', heard: null, msg: '' };
   render();
 }
 const skCur = () => sk?.cards[sk.i];
@@ -240,7 +240,9 @@ function skHeard(list) {
     if (typeof sdSound === 'function') sdSound('wrong');
   }
   render();
-  if (sk.state === 'reveal' || sk.state === 'right') setTimeout(() => sk && skCur() === c && !sk.word && speak(plainSent(c.front), sk.lang), 300 + (sk.state === 'right' ? sk.wait || 0 : 0));
+  const auto = sk.state === 'right' && !c.sentence && sk.wshow;   // reading words aloud: said right, so the next one comes up by itself
+  if (auto) { const g = sk; setTimeout(() => { if (sk === g && skCur() === c && sk.state === 'right') skNext(); }, 900 + (sk.wait || 0)); }
+  else if (sk.state === 'reveal' || sk.state === 'right') setTimeout(() => sk && skCur() === c && !sk.word && speak(plainSent(c.front), sk.lang), 300 + (sk.state === 'right' ? sk.wait || 0 : 0));
 }
 function skNext() {
   if (!sk) return;
@@ -263,11 +265,15 @@ views.speakgame = () => {
   if (!sk || sk.deckId !== d.id) {
     const n = skPool(d.id).length, sents = skMode(d) === 'sentences';
     return `${crumbs}<h2 style="margin-bottom:4px">🎙️ Say it!</h2>
-      <p class="muted" style="margin:0 0 14px">See what ${sents ? 'a sentence' : 'a word'} means, then <b>say it out loud in ${esc(langName(d.frontLang) || 'your language')}</b>. Estudiamos listens and checks. Accents, capitals and words like “el” or “la” don’t matter, and small slips are fine.</p>
+      <p class="muted" style="margin:0 0 14px">${!sents && skWordShow() ? 'Read each word <b>' : `See what ${sents ? 'a sentence' : 'a word'} means, then <b>say it`} out loud in ${esc(langName(d.frontLang) || 'your language')}</b>. Estudiamos listens and checks. Accents, capitals and words like “el” or “la” don’t matter, and small slips are fine.</p>
       <div class="panel stack">
         ${sup.ok ? '' : `<div class="banner" style="background:var(--bad-bg)"><span>⚠️ ${esc(sup.why)}</span></div>`}
         ${!d.frontLang ? '<div class="banner"><span>Set this deck’s front language first (deck settings), so Estudiamos knows which language to listen for.</span></div>' : ''}
         ${sksSetup(d)}
+        ${sents ? '' : `<div class="seg" role="radiogroup" aria-label="How to say the words" style="margin:0">
+          <label><input type="radio" name="skWordShow" value="meaning" ${skWordShow() ? '' : 'checked'}>🧠 Say it from its meaning</label>
+          <label><input type="radio" name="skWordShow" value="read" ${skWordShow() ? 'checked' : ''}>👀 Read the word aloud</label></div>
+          <p class="muted small" style="margin:-4px 0 0">${skWordShow() ? `You see the ${esc(langName(d.frontLang) || 'front')} word and read it out loud. Say it right and the next word comes up. Good for practicing how words sound.` : `You see what a word means (the back of the card) and say it in ${esc(langName(d.frontLang) || 'the deck’s language')} from memory.`}</p>`}
         <label class="row" style="gap:8px;font-weight:400;align-items:center;flex-wrap:wrap">How many ${sents ? 'sentences' : 'words'}
           <select class="inp" id="skCount" style="margin:0;width:auto">${SK_COUNTS.map(x => `<option value="${x}" ${x === skCount() ? 'selected' : ''}>${x}</option>`).join('')}</select>
           ${!sents && n && n < skCount() ? `<span class="muted small">This deck has ${n}, so you’ll get ${n === 1 ? 'that one' : 'those'}.</span>` : ''}</label>
@@ -288,14 +294,14 @@ views.speakgame = () => {
       <div class="row" style="justify-content:center"><button type="button" class="btn primary" data-act="skStart">Play again</button><button type="button" class="btn" data-act="skSetup">🔤 💬 Change what to say</button><button type="button" class="btn" data-act="spOpen" data-id="${d.id}">📊 Strengths and weaknesses</button><button type="button" class="btn" data-act="games" data-id="${d.id}">Other games</button></div></div>`;
   }
   const c = skCur(), front = plainSent(c.front), st = sk.state, h = sk.heard;
-  const it = c.sentence ? 'sentence' : 'word', shown = c.sentence && sk.show, open = ['right', 'reveal'].includes(st), marks = c.sentence && h?.m.said && st !== 'listening' ? h.m.said : null;
+  const it = c.sentence ? 'sentence' : 'word', shown = c.sentence ? sk.show : sk.wshow, open = ['right', 'reveal'].includes(st), marks = c.sentence && h?.m.said && st !== 'listening' ? h.m.said : null;
   const ans = c.sentence ? '' : skAnswers(c, sk.base)[0] || '', hint = c.sentence ? (sk.hint && !shown && !open ? sksHint(c, sk.hint) : '') : sk.hint && ans ? `<div class="sk-hint">💡 Starts with <b>“${esc(ans[0])}…”</b> · ${ans.replace(/ /g, '').length} letters</div>` : '';
   return `<div class="study-top"><button type="button" class="btn ghost" data-act="skBack" title="Stop this round and go back to the start of Say it!">← Back</button>
       <div class="prompt-label muted">🎙️ Say it! · ${sk.i + 1}/${sk.cards.length}</div><div class="muted">✓ ${sk.right} · 🔥 ${sk.streak}</div>${typeof fanfarePicker === 'function' ? fanfarePicker() : ''}</div>
     <div class="panel sk-card">
       ${sk.again.has(c.id) ? '<div class="small"><span class="pill" title="You missed this before, so it comes up more often until you say it right 3 times in a row">🎯 One to practice</span></div>' : ''}
       <div class="muted small">${shown ? 'Read this out loud:' : `Say this in ${esc(langName(d.frontLang) || 'the deck’s language')}:`}</div>
-      ${shown ? `<div class="sk-prompt sk-sent" dir="auto" lang="${esc(sk.lang)}">${sksText(c, marks)}</div>${sksWordBar('card')}${sksPinyin(c)}<div class="muted">${esc(c.back)}</div>` : `<div class="sk-prompt ${c.sentence ? 'sk-sent' : ''}" dir="auto">${esc(plainSent(c.back))}</div>`}${hint}
+      ${shown ? `<div class="sk-prompt${c.sentence ? ' sk-sent' : ''}" dir="auto" lang="${esc(sk.lang)}">${sksText(c, marks)}</div>${sksWordBar('card')}${sksPinyin(c)}<div class="muted">${esc(c.back)}</div>` : `<div class="sk-prompt ${c.sentence ? 'sk-sent' : ''}" dir="auto">${esc(plainSent(c.back))}</div>`}${hint}
       <button type="button" class="sk-mic ${st === 'listening' ? 'on' : ''}" data-act="skMic" ${['ready', 'wrong', 'listening'].includes(st) ? '' : 'disabled'} aria-label="${st === 'listening' ? 'Stop listening' : 'Tap and speak'}">${st === 'listening' ? '👂' : '🎙️'}</button>
       ${st === 'listening' ? '<div class="sk-meter" hidden title="How loud I hear you"><i id="skLevel"></i></div><div id="skLive" class="sk-live"></div><div id="skTip" class="sk-tip" hidden>🔈 I can barely hear you. Move closer to the microphone or speak a little louder.</div>' : ''}
       <div class="sk-status">${st === 'listening' ? `Listening… say the ${it}. Tap the microphone to stop.` : st === 'ready' ? (sk.msg ? sk.msg.replace('say the word', 'say the ' + it) : `Tap the microphone, then say the ${it}.`) : st === 'wrong' ? (sk.msg ? sk.msg.replace('say the word', 'say the ' + it) : h?.m.noNot ? 'So close! The word that means “not” was missing, and that changes the meaning. Try again!' : marks?.some(Boolean) && shown ? 'Not quite. The underlined words didn’t come through. Tap one to hear it, then try again!' : 'Not quite. Try again!') : ''}</div>
@@ -303,7 +309,7 @@ views.speakgame = () => {
       ${st === 'right' ? `<div class="sk-verdict ok">✓ ${shown ? (h.m.close ? 'Close enough!' : 'Right!') : `${h.m.close ? 'Close enough! It’s' : 'Right!'} <b dir="auto">${sksText(c, marks)}</b>`}</div>${shown ? '' : sksWordBar('card')}` : st === 'reveal' ? shown ? '<div class="sk-verdict no">Listen to it, then say it along with the voice.</div>' : `<div class="sk-verdict no">It’s <b dir="auto">${sksText(c, marks)}</b><br>Listen and repeat it next time!</div>${sksWordBar('card')}` : ''}
       <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap">
         <button type="button" class="btn" data-act="skHear" data-t="${esc(front)}">🔊 Hear it</button>
-        ${['ready', 'wrong'].includes(st) && (c.sentence ? !shown && (sk.hint || 0) < c.words.length - 1 : !sk.hint) ? '<button type="button" class="btn ghost" data-act="skHint">💡 Hint</button>' : ''}
+        ${['ready', 'wrong'].includes(st) && (c.sentence ? !shown && (sk.hint || 0) < c.words.length - 1 : !shown && !sk.hint) ? '<button type="button" class="btn ghost" data-act="skHint">💡 Hint</button>' : ''}
         ${st === 'wrong' ? `<button type="button" class="btn ghost" data-act="skNext">${shown ? 'Move on' : 'Show the answer'}</button>` : ''}
         ${['right', 'reveal'].includes(st) ? '<button type="button" class="btn primary" data-act="skNext">Next ▶</button>' : ''}
         ${st === 'ready' && !sk.tries ? '<button type="button" class="btn ghost" data-act="skSkip">Skip</button>' : ''}

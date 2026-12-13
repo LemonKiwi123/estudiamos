@@ -15,6 +15,7 @@ function skSentSource(d) {
 const skMode = d => S.settings.skMode === 'sentences' && skSentSource(d) ? 'sentences' : 'words';
 const SK_COUNTS = [5, 10, 15, 20, 30, 50], skCount = () => SK_COUNTS.includes(S.settings.skCount) ? S.settings.skCount : 10;   // how many to say in one game
 const skShow = () => S.settings.skShow !== false;   // see the sentence and read it aloud, or only its meaning
+const skWordShow = () => S.settings.skWordShow === true;   // words: say the front from its meaning (the start), or read the front word aloud
 
 /* names that fill Tatoeba but that a speech recognizer spells its own way */
 const SKS_NAMES = /\b(Tom|Thomas|Mary|John|Ziri|Yanni|Skura|Mennad|Baya|Sami|Layla|Fadil|Rima|Walid|Boris|Taninna|Yuba|Ali|Dan|Linda)\b/;
@@ -170,6 +171,7 @@ document.addEventListener('change', e => {
   if (t.name === 'skMode') S.settings.skMode = t.value;
   else if (t.id === 'skLevel') S.settings.skLevel = +t.value;
   else if (t.id === 'skShow') S.settings.skShow = t.checked;
+  else if (t.name === 'skWordShow') S.settings.skWordShow = t.value === 'read';
   else if (t.id === 'skCount') S.settings.skCount = +t.value;
   else return;
   save(); render();
