@@ -1023,6 +1023,8 @@ table.cards td.txt .cell>:not(.rich):not(.speak){order:3}
 
 /* Study */
 .study-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.saved-quiz{flex-wrap:wrap;gap:8px;margin-bottom:14px}
+@media (max-width:560px){ .study-top .qs-l{display:none} }
 .flash{background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow);min-height:300px;padding:34px 28px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px}
 .flash .word{font-size:clamp(26px,5vw,44px);font-weight:600;line-height:1.2;word-break:break-word;white-space:pre-wrap}
 .flash .word.sm{font-size:clamp(20px,3.6vw,30px);font-weight:500}
@@ -2621,22 +2623,40 @@ function whenVoices(fn) {
   const start = Date.now(), again = () => { loadVoices(); if (voices.length || Date.now() - start > 1500) fn(); else voiceWait = setTimeout(again, 100); };
   voiceWait = setTimeout(again, 100);
 }
-/* "nosotros/as" is read "nosotros, nosotras", "cansado/a" "cansado, cansada", "profesor/a" "profesor, profesora", "francés/esa"
-   "francés, francesa". Only for Spanish, Portuguese, Italian, Catalan and Galician, and only when the part after the slash is
-   shorter than the word and looks like an ending (so "el/la", "lo/la" and "perro/can" stay two words) */
-const TTS_FORMS = new Set(['es', 'pt', 'it', 'ca', 'gl']);
+/* Both forms of a word written with a slash ending:
+   Spanish, Portuguese, Italian, Catalan, Galician: "nosotros/as" → "nosotros, nosotras", "cansado/a", "profesor/a", "francés/esa"
+   French: "étudiant/e" → "étudiant, étudiante", "heureux/euse" → "heureuse", "acteur/trice" → "actrice", "gentil/le" → "gentille"
+   English: "friend/s" → "friend, friends", "box/es", "child/ren", "city/ies", "lion/ess"
+   Only when the part after the slash is shorter than the word and looks like an ending, so "el/la", "il/elle", "he/she",
+   "and/or" and "perro/can" stay two words */
+const TTS_FORMS = new Set(['es', 'pt', 'it', 'ca', 'gl', 'fr', 'en']);
+const TTS_FR_ENDS = /^(e|es|s|x|ue|ne|le|te|se|euse|euses|rice|trice|che|que|ve|ive|ives|ère|ière|elle|ette|enne|ienne|onne|esse|aîche)$/i;
 function ttsBothForms(text, lang) {
-  if (!TTS_FORMS.has(String(lang || '').slice(0, 2).toLowerCase())) return text;
-  const bare = x => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), V = /[aeiouáéíóúàèìòùâêôãõü]/i, shape = x => [...x].map(c => V.test(c) ? 'V' : 'C').join('');
+  const L = String(lang || '').slice(0, 2).toLowerCase(); if (!TTS_FORMS.has(L)) return text;
+  const bare = x => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), V = /[aeiouáéíóúàèìòùâêîôûãõüëï]/i, shape = x => [...x].map(c => V.test(c) ? 'V' : 'C').join('');
   const noAccent = x => x.normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC');
-  return String(text).replace(/(?<![\p{L}\/])(\p{L}+)\/(\p{L}{1,3})(?![\p{L}\/])/gu, (all, base, suf) => {
-    if (suf.length >= base.length || base.length < 2 || !V.test(suf[0])) return all;   // endings start with a vowel: -a, -as, -esa, -ora…
-    let other = '';
-    for (let k = Math.min(suf.length - 1, 3); k >= 2 && !other; k--) if (bare(base).endsWith(bare(suf.slice(0, k)))) other = base.slice(0, base.length - k) + suf;   // francés/esa
-    if (!other && shape(base.slice(-suf.length)) === shape(suf)) other = base.slice(0, base.length - suf.length) + suf;   // nosotros/as, cansado/a
-    if (!other && !/^(a|as|e|es|o|os)$/i.test(suf)) return all;
-    if (!other) other = (/[áéíóú][ns]$/i.test(base) ? base.slice(0, -2) + noAccent(base.slice(-2)) : base) + suf;   // profesor/a, inglés/a
-    return `${base}, ${other}`;
+  const other = (base, suf) => {
+    if (L === 'en') {
+      if (!/^(s|es|ren|ess|ies)$/i.test(suf)) return '';
+      return suf.toLowerCase() === 'ies' ? (/y$/i.test(base) ? base.slice(0, -1) + suf : '') : base + suf;   // city/ies, friend/s, child/ren
+    }
+    if (L === 'fr') {
+      if (!TTS_FR_ENDS.test(suf)) return '';
+      if (/^(e|es|s|x|ue)$/i.test(suf) || (/^[lnts]e$/i.test(suf) && bare(suf[0]) === bare(base.slice(-1)))) return base + suf;   // étudiant/e, gentil/le, bon/ne
+      const b = bare(base);
+      for (const k of [2, 1]) { const at = b.lastIndexOf(bare(suf.slice(0, k))); if (at > 0) return base.slice(0, at) + suf; }   // heureux/euse, acteur/trice, cher/ère
+      return '';
+    }
+    if (suf.length > 3 || !V.test(suf[0])) return '';   // endings start with a vowel: -a, -as, -esa, -ora…
+    for (let k = Math.min(suf.length - 1, 3); k >= 2; k--) if (bare(base).endsWith(bare(suf.slice(0, k)))) return base.slice(0, base.length - k) + suf;   // francés/esa
+    if (shape(base.slice(-suf.length)) === shape(suf)) return base.slice(0, base.length - suf.length) + suf;   // nosotros/as, cansado/a
+    if (!/^(a|as|e|es|o|os)$/i.test(suf)) return '';
+    return (/[áéíóú][ns]$/i.test(base) ? base.slice(0, -2) + noAccent(base.slice(-2)) : base) + suf;   // profesor/a, inglés/a
+  };
+  return String(text).replace(/(?<![\p{L}\/])(\p{L}+)\/(\p{L}{1,6})(?![\p{L}\/])/gu, (all, base, suf) => {
+    if (suf.length >= base.length || base.length < 2) return all;
+    const o = other(base, suf);
+    return o ? `${base}, ${o}` : all;
   });
 }
 function speak(text, lang, rateMul = 1) {
@@ -3087,6 +3107,28 @@ function quizNext() {
   if (quiz.i < quiz.questions.length - 1) { quiz.i++; render(); speakQuiz(); }
   else { recordQuiz(); go({ name: 'quizResults' }); }
 }
+/* 💾 Save for later: one saved quiz per deck (S.savedQuizzes[deckId]), with its answers so far and the time left on its clock.
+   It continues from the deck's Quiz page; saving another quiz for the same deck replaces it. */
+function quizSaveForLater() {
+  if (!quiz) return;
+  const now = Date.now(), { autoAt, advancing, ...rest } = quiz;
+  (S.savedQuizzes ||= {})[quiz.deckId] = { ...rest, savedAt: now, used: now - quiz.start, left: quiz.deadline ? Math.max(1000, quiz.deadline - now) : 0, deadline: 0 };
+  const id = quiz.deckId; quiz = null; save();
+  toast('💾 Quiz saved. Continue it from this deck’s Quiz button.'); go({ name: 'deck', deckId: id });
+}
+function quizResume(deckId) {
+  const sv = S.savedQuizzes?.[deckId]; if (!sv) return;
+  const now = Date.now(), { savedAt, used, left, ...rest } = sv;
+  quiz = { ...rest, start: now - (used || 0), deadline: left ? now + left : 0, autoAt: 0 };
+  delete S.savedQuizzes[deckId]; save();
+  go({ name: 'quiz' }); speakQuiz();
+}
+function savedQuizHtml(d) {
+  const sv = S.savedQuizzes?.[d.id]; if (!sv?.questions?.length) return '';
+  const done = sv.questions.filter(q => q.result).length, n = sv.questions.length;
+  return `<div class="banner saved-quiz"><span>💾 <b>You have a saved quiz</b> · ${done} of ${n} answered · saved ${typeof fmtWhen === 'function' ? fmtWhen(sv.savedAt) : new Date(sv.savedAt).toLocaleDateString()}${sv.left ? ` · ⏱ ${fmtClock(sv.left)} left` : ''}</span>
+    <span class="row" style="gap:6px"><button type="button" class="btn sm primary" data-act="resumeQuiz" data-id="${d.id}">▶ Continue</button><button type="button" class="btn sm ghost" data-act="dropSavedQuiz" data-id="${d.id}">Delete</button></span></div>`;
+}
 
 /* ================= Views ================= */
 let view = { name: 'home' };
@@ -3167,7 +3209,7 @@ views.deck = () => {
       <div><h2>${esc(d.name)} ${typeof favStar === 'function' ? favStar(d) : ''}</h2><div class="muted small">${esc(langName(fl))} → ${esc(langName(bl))} · ${cs.length} cards · ${c.newAll} new</div></div>
       <div class="row">
         <button type="button" class="btn ${any ? 'primary' : ''}" data-act="study" data-id="${d.id}" ${cs.length ? '' : 'disabled'}>${any ? `Study (${c.new + c.learn + c.review})` : 'Done for today ✓'}</button>
-        <button type="button" class="btn" data-act="quizSetup" data-id="${d.id}" ${cs.length >= 2 ? '' : 'disabled'}>Quiz</button>
+        <button type="button" class="btn" data-act="quizSetup" data-id="${d.id}" ${cs.length >= 2 ? '' : 'disabled'} ${S.savedQuizzes?.[d.id] ? 'title="You have a saved quiz to continue"' : ''}>${S.savedQuizzes?.[d.id] ? '💾 ' : ''}Quiz</button>
         <button type="button" class="btn" data-act="quickStart" data-id="${d.id}" ${cs.length ? '' : 'disabled'}>⚡ Quick review</button>
         <button type="button" class="btn" data-act="games" data-id="${d.id}" ${cs.length >= 2 ? '' : 'disabled'}>Games</button>
         <button type="button" class="btn" data-act="deckProgress" data-id="${d.id}" title="This deck's progress">📈 Progress</button>
@@ -3321,6 +3363,7 @@ views.quizSetup = () => {
   return `
     <div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d.id}">${esc(d.name)}</a> / Quiz</div>
     <h2 style="margin-bottom:16px">Quiz yourself</h2>
+    ${savedQuizHtml(d)}
     <form class="panel stack" id="quizForm">
       <div><b>Question type</b><div class="seg">
         ${radio('mode', 'mc', 'Multiple choice')}${radio('mode', 'type', 'Type the answer')}${radio('mode', 'listen', '🔊 Listening')}${radio('mode', 'mixed', 'Mix of all')}</div>
@@ -3377,6 +3420,7 @@ views.quiz = () => {
   return `
     <div class="study-top">
       <button type="button" class="btn ghost" data-act="quitQuiz">← Quit</button>
+      <button type="button" class="btn ghost" data-act="saveQuiz" title="Stop here and finish this quiz later">💾 <span class="qs-l">Save for later</span></button>
       <div class="progress"><div style="width:${pct}%"></div></div>
       <span class="muted small" style="font-variant-numeric:tabular-nums">${quiz.i + 1} / ${total}</span>
       ${end ? '<span class="pill" title="You’ll see right and wrong at the end">🏁 Answers at the end</span>' : ''}
@@ -3571,7 +3615,11 @@ const actions = {
   giveUp: () => answerQuiz(null, false),
   quizNext: () => quizNext(),
   quizStay: () => { if (quiz) { quiz.autoAt = 0; render(); } },
-  quitQuiz: () => { const id = quiz.deckId; confirmDlg('Quit quiz?', 'Your progress in this quiz will be lost.', 'Quit', () => go({ name: 'deck', deckId: id })); },
+  quitQuiz: () => { const id = quiz.deckId; confirmDlg('Quit quiz?', 'Your progress in this quiz will be lost. To finish it another time, use 💾 Save for later instead.', 'Quit', () => go({ name: 'deck', deckId: id })); },
+  saveQuiz: () => quizSaveForLater(),
+  resumeQuiz: el => quizResume(el.dataset.id),
+  dropSavedQuiz: el => { const id = el.dataset.id, old = S.savedQuizzes?.[id]; if (!old) return; delete S.savedQuizzes[id]; save(); render();
+    const undo = () => { (S.savedQuizzes ||= {})[id] = old; save(); render(); }; typeof undoToast === 'function' ? undoToast('Saved quiz deleted', undo) : toast('Saved quiz deleted'); },
   quizLockMissed: () => { const d = deckById(quiz.deckId), ids = quiz.questions.filter(q => q.result === 'bad').map(q => q.cardId), set = new Set(d.quizLock || []), before = set.size;
     ids.forEach(id => set.add(id)); d.quizLock = [...set]; save(); render(); toast(`🔒 ${set.size - before} word${set.size - before === 1 ? '' : 's'} locked. Your next quizzes on this deck will keep retesting them.`); },
   quizLockRetest: () => { const d = deckById(quiz.deckId), lock = quizLocked(d); if (lock.length < 1) return toast('No locked words'); startQuiz(d.id, { ...quiz.prefs, count: 'all' }, lock); if (quiz) quiz.locked = true; },
