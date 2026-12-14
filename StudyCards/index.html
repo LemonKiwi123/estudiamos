@@ -2960,7 +2960,7 @@ function undo() {
 
 /* ================= Quiz ================= */
 let quiz = null;
-const QUIZ_DEFAULTS = { mode: 'mc', dir: 'fb', count: '10', pool: 'all', pics: 'show', limit: 'off', reveal: 'now' };
+const QUIZ_DEFAULTS = { mode: 'mc', dir: 'fb', count: '10', pool: 'all', pics: 'hide', limit: 'off', reveal: 'end' };
 // reveal: 'now' = right or wrong after each question; 'end' = like a test, every answer is shown on the results screen
 const quizAtEnd = () => quiz?.prefs?.reveal === 'end';
 let quizPrefs = { ...QUIZ_DEFAULTS };
@@ -3054,6 +3054,7 @@ function buildQuiz(deckId, prefs, onlyCards) {
 function startQuiz(deckId, prefs, onlyCards) {
   if (cardsOf(deckId).length < 2) { toast('Add at least 2 cards to take a quiz'); return; }
   buildQuiz(deckId, prefs, onlyCards);
+  if (quiz.questions.length < 2 && prefs.pics === 'hide') { buildQuiz(deckId, { ...prefs, pics: 'show' }, onlyCards); if (quiz.questions.length) toast('This deck is mostly pictures, so they’re shown'); }   // hiding pictures would leave nothing to ask
   if (!quiz.questions.length) { toast('No cards to quiz'); return; }
   go({ name: 'quiz' }); speakQuiz();
 }
@@ -3357,7 +3358,8 @@ views.study = () => {
 
 views.quizSetup = () => {
   const d = deckById(view.deckId); if (!d) { view = { name: 'home' }; return views.home(); }
-  const p = { ...quizPrefs, reveal: quizPrefs.reveal || S.settings.quizReveal || 'now' }, n = cardsOf(d.id).length;
+  if (!S.settings.quizEndDefault) { S.settings.quizEndDefault = 1; S.settings.quizReveal = 'end'; quizPrefs.reveal = 'end'; }   // 1.17.1: "At the end" became the default, once for everyone
+  const p = { ...quizPrefs, reveal: S.settings.quizReveal || quizPrefs.reveal || 'end' }, n = cardsOf(d.id).length;
   const radio = (name, val, label) => `<label><input type="radio" name="${name}" value="${val}" ${p[name] === val ? 'checked' : ''}>${label}</label>`;
   const f = esc(langName(d.frontLang)), b = esc(langName(d.backLang));
   return `
@@ -3646,7 +3648,7 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => {
   if (e.target.id === 'quizForm') {
     e.preventDefault(); const f = e.target;
-    quizPrefs = { mode: f.mode.value, dir: f.dir.value, count: f.count.value, pool: f.pool.value, pics: f.pics?.value || quizPrefs.pics || 'show', limit: f.limit?.value || 'off', reveal: f.reveal?.value || 'now' };
+    quizPrefs = { mode: f.mode.value, dir: f.dir.value, count: f.count.value, pool: f.pool.value, pics: f.pics?.value || quizPrefs.pics || 'hide', limit: f.limit?.value || 'off', reveal: f.reveal?.value || 'end' };
     if (S.settings.quizReveal !== quizPrefs.reveal) { S.settings.quizReveal = quizPrefs.reveal; save(); }   // remembered next time
     const lock = f.useLock?.checked ? quizLocked(deckById(view.deckId)) : null;
     if (lock && lock.length) { startQuiz(view.deckId, quizPrefs, lock); if (quiz) quiz.locked = true; }
