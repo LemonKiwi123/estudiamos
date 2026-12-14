@@ -131,7 +131,7 @@ function posPractice(k) {
   toast(`🎯 A quiz on your hardest ${({ noun: 'nouns', verb: 'verbs', adj: 'adjectives', adv: 'adverbs', pron: 'pronouns', det: 'articles & determiners', prep: 'prepositions', conj: 'conjunctions', num: 'numbers', int: 'interjections', other: 'phrases' })[k] || 'cards'} from “${deckById(deckId).name}”`);
   startQuiz(deckId, { ...(typeof QUIZ_DEFAULTS !== 'undefined' ? QUIZ_DEFAULTS : {}), ...(typeof quizPrefs !== 'undefined' ? quizPrefs : {}), count: 'all' }, chosen);
 }
-Object.assign(actions, { posPractice: el => posPractice(el.dataset.k) });
+Object.assign(actions, { deckProgress: el => go({ name: 'progress', deckId: el.dataset.id, fromDeck: true }), posPractice: el => posPractice(el.dataset.k) });
 
 views.progress = () => {
   const hist = S.history || [], all = levelCounts(S.cards);
@@ -210,6 +210,7 @@ views.progress = () => {
         : `<p class="muted">${hist.length ? 'No results match these filters.' : 'Finish a quiz, game or quick review and it will be saved here.'}</p>`}
     </section>`;
 };
+const progressBase = views.progress;   // the plain page; subjects.js wraps it for subjects and single decks
 function openResult(id) {
   const h = (S.history || []).find(x => x.id === id); if (!h) return;
   const missed = h.items.filter(x => !x.ok), d = deckById(h.deckId);

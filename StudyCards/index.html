@@ -1588,6 +1588,7 @@ nav .ni{display:none}
   header .brand .logo{transform:scale(1.25);transform-origin:left center;margin-right:6px}
   nav{order:5;width:100%;margin:10px 0 0;flex-direction:column;gap:4px}
   nav button{display:flex;align-items:center;gap:14px;padding:11px 14px;border-radius:12px;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:2px solid transparent;text-align:left}
+  nav button.nav-sub{margin:-2px 0 0 26px;padding:7px 12px;font-size:12.5px;gap:10px}   /* Stats sits under Progress */
   nav button.on{background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-color:color-mix(in srgb,var(--accent) 45%,transparent);color:var(--accent)}
   nav .ni{display:inline-block;font-size:22px;width:28px;text-align:center;letter-spacing:0}
   nav button.dot::after{top:10px;left:34px;right:auto}
@@ -2334,6 +2335,7 @@ body:has(#bulkBar.show) .math-fab{bottom:84px}
     <button type="button" data-act="world" data-nav="world"><span class="ni" aria-hidden="true">🌎</span><span class="nt">Social Studies</span></button>
     <button type="button" data-act="timeline" data-nav="timeline"><span class="ni" aria-hidden="true">🕰️</span><span class="nt">Timeline</span></button>
     <button type="button" data-act="progress" data-nav="progress"><span class="ni" aria-hidden="true">📈</span><span class="nt">Progress</span></button>
+    <button type="button" class="nav-sub" data-act="statsOpen" data-nav="speakstats"><span class="ni" aria-hidden="true">📊</span><span class="nt">Stats</span></button>
     <button type="button" data-act="rewards" data-nav="rewards"><span class="ni" aria-hidden="true">🏆</span><span class="nt">Rewards</span></button>
     <button type="button" data-act="packsHome" data-nav="packs" id="navPacks"><span class="ni" aria-hidden="true"><svg class="pack-ico" viewBox="0 0 24 30" aria-hidden="true"><use href="#icoPack"/></svg></span><span class="nt">Packs</span></button>
     <button type="button" data-act="resources" data-nav="resources"><span class="ni" aria-hidden="true">🔗</span><span class="nt">Resources</span></button>
@@ -3149,6 +3151,8 @@ views.deck = () => {
         <button type="button" class="btn" data-act="quizSetup" data-id="${d.id}" ${cs.length >= 2 ? '' : 'disabled'}>Quiz</button>
         <button type="button" class="btn" data-act="quickStart" data-id="${d.id}" ${cs.length ? '' : 'disabled'}>⚡ Quick review</button>
         <button type="button" class="btn" data-act="games" data-id="${d.id}" ${cs.length >= 2 ? '' : 'disabled'}>Games</button>
+        <button type="button" class="btn" data-act="deckProgress" data-id="${d.id}" title="This deck's progress">📈 Progress</button>
+        <button type="button" class="btn" data-act="deckStats" data-id="${d.id}" title="This deck's quiz, quick review and game stats">📊 Stats</button>
         <button type="button" class="btn" data-act="importCards" data-id="${d.id}">Import</button>
         <button type="button" class="btn" data-act="exportDialog" data-id="${d.id}" ${cs.length ? '' : 'disabled'}>Export</button>
         <button type="button" class="btn" data-act="deckSettings" data-id="${d.id}">Settings</button>

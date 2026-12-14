@@ -214,6 +214,27 @@ function subjProgressHtml() {
   };
 }
 
+/* ---------- Progress for one deck: from the deck's page (only that deck), or picked at the top when opened from the menu ---------- */
+function progDeckPick() {
+  const d = deckById(view.deckId);
+  return `<label class="row small" style="gap:8px;width:fit-content;margin:0 0 14px"><b>Deck</b><select class="inp" id="progDeckPick" style="margin:0;width:auto;max-width:60vw">
+    <option value="">${view.subj ? 'All decks' : 'All decks (by subject)'}</option>${S.decks.map(x => `<option value="${x.id}" ${d?.id === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>`;
+}
+document.addEventListener('change', e => { if (e.target.id === 'progDeckPick') go({ name: 'progress', subj: e.target.value ? undefined : view.subj, deckId: e.target.value || undefined }); });
+{
+  const prog = views.progress;
+  views.progress = function () {
+    const d = deckById(view.deckId);
+    if (!d) { const html = prog.apply(this, arguments), i = html.indexOf('</h2>'), j = i < 0 ? -1 : html.indexOf('</div>', i); return j < 0 ? progDeckPick() + html : html.slice(0, j + 6) + progDeckPick() + html.slice(j + 6); }
+    const keep = { decks: S.decks, cards: S.cards, history: S.history }, subj = view.subj;
+    S.decks = keep.decks.filter(x => x.id === d.id); S.cards = keep.cards.filter(c => c.deckId === d.id); S.history = (keep.history || []).filter(h => h.deckId === d.id); view.subj = '@deck';
+    let html; try { html = progressBase.apply(this, arguments); } finally { Object.assign(S, keep); view.subj = subj; }
+    html = html.replace('<h2>Your progress</h2>', `<h2>📚 ${esc(d.name)}</h2>`).replace('<h3>All cards</h3>', '<h3>Cards in this deck</h3>');
+    const top = view.fromDeck ? `<div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d.id}">${esc(d.name)}</a> / Progress</div>` : progDeckPick();
+    return `${top}<p class="muted small" style="margin:0 0 10px">Only this deck: its cards and its saved quizzes and games. The day streak and the study reviews in the activity chart count all decks.</p>` + html;
+  };
+}
+
 /* ---------- the left menu follows the subject you're in ----------
    Subject tools only show for their subject (Math → 🧮, Music → 🎵, Languages → 📦 Packs …).
    On 📚 All, a tool shows when you have decks in its subject. The page you're on always stays visible. */

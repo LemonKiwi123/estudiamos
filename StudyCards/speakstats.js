@@ -177,18 +177,52 @@ for (const [k, [emoji, name]] of Object.entries(GS_HIST)) { const qz = k === 'qu
   strong: 'Words you’ve been asked at least 3 times, and nearly always got right, show up here.',
   note: `Worked out from your saved games (the last ${typeof HISTORY_MAX !== 'undefined' ? HISTORY_MAX : 500} results of all games).${['tower', 'showdown', 'priceparty'].includes(k) ? ' With two players, both players’ answers count.' : k === 'wordtown' ? ' Only your answers count, not the computer’s.' : ''}` }; }
 const GS_KIND_OF = { speak: 'speech', listen: 'hearing', match: 'matching', sentence: 'sentence', builder: 'builder', numbers: 'numbers', ...Object.fromEntries(Object.keys(GS_HIST).map(k => [k, k])) };   // game → its word stats
-let gsCache = null;
 const gsUseQuick = () => S.settings?.gsQuick !== false;   // "Include Quick review" switch on the Stats page (on unless turned off)
 const GS_TYPES = () => ['quiz', 'quick', ...(typeof GAMES !== 'undefined' ? Object.keys(GAMES) : [])].filter(t => t !== 'quick' || gsUseQuick());   // the Stats page: quizzes first, then the games
 const gsInfo = type => (typeof GAMES !== 'undefined' && GAMES[type]) || { emoji: GS_HIST[type]?.[0] || '🎮', title: GS_HIST[type]?.[1] || type };
-/* the stats of one game: its own record, or (for the games above) the same shape worked out from the saved games */
-function gsStore(kind) {
+/* the stats of one game. Quizzes, Quick review and the games above keep theirs in S.gsHist[kind] (same shape as S.speech):
+   filled once from your saved results, then added to after every new one. Clearing them never touches the saved results. */
+function gsStoreRaw(kind) {
   if (!GS_HIST[kind]) return S[kind];
-  const hist = S.history || [], key = `${hist.length}:${hist[0]?.id}:${S.cards.length}`;
-  if (gsCache?.key !== key) gsCache = { key };
-  if (gsCache[kind]) return gsCache[kind];
-  const out = {}, cards = new Map(S.cards.map(c => [c.id, c]));
-  for (const h of hist.filter(h => h.type === kind).reverse()) {   // oldest first, so "recent tries" end with the newest
+  const H = (S.gsHist ||= {});
+  if (!H[kind]) { H[kind] = {}; const cards = new Map(S.cards.map(c => [c.id, c])); for (const h of (gsAllHist || S.history || []).filter(h => h.type === kind).reverse()) gsAddResult(H[kind], kind, h, cards); }   // oldest first, so "recent tries" end with the newest
+  return H[kind];
+}
+/* ---------- one deck: the Stats page opened from a deck (or a deck picked at the top) shows only that deck's words ----------
+   Words are kept per language, not per deck, so a deck's view takes the words on its cards: by card for most games, by the
+   word itself for Say it!, Listen & tap and Sentence Builder. Day-by-day counts can't be split by deck, so its tabs leave out
+   the weekly chart and the "first try" and "By mode" parts. Numbers & ABC doesn't use decks. */
+let gsAllHist = null;   // the full saved results while a deck's page is drawn
+const gsDeck = () => (view.name === 'speakstats' && deckById(view.deckId)) || null;
+const GS_WORD_KEYS = new Set(['speech', 'hearing', 'builder']);
+let gsDeckMemo = null;
+function gsStore(kind) {
+  const raw = gsStoreRaw(kind), d = gsDeck(); if (!d || !raw) return raw;
+  const lang = kind === 'speech' || kind === 'hearing' || kind === 'builder' ? skLang(d) : skLang(d) || '@other', L = raw[lang];
+  if (kind === 'numbers' || !L) return {};
+  const memo = `${d.id}|${kind}|${S.cards.length}`; if (gsDeckMemo?.key === memo && gsDeckMemo.src === L && gsDeckMemo.n === Object.keys(L.w || {}).length) return gsDeckMemo.out;
+  const keys = gsDeckKeys(d, kind, lang), w = Object.fromEntries(Object.entries(L.w || {}).filter(([k, v]) => keys.has(k) && Array.isArray(v)));
+  const words = Object.values(w), last = Math.max(0, ...words.map(x => x[3] || 0));
+  const out = words.length ? { [lang]: { w, d: { [dateKey(last || Date.now())]: [words.reduce((a, x) => a + x[1], 0), words.reduce((a, x) => a + x[2], 0), 0, 0] }, m: {} } } : {};
+  gsDeckMemo = { key: memo, src: L, n: Object.keys(L.w || {}).length, out };
+  return out;
+}
+function gsDeckKeys(d, kind, lang) {
+  const cs = cardsOf(d.id);
+  if (!GS_WORD_KEYS.has(kind)) return new Set(cs.map(c => c.id));
+  const out = new Set(); for (const c of cs) for (const w of spCardWords(c, lang, '')) { const k = rsKey(sksBare(w), lang); if (k) out.add(k); }
+  return out;
+}
+/* the deck line under the tabs: a picker when Stats was opened from the menu, the deck's name when opened from a deck */
+function gsDeckBar() {
+  const d = gsDeck(), note = d ? `<p class="muted small" style="margin:6px 0 0">Only <b>${esc(d.name)}</b>: the words on its cards and its saved quizzes and games.</p>` : '';
+  if (view.fromDeck && d) return `<div style="margin:0 0 12px">${note}</div>`;
+  return `<div style="margin:0 0 12px"><label class="row small" style="gap:8px;width:fit-content"><b>Deck</b><select class="inp" id="gsDeckPick" style="margin:0;width:auto;max-width:60vw">
+    <option value="">All decks</option>${S.decks.filter(x => cardsOf(x.id).length).map(x => `<option value="${x.id}" ${d?.id === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>${note}</div>`;
+}
+document.addEventListener('change', e => { if (e.target.id === 'gsDeckPick') go({ name: 'speakstats', kind: view.kind, deckId: e.target.value || undefined }); });
+function gsAddResult(out, kind, h, cards = new Map(S.cards.map(c => [c.id, c]))) {
+  {
     const day = dateKey(h.when), langs = new Map();
     for (const it of h.items || []) {
       if (kind === 'wordtown' && (it.cpu ?? it.player > 0)) continue;   // the computer's answers (older games: only player 1, who is you)
@@ -202,8 +236,13 @@ function gsStore(kind) {
     }
     for (const [lang, all] of langs) { const t = out[lang].d[day]; t[2]++; if (all) t[3]++; }
   }
-  return (gsCache[kind] = out);
 }
+/* every new quiz, quick review or game result goes into its stats too */
+{ const add = addHistory; addHistory = function (entry) {
+    const had = !!S.gsHist?.[entry?.type];
+    add.apply(this, arguments);
+    if (GS_HIST[entry?.type] && had && S.history?.[0]) { gsAddResult(S.gsHist[entry.type], entry.type, S.history[0]); save(); }   // not filled yet: it fills from the saved results the first time it's opened
+  }; }
 /* 🎯 for those games: a quiz on the words you miss (from the deck that has most of them) */
 function gsQuiz(keys) {
   const byDeck = new Map(); for (const id of keys) { const c = S.cards.find(x => x.id === id); if (c && deckById(c.deckId)) (byDeck.get(c.deckId) || byDeck.set(c.deckId, []).get(c.deckId)).push(c.id); }
@@ -225,9 +264,9 @@ const spRow = (label, n, ok) => { const p = Math.round(ok / n * 100); return `<d
 views.speakstats = () => {
   if (spKind() === 'all') return gsAllHtml();
   const kind = spKind(), T = SP_TEXT[kind], langs = spLangs(kind), d0 = deckById(view.deckId), lang = spShown();
-  const crumbs = d0 ? `<div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d0.id}">${esc(d0.name)}</a> / <a data-act="games" data-id="${d0.id}">Games</a> / <a data-act="${T.open}" data-id="${d0.id}">${esc(T.game)}</a> / ${T.hist ? 'Strengths and weaknesses' : T.title}</div>` : `<div class="crumbs"><a data-act="progress">Progress</a> / ${T.title}</div>`;
+  const crumbs = d0 && view.fromDeck ? `<div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d0.id}">${esc(d0.name)}</a> / <a data-act="games" data-id="${d0.id}">Games</a> / <a data-act="${T.open}" data-id="${d0.id}">${esc(T.game)}</a> / ${T.hist ? 'Strengths and weaknesses' : T.title}</div>` : `<div class="crumbs"><a data-act="progress">Progress</a> / ${T.title}</div>`;
   const head = `${crumbs}<h2 style="margin-bottom:4px">📊 ${T.title}</h2>
-    ${gsChips(kind)}`;
+    ${gsChips(kind)}${gsDeckBar()}`;
   if (!lang) return `${head}<div class="panel stack"><p style="margin:0">Nothing here yet. Play a round of <b>${T.emoji} ${esc(T.game)}</b> and ${T.none}.</p>${d0 ? `<div><button type="button" class="btn primary" data-act="${T.open}" data-id="${d0.id}">${T.emoji} ${esc(T.game)}</button></div>` : ''}</div>`;
   const s = spStats(lang, kind), d = spDeck(lang), pct = (a, b) => b ? Math.round(a / b * 100) : null, acc = pct(s.ok, s.n), first = pct(s.itemsOk, s.items);
   const tile = (v, label, c) => `<div class="stat"><div class="n" style="${c ? `color:${c}` : ''}">${v}</div><div class="l">${label}</div></div>`;
@@ -240,10 +279,10 @@ views.speakstats = () => {
     ${langs.length > 1 ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">${langs.map(k => `<button type="button" class="btn sm ret-chip ${k === lang ? 'on' : ''}" data-act="spLang" data-k="${esc(k)}">${esc(retLangName(k))}</button>`).join('')}</div>` : ''}
     <section class="panel stack">
       <div class="row-between"><h3>${esc(kind === 'numbers' ? NG_LANGS[lang]?.name || retLangName(lang) : retLangName(lang))}</h3>${(d || T.anyDeck) && s.weak.length ? `<button type="button" class="btn primary" data-act="spPractice" data-k="${esc(lang)}">${T.hist ? '🎯 Quiz me on these' : `🎯 Practice my weak words`}</button>` : ''}</div>
-      <section class="stats ret-stats" style="margin-top:10px">${tile(s.words.length, T.words)}${tile(acc == null ? '–' : acc + '%', T.right, acc == null ? '' : scoreColor(acc))}${tile(first == null ? '–' : first + '%', T.first, first == null ? '' : scoreColor(first))}${tile(s.weak.length, '🎯 Need practice', s.weak.length ? 'var(--again)' : '')}</section>
-      <div><b>Week by week</b><span class="muted small"> · ${T.right.toLowerCase()}, last ${SP_WEEKS} weeks</span>
+      <section class="stats ret-stats" style="margin-top:10px">${tile(s.words.length, T.words)}${tile(acc == null ? '–' : acc + '%', T.right, acc == null ? '' : scoreColor(acc))}${gsDeck() ? '' : tile(first == null ? '–' : first + '%', T.first, first == null ? '' : scoreColor(first))}${tile(s.weak.length, '🎯 Need practice', s.weak.length ? 'var(--again)' : '')}</section>
+      ${gsDeck() ? '' : `<div><b>Week by week</b><span class="muted small"> · ${T.right.toLowerCase()}, last ${SP_WEEKS} weeks</span>
         <div class="trend" style="height:70px">${s.weeks.map(([n, ok], i) => { const p = n ? Math.round(ok / n * 100) : 0, ago = SP_WEEKS - 1 - i; return `<div class="bar" title="${ago ? `${ago} week${ago === 1 ? '' : 's'} ago` : 'This week'}: ${n ? `${p}% of ${n} words` : T.none1}" style="height:${n ? Math.max(4, p) : 2}%;background:${n ? scoreColor(p) : 'var(--surface2)'}"></div>`; }).join('')}</div>
-        <div class="row-between muted small"><span>${SP_WEEKS} weeks ago</span><span>This week</span></div></div>
+        <div class="row-between muted small"><span>${SP_WEEKS} weeks ago</span><span>This week</span></div></div>`}
     </section>
     ${(() => { const c = { know: 0, mid: 0, weak: 0 }; for (const v of gsKnowOf(s).values()) c[v]++; return gsKnowHtml(c, `<b>You know these</b>: right at least 3 times and nearly always. <b>Getting there</b>: newer words, or ones you sometimes miss. <b>Need practice</b>: the list below.`); })()}
     <section class="panel" style="margin-top:16px"><h3>🎯 Words to practice</h3>
@@ -260,7 +299,7 @@ views.speakstats = () => {
     <section class="panel" style="margin-top:16px"><h3>💪 Your strongest words</h3>
       ${s.strong.length ? `<p class="sp-strong" style="margin:6px 0 0">${s.strong.slice(0, 30).map(x => spWordBtn(x, 's:')).join(' ')}</p>${open('s:', s.strong)}${s.strong.length > 30 ? `<p class="muted small" style="margin:6px 0 0">…and ${s.strong.length - 30} more</p>` : ''}` : `<p class="muted" style="margin:6px 0 0">${T.strong}</p>`}</section>
     <p class="muted small" style="margin:14px 4px 0">ℹ️ ${T.note}${lang === 'zh' && kind === 'speech' ? ' It can’t tell you about your tones.' : ''}
-      ${T.hist ? '' : `<a data-act="spClear" data-k="${esc(lang)}" style="color:var(--again)">Clear my ${esc(retLangName(lang))} ${T.noun} stats</a>`}</p>`;
+      ${`<a data-act="spClear" data-k="${esc(lang)}" style="color:var(--again)">Clear my ${esc(retLangName(lang))} ${T.noun} stats${gsDeck() ? ' for this deck' : ''}</a>`}</p>`;
 };
 /* the tabs on top: every game together, then one per game with word stats */
 const gsChips = kind => `<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0 10px"><button type="button" class="btn sm ret-chip ${kind === 'all' ? 'on' : ''}" data-act="spKind" data-k="all">📊 Everything</button>${Object.entries(SP_TEXT).filter(([k, x]) => k === kind || !x.hist || spLangs(k).length).map(([k, x]) => `<button type="button" class="btn sm ret-chip ${k === kind ? 'on' : ''}" data-act="spKind" data-k="${k}">${x.emoji} ${x.title}</button>`).join('')}</div>`;
@@ -272,7 +311,7 @@ const gsAgo = t => { if (!t) return 'Not played yet'; const n = Math.round((star
 const gsTime = ms => { const m = Math.round(ms / 60000); return m < 1 ? (ms ? '<1 min' : '') : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60 ? `${m % 60} min` : ''}`.trim(); };
 /* 🎮 every game in one place: how often, how well, and the words each one shows you need to practice */
 function gsGame(type) {
-  const hist = (S.history || []).filter(h => h.type === type), kind = GS_KIND_OF[type], out = { type, plays: hist.length, last: Math.max(hist[0]?.when || 0, S.gameLast?.[type] || 0), time: hist.reduce((a, h) => a + (h.timeMs || 0), 0),
+  const hist = (S.history || []).filter(h => h.type === type), kind = GS_KIND_OF[type], out = { type, plays: hist.length, last: Math.max(hist[0]?.when || 0, gsDeck() ? 0 : S.gameLast?.[type] || 0), time: hist.reduce((a, h) => a + (h.timeMs || 0), 0),
     scores: hist.filter(h => Number.isFinite(h.score)).map(h => h.score), right: hist.reduce((a, h) => a + (h.correct || 0), 0), total: hist.reduce((a, h) => a + (h.total || 0), 0), kind, words: 0, weak: 0, wn: 0, wok: 0, tries: 0 };
   if (kind) for (const lang of spLangs(kind)) {
     const st = spStats(lang, kind); if (!st) continue;
@@ -289,7 +328,7 @@ const GS_WEEKS = 12;
 function gsEvents() {
   const types = new Set(GS_TYPES()), ev = (S.history || []).filter(h => types.has(h.type)).map(h => ({ type: h.type, t: h.when, n: 1 }));
   for (const L of Object.values(gsStore('numbers') || {})) for (const [day, v] of Object.entries(L.d || {})) if (v[2]) ev.push({ type: 'numbers', t: new Date(day + 'T12:00').getTime(), n: v[2] });
-  const bDays = new Set(); for (const L of Object.values(S.builder || {})) for (const [day, v] of Object.entries(L.d || {})) if (v[2]) bDays.add(day);
+  const bDays = new Set(); if (!gsDeck()) for (const L of Object.values(S.builder || {})) for (const [day, v] of Object.entries(L.d || {})) if (v[2]) bDays.add(day);
   for (const day of bDays) ev.push({ type: 'builder', t: new Date(day + 'T12:00').getTime(), n: 1 });
   return ev;
 }
@@ -362,7 +401,7 @@ function gsAllHtml() {
   const plays = gsEvents().reduce((a, e) => a + e.n, 0),   /* counted the same way as the pie */ time = all.reduce((a, g) => a + g.time, 0), weak = all.reduce((a, g) => a + g.weak, 0);
   const scores = all.flatMap(g => g.scores), acc = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
   const tile = (v, label, c) => `<div class="stat"><div class="n" style="${c ? `color:${c}` : ''}">${v}</div><div class="l">${label}</div></div>`;
-  const crumbs = d0 ? `<div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d0.id}">${esc(d0.name)}</a> / <a data-act="games" data-id="${d0.id}">Games</a> / Stats</div>` : `<div class="crumbs"><a data-act="progress">Progress</a> / Stats</div>`;
+  const crumbs = d0 && view.fromDeck ? `<div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d0.id}">${esc(d0.name)}</a> / Stats</div>` : `<div class="crumbs"><a data-act="progress">Progress</a> / Stats</div>`;
   const row = g => {
     const G = gsInfo(g.type), T = g.kind && SP_TEXT[g.kind], unit = g.type === 'builder' ? 'sentence' : g.type === 'numbers' ? 'round' : 'game', many = g.type === 'quiz' ? 'quiz' : g.type === 'quick' ? 'review' : 'game';
     const count = g.plays ? `${g.plays} ${many}${g.plays === 1 ? '' : many === 'quiz' ? 'zes' : 's'}` : g.tries ? `${g.tries} ${unit}${g.tries === 1 ? '' : 's'}` : 'Opened';
@@ -374,7 +413,7 @@ function gsAllHtml() {
       ${T && g.words ? `<div class="row-between small" style="gap:8px;margin-top:4px"><span class="muted">${g.words} word${g.words === 1 ? '' : 's'} tracked${g.weak ? ` · <b style="color:var(--again)">🎯 ${g.weak} to practice</b>` : ' · nothing to practice 🎉'}</span>
         <button type="button" class="btn sm" data-act="spKind" data-k="${g.kind}">${T.emoji} Strengths and weaknesses →</button></div>` : ''}</div>`;
   };
-  return `${crumbs}<h2 style="margin-bottom:4px">📊 Stats</h2>${gsChips('all')}
+  return `${crumbs}<h2 style="margin-bottom:4px">📊 Stats</h2>${gsChips('all')}${gsDeckBar()}
     <p class="muted" style="margin:0 0 14px">Your quizzes, quick reviews and games, the newest first. Each one keeps track of which words you get right and which you keep missing.</p>
     <label class="row small" style="gap:8px;margin:0 0 12px;cursor:pointer;width:fit-content"><input type="checkbox" data-act="gsQuickTog" ${gsUseQuick() ? 'checked' : ''}> Include ⚡ Quick review in these totals and charts</label>
     <section class="stats ret-stats">${tile(plays, 'Quizzes and games')}${tile(time ? gsTime(time) : '–', 'Time spent')}${tile(acc == null ? '–' : acc + '%', 'Average score', acc == null ? '' : scoreColor(acc))}${tile(weak, '🎯 Words to practice', weak ? 'var(--again)' : '')}</section>
@@ -383,6 +422,11 @@ function gsAllHtml() {
     ${played.length ? `<section class="panel gs-list" style="margin-top:16px">${played.map(row).join('')}</section>` : '<div class="panel" style="margin-top:16px"><p class="muted" style="margin:0">Nothing yet. Take a quiz or play a game from one of your decks!</p></div>'}
     ${never.length ? `<p class="muted small" style="margin:12px 4px 0">Not played yet: ${never.map(g => `${gsInfo(g.type).emoji} ${esc(gsInfo(g.type).title)}`).join(' · ')}</p>` : ''}`;
 }
+{ const v = views.speakstats; views.speakstats = function () {
+    const d = gsDeck(); if (!d) return v.apply(this, arguments);
+    gsAllHist = S.history || []; S.history = gsAllHist.filter(h => h.deckId === d.id);
+    try { return v.apply(this, arguments); } finally { S.history = gsAllHist; gsAllHist = null; }
+  }; }
 { const st = document.createElement('style');
   st.textContent = `.gs-list{display:grid;gap:0;padding-top:4px;padding-bottom:4px}.gs-game{padding:12px 0;border-top:1px solid var(--border)}.gs-game:first-child{border-top:0}
     .gs-acc{font-size:22px;font-weight:800;line-height:1}
@@ -403,7 +447,7 @@ function gsAllHtml() {
   document.head.appendChild(st); }
 /* on the Progress page */
 function spPanel() {
-  const all = `<section class="panel" style="margin-top:16px"><div class="row-between"><h3>📊 Stats</h3><button type="button" class="btn sm" data-act="spOpen" data-kind="all">Open Stats →</button></div><p class="muted small" style="margin:6px 0 0">Your quizzes, quick reviews and games: how often, how well, and the words to practice.</p></section>`;
+  const all = `<section class="panel" style="margin-top:16px"><div class="row-between"><h3>📊 Stats</h3><button type="button" class="btn sm" data-act="statsOpen" ${view.name === 'progress' && deckById(view.deckId) ? `data-id="${view.deckId}" data-from="${view.fromDeck ? 1 : 0}"` : ''}>Open Stats →</button></div><p class="muted small" style="margin:6px 0 0">Your quizzes, quick reviews and games: how often, how well, and the words to practice.</p></section>`;
   if (view.subj && !['lang', '@all'].includes(view.subj)) return all;
   return all + Object.keys(SP_TEXT).filter(k => !SP_TEXT[k].hist).map(spPanelOf).join('');
 }
@@ -446,9 +490,11 @@ function spWeakCards(d, lang, keys) {
 }
 const spSay = (w, rate, voice) => { const k = spShown(), l = voice || spDeck(k)?.frontLang || k; if (!l.startsWith('@')) speak(w, l, rate); };   // '@other': decks with no language
 Object.assign(actions, {
-  spOpen: el => go({ name: 'speakstats', kind: el.dataset.kind, deckId: el.dataset.id || undefined }),
+  spOpen: el => go({ name: 'speakstats', kind: el.dataset.kind, deckId: el.dataset.id || undefined, fromDeck: !!el.dataset.id }),
   gsSentence: el => { const d = deckById(el.dataset.id); d ? startGame('sentence', d.id) : go({ name: 'home' }); },
   gsBuilder: el => { const d = deckById(el.dataset.id); d ? startSentenceBuilder(d.id) : go({ name: 'home' }); },
+  statsOpen: el => go({ name: 'speakstats', kind: 'all', deckId: el?.dataset?.id || undefined, fromDeck: el?.dataset?.from === '1' }),
+  deckStats: el => go({ name: 'speakstats', kind: 'all', deckId: el.dataset.id, fromDeck: true }),
   gsQuickTog: el => { S.settings.gsQuick = el.checked; save(); render(); },
   spKind: el => { view.kind = el.dataset.k; view.spWord = null; view.spAll = false; render(); },
   spSayIt: el => startSpeak(el.dataset.id),
@@ -458,9 +504,11 @@ Object.assign(actions, {
   spAll: () => { view.spAll = !view.spAll; render(); },
   spPractice: el => spPractice(el.dataset.k),
   spClear: el => {
-    const kind = spKind(), k = el.dataset.k, old = S[kind]?.[k]; if (!old) return;
-    delete S[kind][k]; save(); render();
-    const undo = () => { (S[kind] ||= {})[k] = old; save(); render(); toast('Stats restored'); };
+    const kind = spKind(), box = gsStoreRaw(kind), k = el.dataset.k, old = box?.[k], d = gsDeck(); if (!old) return;
+    if (d) { const keys = gsDeckKeys(d, kind, k), w = { ...old.w }; for (const key of keys) delete w[key]; box[k] = { ...old, w }; }   // a deck's page: only that deck's words go
+    else delete box[k];
+    save(); render();
+    const undo = () => { gsStoreRaw(kind)[k] = old; save(); render(); toast('Stats restored'); };
     if (typeof undoToast === 'function') undoToast(`Cleared your ${retLangName(k)} ${SP_TEXT[kind].noun} stats`, undo); else toast('Cleared');
   },
 });
