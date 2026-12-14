@@ -178,7 +178,8 @@ for (const [k, [emoji, name]] of Object.entries(GS_HIST)) { const qz = k === 'qu
   note: `Worked out from your saved games (the last ${typeof HISTORY_MAX !== 'undefined' ? HISTORY_MAX : 500} results of all games).${['tower', 'showdown', 'priceparty'].includes(k) ? ' With two players, both players’ answers count.' : k === 'wordtown' ? ' Only your answers count, not the computer’s.' : ''}` }; }
 const GS_KIND_OF = { speak: 'speech', listen: 'hearing', match: 'matching', sentence: 'sentence', builder: 'builder', numbers: 'numbers', ...Object.fromEntries(Object.keys(GS_HIST).map(k => [k, k])) };   // game → its word stats
 let gsCache = null;
-const GS_TYPES = () => ['quiz', 'quick', ...(typeof GAMES !== 'undefined' ? Object.keys(GAMES) : [])];   // the Stats page: quizzes first, then the games
+const gsUseQuick = () => S.settings?.gsQuick !== false;   // "Include Quick review" switch on the Stats page (on unless turned off)
+const GS_TYPES = () => ['quiz', 'quick', ...(typeof GAMES !== 'undefined' ? Object.keys(GAMES) : [])].filter(t => t !== 'quick' || gsUseQuick());   // the Stats page: quizzes first, then the games
 const gsInfo = type => (typeof GAMES !== 'undefined' && GAMES[type]) || { emoji: GS_HIST[type]?.[0] || '🎮', title: GS_HIST[type]?.[1] || type };
 /* the stats of one game: its own record, or (for the games above) the same shape worked out from the saved games */
 function gsStore(kind) {
@@ -326,6 +327,7 @@ function gsKnowHtml(counts, note) {
 function gsKnowAll() {
   const rank = { weak: 2, mid: 1, know: 0 }, best = new Map();
   for (const kind of Object.keys(SP_TEXT)) for (const lang of spLangs(kind)) {
+    if (kind === 'quick' && !gsUseQuick()) continue;
     const st = spStats(lang, kind); if (!st) continue;
     const byK = new Map(st.words.map(x => [x.k, x])), cards = new Map(S.cards.map(c => [c.id, c]));
     for (const [k, v] of gsKnowOf(st)) {
@@ -374,6 +376,7 @@ function gsAllHtml() {
   };
   return `${crumbs}<h2 style="margin-bottom:4px">📊 Stats</h2>${gsChips('all')}
     <p class="muted" style="margin:0 0 14px">Your quizzes, quick reviews and games, the newest first. Each one keeps track of which words you get right and which you keep missing.</p>
+    <label class="row small" style="gap:8px;margin:0 0 12px;cursor:pointer;width:fit-content"><input type="checkbox" data-act="gsQuickTog" ${gsUseQuick() ? 'checked' : ''}> Include ⚡ Quick review in these totals and charts</label>
     <section class="stats ret-stats">${tile(plays, 'Quizzes and games')}${tile(time ? gsTime(time) : '–', 'Time spent')}${tile(acc == null ? '–' : acc + '%', 'Average score', acc == null ? '' : scoreColor(acc))}${tile(weak, '🎯 Words to practice', weak ? 'var(--again)' : '')}</section>
     ${gsChartsHtml()}
     ${gsKnowHtml(gsKnowAll(), 'Every word your quizzes and games keep track of, counted once. <b>You know these</b>: right at least 3 times and nearly always. <b>Need practice</b>: missed often, until you get it right 3 times in a row. A word that needs practice anywhere counts as needing practice.')}
@@ -446,6 +449,7 @@ Object.assign(actions, {
   spOpen: el => go({ name: 'speakstats', kind: el.dataset.kind, deckId: el.dataset.id || undefined }),
   gsSentence: el => { const d = deckById(el.dataset.id); d ? startGame('sentence', d.id) : go({ name: 'home' }); },
   gsBuilder: el => { const d = deckById(el.dataset.id); d ? startSentenceBuilder(d.id) : go({ name: 'home' }); },
+  gsQuickTog: el => { S.settings.gsQuick = el.checked; save(); render(); },
   spKind: el => { view.kind = el.dataset.k; view.spWord = null; view.spAll = false; render(); },
   spSayIt: el => startSpeak(el.dataset.id),
   spLang: el => { view.spLang = el.dataset.k; view.spWord = null; view.spAll = false; render(); },
