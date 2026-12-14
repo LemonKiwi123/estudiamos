@@ -169,15 +169,17 @@ const SP_TEXT = {
     note: 'Numbers count the same in every mode: hearing, reading or writing 42 all go to “42”.' },
 };
 /* the other games keep no stats of their own: their tab is worked out from the saved games (🕘 history), which note every card answered */
-const GS_HIST = { runner: ['🐘', 'Elephant run'], tower: ['🧱', 'Word Tower'], showdown: ['🎤', 'Word Showdown'], millionaire: ['🥜', 'Peanut Millionaire'], priceparty: ['🏷️', 'Price Party'],
+const GS_HIST = { quiz: ['📝', 'Quizzes'], quick: ['⚡', 'Quick review'], runner: ['🐘', 'Elephant run'], tower: ['🧱', 'Word Tower'], showdown: ['🎤', 'Word Showdown'], millionaire: ['🥜', 'Peanut Millionaire'], priceparty: ['🏷️', 'Price Party'],
   wordtown: ['🎲', 'Word Town'], spinspell: ['🎡', 'Spin & Spell'], saga: ['🗡️', 'Lexicon Saga'], trails: ['🌿', 'Wordling Trails'] };
-for (const [k, [emoji, name]] of Object.entries(GS_HIST)) SP_TEXT[k] = { emoji, title: name, game: name, noun: name, open: 'games', hist: true, anyDeck: true, sounds: '',
-  none: 'this page will show which words you get right and which you miss', intro: `Which words you get right in <b>${emoji} ${esc(name)}</b>, from all your saved games. Every answer counts.`,
-  words: 'Different words asked', right: 'Answers right', first: 'Games with no mistakes', none1: 'nothing played', other: 'you answered', panel: `Answers right in ${name}`,
+for (const [k, [emoji, name]] of Object.entries(GS_HIST)) { const qz = k === 'quiz' || k === 'quick', what = k === 'quiz' ? 'quizzes' : k === 'quick' ? 'quick reviews' : 'games'; SP_TEXT[k] = { emoji, title: name, game: name, noun: name, open: qz ? 'openDeck' : 'games', hist: true, anyDeck: true, sounds: '', quiz: qz,
+  none: 'this page will show which words you get right and which you miss', intro: `Which words you get right in <b>${emoji} ${esc(name)}</b>, from all your saved ${what}. ${k === 'quick' ? 'Only your first try at each card counts.' : 'Every answer counts.'}`,
+  words: 'Different words asked', right: k === 'quick' ? 'Right on the first try' : 'Answers right', first: `${what.charAt(0).toUpperCase() + what.slice(1)} with no mistakes`, none1: 'nothing played', other: 'you answered', panel: `Answers right in ${name}`,
   strong: 'Words you’ve been asked at least 3 times, and nearly always got right, show up here.',
-  note: `Worked out from your saved games (the last ${typeof HISTORY_MAX !== 'undefined' ? HISTORY_MAX : 500} results of all games).${['tower', 'showdown', 'priceparty'].includes(k) ? ' With two players, both players’ answers count.' : k === 'wordtown' ? ' Only your answers count, not the computer’s.' : ''}` };
+  note: `Worked out from your saved games (the last ${typeof HISTORY_MAX !== 'undefined' ? HISTORY_MAX : 500} results of all games).${['tower', 'showdown', 'priceparty'].includes(k) ? ' With two players, both players’ answers count.' : k === 'wordtown' ? ' Only your answers count, not the computer’s.' : ''}` }; }
 const GS_KIND_OF = { speak: 'speech', listen: 'hearing', match: 'matching', sentence: 'sentence', builder: 'builder', numbers: 'numbers', ...Object.fromEntries(Object.keys(GS_HIST).map(k => [k, k])) };   // game → its word stats
 let gsCache = null;
+const GS_TYPES = () => ['quiz', 'quick', ...(typeof GAMES !== 'undefined' ? Object.keys(GAMES) : [])];   // the Stats page: quizzes first, then the games
+const gsInfo = type => (typeof GAMES !== 'undefined' && GAMES[type]) || { emoji: GS_HIST[type]?.[0] || '🎮', title: GS_HIST[type]?.[1] || type };
 /* the stats of one game: its own record, or (for the games above) the same shape worked out from the saved games */
 function gsStore(kind) {
   if (!GS_HIST[kind]) return S[kind];
@@ -260,7 +262,7 @@ views.speakstats = () => {
       ${T.hist ? '' : `<a data-act="spClear" data-k="${esc(lang)}" style="color:var(--again)">Clear my ${esc(retLangName(lang))} ${T.noun} stats</a>`}</p>`;
 };
 /* the tabs on top: every game together, then one per game with word stats */
-const gsChips = kind => `<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0 10px"><button type="button" class="btn sm ret-chip ${kind === 'all' ? 'on' : ''}" data-act="spKind" data-k="all">🎮 All games</button>${Object.entries(SP_TEXT).filter(([k, x]) => k === kind || !x.hist || spLangs(k).length).map(([k, x]) => `<button type="button" class="btn sm ret-chip ${k === kind ? 'on' : ''}" data-act="spKind" data-k="${k}">${x.emoji} ${x.title}</button>`).join('')}</div>`;
+const gsChips = kind => `<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0 10px"><button type="button" class="btn sm ret-chip ${kind === 'all' ? 'on' : ''}" data-act="spKind" data-k="all">📊 Everything</button>${Object.entries(SP_TEXT).filter(([k, x]) => k === kind || !x.hist || spLangs(k).length).map(([k, x]) => `<button type="button" class="btn sm ret-chip ${k === kind ? 'on' : ''}" data-act="spKind" data-k="${k}">${x.emoji} ${x.title}</button>`).join('')}</div>`;
 function gsGroupName(kind, k) {
   if (kind === 'numbers') return typeof NG_MODES !== 'undefined' && NG_MODES[k] ? `${NG_MODES[k].icon} ${NG_MODES[k].label}` : k;
   const n = typeof rsTagName === 'function' ? rsTagName(k, '') : k; return n.charAt(0).toUpperCase() + n.slice(1);
@@ -281,10 +283,10 @@ function gsGame(type) {
   out.best = out.scores.length ? Math.max(...out.scores) : null;
   return out;
 }
-/* 🥧 and 📅 for the Game stats page. A "game" is a saved result; Numbers & ABC counts its rounds and Sentence Builder each day you built sentences */
+/* 🥧 and 📅 for the Stats page. A "game" is a saved result; Numbers & ABC counts its rounds and Sentence Builder each day you built sentences */
 const GS_WEEKS = 12;
 function gsEvents() {
-  const ev = (S.history || []).filter(h => !isQuizResult(h) && typeof GAMES !== 'undefined' && GAMES[h.type]).map(h => ({ type: h.type, t: h.when, n: 1 }));
+  const types = new Set(GS_TYPES()), ev = (S.history || []).filter(h => types.has(h.type)).map(h => ({ type: h.type, t: h.when, n: 1 }));
   for (const L of Object.values(gsStore('numbers') || {})) for (const [day, v] of Object.entries(L.d || {})) if (v[2]) ev.push({ type: 'numbers', t: new Date(day + 'T12:00').getTime(), n: v[2] });
   const bDays = new Set(); for (const L of Object.values(S.builder || {})) for (const [day, v] of Object.entries(L.d || {})) if (v[2]) bDays.add(day);
   for (const day of bDays) ev.push({ type: 'builder', t: new Date(day + 'T12:00').getTime(), n: 1 });
@@ -293,9 +295,9 @@ function gsEvents() {
 /* colors: the 7 most played games get the chart colors (in the Games page order, so a game keeps its color while it stays in the top 7); the rest are "Other" */
 function gsSeries(ev) {
   const tot = new Map(); for (const e of ev) tot.set(e.type, (tot.get(e.type) || 0) + e.n);
-  const ranked = [...tot].filter(([, n]) => n).sort((a, b) => b[1] - a[1]), order = Object.keys(GAMES);
+  const ranked = [...tot].filter(([, n]) => n).sort((a, b) => b[1] - a[1]), order = GS_TYPES();
   const top = (ranked.length > 7 ? ranked.slice(0, 6) : ranked).map(([k]) => k).sort((a, b) => order.indexOf(a) - order.indexOf(b));
-  const series = top.map((k, i) => ({ k, name: GAMES[k].title, emoji: GAMES[k].emoji, n: tot.get(k), color: `var(--gs-c${i + 1})` }));
+  const series = top.map((k, i) => ({ k, name: gsInfo(k).title, emoji: gsInfo(k).emoji, n: tot.get(k), color: `var(--gs-c${i + 1})` }));
   const rest = ranked.filter(([k]) => !top.includes(k)); if (rest.length) series.push({ k: '@other', name: `Other (${rest.length} games)`, emoji: '🎮', n: rest.reduce((a, [, n]) => a + n, 0), color: 'var(--gs-other)', of: new Set(rest.map(([k]) => k)) });
   return series;
 }
@@ -343,25 +345,25 @@ function gsChartsHtml() {
   for (const e of ev) { if (e.t < start) continue; const w = weeks[Math.min(GS_WEEKS - 1, Math.floor((e.t - start) / (7 * DAY)))], s2 = gsSerOf(series, e.type); if (s2) w.set(s2.k, (w.get(s2.k) || 0) + e.n); }
   const sums = weeks.map(w => [...w.values()].reduce((a, b) => a + b, 0)), max = Math.max(1, ...sums), inRange = sums.reduce((a, b) => a + b, 0);
   const wkName = i => { const t = start + i * 7 * DAY; return `Week of ${new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`; };
-  const cols = weeks.map((w, i) => `<div class="gs-col" title="${wkName(i)}: ${sums[i]} game${sums[i] === 1 ? '' : 's'}"><div class="gs-stack" style="height:${sums[i] / max * 100}%">${series.filter(x => w.get(x.k)).map(x => `<span style="flex:${w.get(x.k)};background:${x.color}" title="${wkName(i)} · ${esc(x.name)}: ${w.get(x.k)}"></span>`).join('')}</div></div>`).join('');
+  const cols = weeks.map((w, i) => `<div class="gs-col" title="${wkName(i)}: ${sums[i]} played"><div class="gs-stack" style="height:${sums[i] / max * 100}%">${series.filter(x => w.get(x.k)).map(x => `<span style="flex:${w.get(x.k)};background:${x.color}" title="${wkName(i)} · ${esc(x.name)}: ${w.get(x.k)}"></span>`).join('')}</div></div>`).join('');
   const table = `<details class="gs-table"><summary class="muted small">Show as a table</summary><table><thead><tr><th>Week</th>${series.map(x => `<th>${x.emoji}</th>`).join('')}<th>All</th></tr></thead><tbody>${weeks.map((w, i) => sums[i] ? `<tr><td>${wkName(i)}</td>${series.map(x => `<td>${w.get(x.k) || ''}</td>`).join('')}<td><b>${sums[i]}</b></td></tr>` : '').join('')}</tbody></table></details>`;
   return `<div class="gs-viz gs-charts">
     <section class="panel"><h3>🥧 What you play</h3>${pie}</section>
-    <section class="panel"><h3>📅 Week by week</h3><p class="muted small" style="margin:2px 0 8px">Games played each week, the last ${GS_WEEKS} weeks${inRange ? '' : ' (none in that time)'}.</p>
+    <section class="panel"><h3>📅 Week by week</h3><p class="muted small" style="margin:2px 0 8px">Quizzes and games each week, the last ${GS_WEEKS} weeks${inRange ? '' : ' (none in that time)'}.</p>
       <div class="gs-time"><span class="gs-max muted small">${max}</span><div class="gs-cols">${cols}</div></div>
       <div class="row-between muted small"><span>${GS_WEEKS} weeks ago</span><span>This week</span></div>${inRange ? table : ''}</section>
     <p class="muted small" style="grid-column:1/-1;margin:0 4px">Numbers &amp; ABC counts each round, and Sentence Builder each day you built sentences. Hover or press a piece to see its number.</p></div>`;
 }
 function gsAllHtml() {
-  const d0 = deckById(view.deckId), types = typeof GAMES !== 'undefined' ? Object.keys(GAMES) : [];
+  const d0 = deckById(view.deckId), types = GS_TYPES();
   const all = types.map(gsGame), played = all.filter(g => g.plays || g.tries || g.last).sort((a, b) => b.last - a.last), never = all.filter(g => !played.includes(g));
-  const plays = all.reduce((a, g) => a + g.plays + (g.plays ? 0 : g.tries), 0), time = all.reduce((a, g) => a + g.time, 0), weak = all.reduce((a, g) => a + g.weak, 0);
+  const plays = gsEvents().reduce((a, e) => a + e.n, 0),   /* counted the same way as the pie */ time = all.reduce((a, g) => a + g.time, 0), weak = all.reduce((a, g) => a + g.weak, 0);
   const scores = all.flatMap(g => g.scores), acc = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
   const tile = (v, label, c) => `<div class="stat"><div class="n" style="${c ? `color:${c}` : ''}">${v}</div><div class="l">${label}</div></div>`;
-  const crumbs = d0 ? `<div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d0.id}">${esc(d0.name)}</a> / <a data-act="games" data-id="${d0.id}">Games</a> / Game stats</div>` : `<div class="crumbs"><a data-act="progress">Progress</a> / Game stats</div>`;
+  const crumbs = d0 ? `<div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d0.id}">${esc(d0.name)}</a> / <a data-act="games" data-id="${d0.id}">Games</a> / Stats</div>` : `<div class="crumbs"><a data-act="progress">Progress</a> / Stats</div>`;
   const row = g => {
-    const G = GAMES[g.type], T = g.kind && SP_TEXT[g.kind], unit = g.type === 'builder' ? 'sentence' : g.type === 'numbers' ? 'round' : 'game';
-    const count = g.plays ? `${g.plays} game${g.plays === 1 ? '' : 's'}` : g.tries ? `${g.tries} ${unit}${g.tries === 1 ? '' : 's'}` : 'Opened';
+    const G = gsInfo(g.type), T = g.kind && SP_TEXT[g.kind], unit = g.type === 'builder' ? 'sentence' : g.type === 'numbers' ? 'round' : 'game', many = g.type === 'quiz' ? 'quiz' : g.type === 'quick' ? 'review' : 'game';
+    const count = g.plays ? `${g.plays} ${many}${g.plays === 1 ? '' : many === 'quiz' ? 'zes' : 's'}` : g.tries ? `${g.tries} ${unit}${g.tries === 1 ? '' : 's'}` : 'Opened';
     const bits = [count, g.last ? `last ${gsAgo(g.last)}` : '', g.time ? gsTime(g.time) + ' played' : ''].filter(Boolean).join(' · ');
     const spark = g.scores.length > 1 ? `<div class="trend gs-spark" title="Your last ${Math.min(12, g.scores.length)} scores, oldest first">${g.scores.slice(0, 12).reverse().map(x => `<div class="bar" style="height:${Math.max(4, x)}%;background:${scoreColor(x)}"></div>`).join('')}</div>` : '';
     return `<div class="gs-game"><div class="row-between" style="gap:8px;align-items:flex-start"><div><b>${G.emoji} ${esc(G.title)}</b><div class="muted small">${bits}</div></div>
@@ -370,13 +372,13 @@ function gsAllHtml() {
       ${T && g.words ? `<div class="row-between small" style="gap:8px;margin-top:4px"><span class="muted">${g.words} word${g.words === 1 ? '' : 's'} tracked${g.weak ? ` · <b style="color:var(--again)">🎯 ${g.weak} to practice</b>` : ' · nothing to practice 🎉'}</span>
         <button type="button" class="btn sm" data-act="spKind" data-k="${g.kind}">${T.emoji} Strengths and weaknesses →</button></div>` : ''}</div>`;
   };
-  return `${crumbs}<h2 style="margin-bottom:4px">📊 Game stats</h2>${gsChips('all')}
-    <p class="muted" style="margin:0 0 14px">Every game you’ve played, the newest first. Games with 📊 word stats keep track of which words you get right and which you keep missing.</p>
-    <section class="stats ret-stats">${tile(plays, 'Games played')}${tile(time ? gsTime(time) : '–', 'Time in games')}${tile(acc == null ? '–' : acc + '%', 'Average score', acc == null ? '' : scoreColor(acc))}${tile(weak, '🎯 Words to practice', weak ? 'var(--again)' : '')}</section>
+  return `${crumbs}<h2 style="margin-bottom:4px">📊 Stats</h2>${gsChips('all')}
+    <p class="muted" style="margin:0 0 14px">Your quizzes, quick reviews and games, the newest first. Each one keeps track of which words you get right and which you keep missing.</p>
+    <section class="stats ret-stats">${tile(plays, 'Quizzes and games')}${tile(time ? gsTime(time) : '–', 'Time spent')}${tile(acc == null ? '–' : acc + '%', 'Average score', acc == null ? '' : scoreColor(acc))}${tile(weak, '🎯 Words to practice', weak ? 'var(--again)' : '')}</section>
     ${gsChartsHtml()}
-    ${gsKnowHtml(gsKnowAll(), 'Every word your games keep track of, counted once. <b>You know these</b>: right at least 3 times and nearly always. <b>Need practice</b>: missed often, until you get it right 3 times in a row. A word that needs practice in any game counts as needing practice.')}
-    ${played.length ? `<section class="panel gs-list" style="margin-top:16px">${played.map(row).join('')}</section>` : '<div class="panel" style="margin-top:16px"><p class="muted" style="margin:0">No games yet. Open a deck’s Games page and play one!</p></div>'}
-    ${never.length ? `<p class="muted small" style="margin:12px 4px 0">Not played yet: ${never.map(g => `${GAMES[g.type].emoji} ${esc(GAMES[g.type].title)}`).join(' · ')}</p>` : ''}`;
+    ${gsKnowHtml(gsKnowAll(), 'Every word your quizzes and games keep track of, counted once. <b>You know these</b>: right at least 3 times and nearly always. <b>Need practice</b>: missed often, until you get it right 3 times in a row. A word that needs practice anywhere counts as needing practice.')}
+    ${played.length ? `<section class="panel gs-list" style="margin-top:16px">${played.map(row).join('')}</section>` : '<div class="panel" style="margin-top:16px"><p class="muted" style="margin:0">Nothing yet. Take a quiz or play a game from one of your decks!</p></div>'}
+    ${never.length ? `<p class="muted small" style="margin:12px 4px 0">Not played yet: ${never.map(g => `${gsInfo(g.type).emoji} ${esc(gsInfo(g.type).title)}`).join(' · ')}</p>` : ''}`;
 }
 { const st = document.createElement('style');
   st.textContent = `.gs-list{display:grid;gap:0;padding-top:4px;padding-bottom:4px}.gs-game{padding:12px 0;border-top:1px solid var(--border)}.gs-game:first-child{border-top:0}
@@ -398,7 +400,7 @@ function gsAllHtml() {
   document.head.appendChild(st); }
 /* on the Progress page */
 function spPanel() {
-  const all = `<section class="panel" style="margin-top:16px"><div class="row-between"><h3>🎮 Game stats</h3><button type="button" class="btn sm" data-act="spOpen" data-kind="all">Every game →</button></div><p class="muted small" style="margin:6px 0 0">How often and how well you play each game, and the words each one shows you need to practice.</p></section>`;
+  const all = `<section class="panel" style="margin-top:16px"><div class="row-between"><h3>📊 Stats</h3><button type="button" class="btn sm" data-act="spOpen" data-kind="all">Open Stats →</button></div><p class="muted small" style="margin:6px 0 0">Your quizzes, quick reviews and games: how often, how well, and the words to practice.</p></section>`;
   if (view.subj && !['lang', '@all'].includes(view.subj)) return all;
   return all + Object.keys(SP_TEXT).filter(k => !SP_TEXT[k].hist).map(spPanelOf).join('');
 }

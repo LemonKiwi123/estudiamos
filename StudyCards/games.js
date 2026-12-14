@@ -303,7 +303,7 @@ views.games = () => {
     <div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d.id}">${esc(d.name)}</a> / Games</div>
     <h2 style="margin-bottom:4px">Memory games</h2>
     <div class="row-between" style="gap:10px;flex-wrap:wrap;margin:0 0 18px"><p class="muted" style="margin:0">Practice with the cards in “${esc(d.name)}”. Games don’t change your study schedule. The ones you played last come first.</p>
-      <button type="button" class="btn" data-act="spOpen" data-kind="all" data-id="${d.id}">📊 Game stats</button></div>
+      <button type="button" class="btn" data-act="spOpen" data-kind="all" data-id="${d.id}">📊 Stats</button></div>
     ${friendTip('monkey', 'games')}
     <div class="game-grid">${gameOrder(Object.entries(GAMES).filter(([k]) => typeof gameFitsSubject !== 'function' || gameFitsSubject(k, d)), av).map(([k, g]) => `
       <article class="game-card"><div class="emoji">${k === 'runner' ? (mascot(40) || g.emoji) : g.emoji}${gamePlayed(k) ? `<span class="game-ago muted">${gameAgo(gamePlayed(k))}</span>` : ''}</div><h3>${g.title}</h3>

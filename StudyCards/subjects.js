@@ -199,7 +199,7 @@ function subjProgressHtml() {
         ${subjProgressHtml()}
         <div class="row" style="gap:8px;margin-top:16px;flex-wrap:wrap">
           <button type="button" class="btn" data-act="progSubject" data-k="@all">📊 All subjects together</button>
-          <button type="button" class="btn" data-act="spOpen" data-kind="all">🎮 Game stats</button>
+          <button type="button" class="btn" data-act="spOpen" data-kind="all">📊 Stats</button>
           ${S.decks.length ? `<button type="button" class="btn ghost" data-act="subjectSort">🏷️ Sort decks into subjects</button>` : ''}</div>`;
     }
     const back = `<button type="button" class="btn sm" data-act="progSubject" data-k="">← All subjects</button>`;
