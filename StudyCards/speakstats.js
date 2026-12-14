@@ -302,7 +302,16 @@ views.speakstats = () => {
       ${`<a data-act="spClear" data-k="${esc(lang)}" style="color:var(--again)">Clear my ${esc(retLangName(lang))} ${T.noun} stats${gsDeck() ? ' for this deck' : ''}</a>`}</p>`;
 };
 /* the tabs on top: every game together, then one per game with word stats */
-const gsChips = kind => `<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0 10px"><button type="button" class="btn sm ret-chip ${kind === 'all' ? 'on' : ''}" data-act="spKind" data-k="all">📊 Everything</button>${Object.entries(SP_TEXT).filter(([k, x]) => k === kind || !x.hist || spLangs(k).length).map(([k, x]) => `<button type="button" class="btn sm ret-chip ${k === kind ? 'on' : ''}" data-act="spKind" data-k="${k}">${x.emoji} ${x.title}</button>`).join('')}</div>`;
+const gsChips = kind => `<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0 10px"><button type="button" class="btn sm ret-chip ${kind === 'all' ? 'on' : ''}" data-act="spKind" data-k="all">📊 Everything</button>${gsByRecent(Object.entries(SP_TEXT).filter(([k, x]) => k === kind || !x.hist || spLangs(k).length)).map(([k, x]) => `<button type="button" class="btn sm ret-chip ${k === kind ? 'on' : ''}" data-act="spKind" data-k="${k}">${x.emoji} ${x.title}</button>`).join('')}</div>`;
+/* the tabs go in the order you last used them, the most recent first, on computers and phones (games, quizzes and quick reviews alike); ones never used keep their usual order at the end */
+function gsByRecent(list) {
+  const last = new Map();
+  for (const type of ['quiz', 'quick', ...(typeof GAMES !== 'undefined' ? Object.keys(GAMES) : [])]) {
+    const k = GS_KIND_OF[type]; if (!k) continue;
+    const t = gsGame(type).last || 0; if (t > (last.get(k) || 0)) last.set(k, t);
+  }
+  return list.map((x, i) => [x, last.get(x[0]) || 0, i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]);
+}
 function gsGroupName(kind, k) {
   if (kind === 'numbers') return typeof NG_MODES !== 'undefined' && NG_MODES[k] ? `${NG_MODES[k].icon} ${NG_MODES[k].label}` : k;
   const n = typeof rsTagName === 'function' ? rsTagName(k, '') : k; return n.charAt(0).toUpperCase() + n.slice(1);
