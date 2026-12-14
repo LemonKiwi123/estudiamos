@@ -2621,10 +2621,29 @@ function whenVoices(fn) {
   const start = Date.now(), again = () => { loadVoices(); if (voices.length || Date.now() - start > 1500) fn(); else voiceWait = setTimeout(again, 100); };
   voiceWait = setTimeout(again, 100);
 }
+/* "nosotros/as" is read "nosotros, nosotras", "cansado/a" "cansado, cansada", "profesor/a" "profesor, profesora", "francés/esa"
+   "francés, francesa". Only for Spanish, Portuguese, Italian, Catalan and Galician, and only when the part after the slash is
+   shorter than the word and looks like an ending (so "el/la", "lo/la" and "perro/can" stay two words) */
+const TTS_FORMS = new Set(['es', 'pt', 'it', 'ca', 'gl']);
+function ttsBothForms(text, lang) {
+  if (!TTS_FORMS.has(String(lang || '').slice(0, 2).toLowerCase())) return text;
+  const bare = x => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), V = /[aeiouáéíóúàèìòùâêôãõü]/i, shape = x => [...x].map(c => V.test(c) ? 'V' : 'C').join('');
+  const noAccent = x => x.normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC');
+  return String(text).replace(/(?<![\p{L}\/])(\p{L}+)\/(\p{L}{1,3})(?![\p{L}\/])/gu, (all, base, suf) => {
+    if (suf.length >= base.length || base.length < 2 || !V.test(suf[0])) return all;   // endings start with a vowel: -a, -as, -esa, -ora…
+    let other = '';
+    for (let k = Math.min(suf.length - 1, 3); k >= 2 && !other; k--) if (bare(base).endsWith(bare(suf.slice(0, k)))) other = base.slice(0, base.length - k) + suf;   // francés/esa
+    if (!other && shape(base.slice(-suf.length)) === shape(suf)) other = base.slice(0, base.length - suf.length) + suf;   // nosotros/as, cansado/a
+    if (!other && !/^(a|as|e|es|o|os)$/i.test(suf)) return all;
+    if (!other) other = (/[áéíóú][ns]$/i.test(base) ? base.slice(0, -2) + noAccent(base.slice(-2)) : base) + suf;   // profesor/a, inglés/a
+    return `${base}, ${other}`;
+  });
+}
 function speak(text, lang, rateMul = 1) {
   if (!text || !lang || !('speechSynthesis' in window)) return;
   const d = ttsDeck();
   if (d && d.tts === false) return;
+  text = ttsBothForms(text, lang);
   const clean = String(text).replace(/\([^)]*\)/g, ' ').replace(/[\/|]/g, ', ').trim() || text;
   speechSynthesis.cancel();
   whenVoices(() => {
