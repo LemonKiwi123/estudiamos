@@ -13,6 +13,15 @@ const proLogo = (acc = 'blue') => `<svg viewBox="0 0 256 256" width="34" height=
 let lookShown = null;
 function applyLook() {
   showLook(lookPro(), accentOf(lookProfile()));
+  shortcutIcons();
+}
+/* on the PC itself: the Desktop, Start menu and taskbar shortcuts get the icon in this profile's theme color (shortcuts.js, on the server) */
+let iconAsked = null;
+function shortcutIcons() {
+  const p = currentProfile();
+  if (!p || view.name === 'profiles' || accentPreview || !/Windows/.test(navigator.userAgent) || !/^https?:$/.test(location.protocol) || !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+  const color = accentOf(p); if (iconAsked === color) return; iconAsked = color;
+  fetch('/api/shortcut-icon', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ color }) }).catch(() => { iconAsked = null; });
 }
 function showLook(pro, acc) {
   document.body?.classList.toggle('look-pro', pro);
@@ -109,6 +118,7 @@ async function enterProfile(id) {
 }
 function lockApp() { if (idbTimer) { clearTimeout(idbTimer); writeState(); } if ('speechSynthesis' in window) speechSynthesis.cancel(); view = { name: 'profiles' }; render(); }
 
+const layoutKey = () => phoneSize() ? 'phoneLayout' : 'deskLayout';   // phones and computers each have their own layout setting (layout.js)
 function profileDialog(p, { setup = false } = {}) {
   const isNew = !p;
   const prof = p || { id: 'p' + uid(), name: '', color: AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)], avatar: false, pin: null };
@@ -139,7 +149,10 @@ function profileDialog(p, { setup = false } = {}) {
       </div>
       <label class="field">Username<input name="name" id="pfName" required maxlength="40" value="${esc(prof.name)}" placeholder="Your name"></label>
       ${setup || prof.id === currentProfileId ? `<div class="field">Light or dark mode <span class="hint muted">(also in Settings → Appearance)</span>
-        <div class="seg" style="margin-top:6px">${[['light', '☀️ Light'], ['dark', '🌙 Dark'], ['system', '💻 Match device']].map(([v, l]) => `<label><input type="radio" name="pfTheme" value="${v}" ${(S.settings.theme || 'system') === v ? 'checked' : ''}>${l}</label>`).join('')}</div></div>` : ''}
+        <div class="seg" style="margin-top:6px">${[['light', '☀️ Light'], ['dark', '🌙 Dark'], ['system', '💻 Match device']].map(([v, l]) => `<label><input type="radio" name="pfTheme" value="${v}" ${(S.settings.theme || 'system') === v ? 'checked' : ''}>${l}</label>`).join('')}</div></div>
+      <div class="field">Layout <span class="hint muted">(${phoneSize() ? 'on phones' : 'on computers and tablets'}; also in Settings)</span>
+        <div class="seg" style="margin-top:6px">${[['simple', 'Simple'], phoneSize() ? ['desktop', 'Desktop portable'] : ['full', 'Detailed']].map(([v, l]) => `<label><input type="radio" name="pfLayout" value="${v}" ${(S.settings[layoutKey()] || 'simple') === v ? 'checked' : ''}>${l}</label>`).join('')}</div>
+        <div class="muted small" style="margin-top:6px;font-weight:400">Simple: a short plan for today, four tabs and a plain background. ${phoneSize() ? 'Desktop portable' : 'Detailed'}: the full home page and menu, with your background theme.</div></div>` : ''}
       <div class="field">Background theme <span class="hint muted">(click one to preview it, or use your own picture)</span>${scenePicker(prof.scene || 'meadow', prof.id)}</div>
       <div class="field">Theme color <span class="hint muted">(buttons, links and the logo)</span>${accentPicker(prof)}</div>
       <div class="row" style="gap:10px;align-items:center"><button type="button" class="btn" id="themeDefault">↩️ Default theme</button><span class="muted small">Puts the Meadow background and the blue back. Save to keep it.</span></div>
@@ -202,6 +215,7 @@ function profileDialog(p, { setup = false } = {}) {
       const pin = f.pin.value, pin2 = f.pin2.value, accent = f.accent?.value;
       if (pin && !/^\d{4,8}$/.test(pin)) { toast('The PIN must be 4–8 digits'); return false; }
       if (pin !== pin2) { toast('The two PINs don’t match'); return false; }
+      if (f.pfLayout && f.pfLayout.value !== (S.settings[layoutKey()] || 'simple')) { S.settings[layoutKey()] = f.pfLayout.value; save(); }   // the page is drawn again below
       (async () => {
         const prevScene = prof.scene || 'meadow';
         prof.name = name; prof.color = f.color.value || prof.color; prof.scene = f.scene?.value || prevScene;

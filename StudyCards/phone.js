@@ -4,7 +4,7 @@
    - 🗂️ Decks: your folders and decks on their own page, one slim row each. Everything else is in the ⋯ menus.
    - A bar at the bottom (Today, Decks, Games, More) instead of the menu that scrolled sideways.
    Settings → Phone layout switches back to the desktop pages ("Desktop portable").
-   Tablets and computers get the same pages too (Settings → Computer layout → Full has the big home page and side menu), with the bar
+   Tablets and computers get the same pages too (Settings → Computer layout → Detailed has the big home page and side menu), with the bar
    at the top of the window (deskSimple() in layout.js, "Simple layout on a computer" in index.html). phoneUI() is in layout.js too. Loaded near the end, after subjects.js. */
 
 /* ---------- Today's plan ---------- */
@@ -165,7 +165,7 @@ function phMoreOpen() {
   const tiles = [...document.querySelectorAll('header.top nav button')].filter(b => !b.hidden && b.dataset.nav !== 'home')
     .map(b => `<button type="button" class="phm-tile${b.classList.contains('on') ? ' on' : ''}${b.classList.contains('dot') ? ' dot' : ''}" data-act="${b.dataset.act}"><span class="phm-i" aria-hidden="true">${b.querySelector('.ni').innerHTML}</span>${esc(b.querySelector('.nt').textContent)}</button>`);
   tiles.splice(-1, 0, '<button type="button" class="phm-tile" data-act="streakCalendar"><span class="phm-i" aria-hidden="true">📅</span>Calendar</button>');   // before Settings
-  s.innerHTML = `<div class="phm-sheet"><div class="phm-head"><h2>More</h2><button type="button" class="icon-btn" data-phm-close aria-label="Close">✕</button></div><div class="phm-tiles">${tiles.join('')}</div><button type="button" class="phm-row" data-act="${deskSimple() ? 'deskLayout' : 'phLayout'}" data-k="${deskSimple() ? 'full' : 'desktop'}"><span class="phm-t"><b>🖥️ Use the ${deskSimple() ? 'full' : 'desktop portable'} layout</b><span class="small">The full home page and menu, as before</span></span><span class="phm-go" aria-hidden="true">›</span></button>${cmLinksHtml()}</div>`;
+  s.innerHTML = `<div class="phm-sheet"><div class="phm-head"><h2>More</h2><button type="button" class="icon-btn" data-phm-close aria-label="Close">✕</button></div><div class="phm-tiles">${tiles.join('')}</div><button type="button" class="phm-row" data-act="${deskSimple() ? 'deskLayout' : 'phLayout'}" data-k="${deskSimple() ? 'full' : 'desktop'}"><span class="phm-t"><b>🖥️ Use the ${deskSimple() ? 'detailed' : 'desktop portable'} layout</b><span class="small">The full home page and menu, as before</span></span><span class="phm-go" aria-hidden="true">›</span></button>${cmLinksHtml()}</div>`;
   s.showModal();
 }
 { const home = actions.home;
@@ -174,7 +174,7 @@ function phMoreOpen() {
     phDecks: () => go({ name: 'home', decks: true }),
     phAdd: el => popMenu(el, [['🗂️ New deck', 'newDeck'], ['📁 New folder', 'newFolder'], ['📥 Import file…', 'importFile']]),
     phLayout: el => { S.settings.phoneLayout = el.dataset.k; save(); go({ name: 'home', today: true }); toast(el.dataset.k === 'desktop' ? 'Desktop portable layout. You can switch back in Settings' : 'Simple phone layout is on'); },
-    deskLayout: el => { S.settings.deskLayout = el.dataset.k; save(); go({ name: 'home', today: true }); toast('Full layout. You can switch back in Settings'); },
+    deskLayout: el => { S.settings.deskLayout = el.dataset.k; save(); go({ name: 'home', today: true }); toast('Detailed layout. You can switch back in Settings'); },
     phBoxes: () => { phBoxesOpen = !phBoxesOpen; render(); if (phBoxesOpen) document.querySelector('.phm-boxes')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
     phWeak: el => { view.kind = el.dataset.kind; view.deckId = el.dataset.id; return spPractice(el.dataset.k); },
     phTab: el => {
@@ -187,8 +187,8 @@ function phMoreOpen() {
 /* Settings → Computer layout and Phone layout, under Appearance */
 { const base = views.settings, mark = '<div class="set-row"><div><b>Background theme and theme color</b>';
   views.settings = function () {
-    return base.apply(this, arguments).replace(mark, () => `${PHONE_SCREEN ? '' : `<div class="set-row"><div><b>Computer layout</b><div class="muted small">Simple is like the phone version: a short plan for today, four tabs at the top, and a plain background with dark line icons. Full has the side menu and everything on the home page. This only changes computers and tablets.</div></div>
-      <div class="ctl"><select class="inp" id="setDeskLayout" aria-label="Computer layout" style="margin:0;min-width:120px"><option value="simple">Simple</option><option value="full" ${S.settings.deskLayout === 'full' ? 'selected' : ''}>Full</option></select></div></div>
+    return base.apply(this, arguments).replace(mark, () => `${PHONE_SCREEN ? '' : `<div class="set-row"><div><b>Computer layout</b><div class="muted small">Simple is like the phone version: a short plan for today, four tabs at the top, and a plain background with dark line icons. Detailed has the side menu and everything on the home page. This only changes computers and tablets.</div></div>
+      <div class="ctl"><select class="inp" id="setDeskLayout" aria-label="Computer layout" style="margin:0;min-width:120px"><option value="simple">Simple</option><option value="full" ${S.settings.deskLayout === 'full' ? 'selected' : ''}>Detailed</option></select></div></div>
       `}<div class="set-row"><div><b>Phone layout</b><div class="muted small">Simple opens on a short plan for today, with a bar at the bottom. Desktop portable shows the full home page and menu, like on a computer. This only changes phones.</div></div>
       <div class="ctl"><select class="inp" id="setPhoneLayout" aria-label="Phone layout" style="margin:0;min-width:120px"><option value="simple">Simple</option><option value="desktop" ${phoneClassic() ? 'selected' : ''}>Desktop portable</option></select></div></div>
       ${phoneClassic() ? '' : `<div class="set-row"><div><b>Phone style</b><div class="muted small">Eggshell gives the simple phone layout a plain background and dark line icons. My own uses your background theme and the icons you chose here. This only changes phones.</div></div>

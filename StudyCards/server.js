@@ -109,6 +109,7 @@ function who(req, url) {
 }
 
 /* ---------- Pairing ---------- */
+let iconJob = Promise.resolve();   // see /api/shortcut-icon
 let pairCode = null;   // { code, until, tries }
 function newPairCode() { pairCode = { code: String(crypto.randomInt(0, 1e6)).padStart(6, '0'), until: Date.now() + 10 * 60e3, tries: 0 }; return pairCode; }
 
@@ -345,6 +346,12 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true });
   }
   if (p.startsWith('/api/update/')) return Updater.handle(p, req, res, send, readBody);
+  if (p === '/api/shortcut-icon' && req.method === 'POST') {   // the Desktop, Start menu and taskbar shortcuts follow the theme color. A test server (another port) leaves the real ones alone
+    const b = await readJsonBody(req), test = process.env.ESTUDIAR_SHORTCUTS;
+    if (!['blue', 'orange', 'red'].includes(b.color)) return send(res, 400, { error: 'bad color' });
+    iconJob = iconJob.then(() => test || PORT === 5178 ? require('./shortcuts.js').setColor(APP, b.color, test ? [test] : null) : 0).catch(e => { console.error(e); return 0; });   // one at a time
+    return send(res, 200, { ok: true, changed: await iconJob });
+  }
   if (p === '/api/tailscale') return send(res, 200, await tsStatus());
   if (p === '/api/tailscale/serve' && req.method === 'POST') { const r = await tsServe(); return send(res, 200, { ...r, status: await tsStatus() }); }
   if (p === '/api/mail/off' && req.method === 'POST') { mail.off(); return send(res, 200, { ok: true }); }
@@ -382,7 +389,7 @@ function serveStatic(req, res, url) {
   let rel = decodeURIComponent(url.pathname);
   if (rel === '/' || rel === '') rel = '/index.html';
   const file = path.normalize(path.join(APP, rel));
-  if (!file.startsWith(APP + path.sep) || /[\\/]\.|(server|mailer|updater)\.js$|\.(cmd|ps1|vbs)$/i.test(rel)) return send(res, 404, 'Not found');
+  if (!file.startsWith(APP + path.sep) || /[\\/]\.|(server|mailer|updater|shortcuts)\.js$|\.(cmd|ps1|vbs)$/i.test(rel)) return send(res, 404, 'Not found');
   fs.readFile(file, (e, data) => {
     if (e) return send(res, 404, 'Not found');
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });

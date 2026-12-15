@@ -12,11 +12,15 @@ function New-Round([float]$x, [float]$y, [float]$w, [float]$h, [float]$d) {   # 
   $p.AddArc($x + $w - $d, $y + $h - $d, $d, $d, 0, 90); $p.AddArc($x, $y + $h - $d, $d, $d, 90, 90)
   $p.CloseFigure(); return $p
 }
+# The theme colors (themes.js): fade from top to bottom, and the lines on the card. Only the Windows icon comes in all three.
+$looks = [ordered]@{ blue = '#3b82f6', '#254fd6', '#2563eb'; orange = '#f0692c', '#c43c08', '#d9480f'; red = '#f2454e', '#bf1420', '#e0202b' }
+$script:look = $looks.blue
+function Hex([string]$h) { [System.Drawing.ColorTranslator]::FromHtml($h) }
 # $full: the blue goes all the way to the edges, for phones that cut the icon into their own shape
 function Draw-Icon($g, [float]$x0, [float]$y0, [float]$s, [bool]$full) {
   $f = $s / 256.0
   $rect = New-Object System.Drawing.RectangleF $x0, ($y0 - 1), $s, ($s + 2)
-  $fade = New-Object System.Drawing.Drawing2D.LinearGradientBrush $rect, ([System.Drawing.Color]::FromArgb(59, 130, 246)), ([System.Drawing.Color]::FromArgb(37, 79, 214)), 90
+  $fade = New-Object System.Drawing.Drawing2D.LinearGradientBrush $rect, (Hex $script:look[0]), (Hex $script:look[1]), 90
   if ($full) { $g.FillRectangle($fade, $x0, $y0, $s, $s) } else { $g.FillPath($fade, (New-Round ($x0 + 8 * $f) ($y0 + 8 * $f) (240 * $f) (240 * $f) (56 * $f))) }
   # the cards, on a 38 x 38 grid (the same drawing as the logo in the app)
   $k = 5.91 * $f; $ox = $x0 + 10.65 * $f; $oy = $y0 + 13.65 * $f
@@ -27,7 +31,7 @@ function Draw-Icon($g, [float]$x0, [float]$y0, [float]$s, [bool]$full) {
   $g.FillPath($back, (New-Round ($ox + 9 * $k) ($oy + 6 * $k) (22 * $k) (26 * $k) (8 * $k)))
   $g.Transform = $was
   $g.FillPath([System.Drawing.Brushes]::White, (New-Round ($ox + 7 * $k) ($oy + 7 * $k) (22 * $k) (26 * $k) (8 * $k)))
-  $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(37, 99, 235)), ([Math]::Max(1.0, 2.3 * $k))
+  $pen = New-Object System.Drawing.Pen (Hex $script:look[2]), ([Math]::Max(1.0, 2.3 * $k))
   $pen.StartCap = 'Round'; $pen.EndCap = 'Round'
   foreach ($l in @(@(15, 24), @(20, 24), @(25, 19))) { $g.DrawLine($pen, $ox + 12 * $k, $oy + $l[0] * $k, $ox + $l[1] * $k, $oy + $l[0] * $k) }
 }
@@ -57,15 +61,19 @@ if ($App) {
   # full squares: iPhone home screen (180) and Android (mask), which cut the corners themselves
   [System.IO.File]::WriteAllBytes((Join-Path $dir 'icon-180.png'), (New-Png 180 180 180 $true))
   foreach ($n in 192, 512) { [System.IO.File]::WriteAllBytes((Join-Path $dir "icon-mask-$n.png"), (New-Png $n $n $n $true)) }
-  # the Windows icon: every size in one file
-  $sizes = 16, 20, 24, 32, 40, 48, 64, 256; $pngs = @(); foreach ($s in $sizes) { $pngs += ,(New-Png $s $s $s $false) }
-  $ms = New-Object System.IO.MemoryStream; $bw = New-Object System.IO.BinaryWriter $ms
-  $bw.Write([uint16]0); $bw.Write([uint16]1); $bw.Write([uint16]$sizes.Count); $at = 6 + 16 * $sizes.Count
-  for ($i = 0; $i -lt $sizes.Count; $i++) {
-    $b = [byte]($sizes[$i] % 256); $bw.Write($b); $bw.Write($b); $bw.Write([uint16]0); $bw.Write([uint16]1); $bw.Write([uint16]32)
-    $bw.Write([uint32]$pngs[$i].Length); $bw.Write([uint32]$at); $at += $pngs[$i].Length
+  # the Windows icon: every size in one file, for each theme color (the app switches the shortcuts between them, see shortcuts.js)
+  foreach ($name in $looks.Keys) {
+    $script:look = $looks[$name]
+    $sizes = 16, 20, 24, 32, 40, 48, 64, 256; $pngs = @(); foreach ($s in $sizes) { $pngs += ,(New-Png $s $s $s $false) }
+    $ms = New-Object System.IO.MemoryStream; $bw = New-Object System.IO.BinaryWriter $ms
+    $bw.Write([uint16]0); $bw.Write([uint16]1); $bw.Write([uint16]$sizes.Count); $at = 6 + 16 * $sizes.Count
+    for ($i = 0; $i -lt $sizes.Count; $i++) {
+      $b = [byte]($sizes[$i] % 256); $bw.Write($b); $bw.Write($b); $bw.Write([uint16]0); $bw.Write([uint16]1); $bw.Write([uint16]32)
+      $bw.Write([uint32]$pngs[$i].Length); $bw.Write([uint32]$at); $at += $pngs[$i].Length
+    }
+    foreach ($p in $pngs) { $bw.Write([byte[]]$p) }
+    $bw.Flush(); [System.IO.File]::WriteAllBytes((Join-Path $dir $(if ($name -eq 'blue') { 'estudiar.ico' } else { "estudiar-$name.ico" })), $ms.ToArray())
   }
-  foreach ($p in $pngs) { $bw.Write([byte[]]$p) }
-  $bw.Flush(); [System.IO.File]::WriteAllBytes((Join-Path $dir 'estudiar.ico'), $ms.ToArray())
+  $script:look = $looks.blue
   Write-Output "App icons saved in $dir"
 }
