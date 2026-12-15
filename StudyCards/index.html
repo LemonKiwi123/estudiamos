@@ -1005,7 +1005,9 @@ table.cards td.txt .cell>:not(.rich):not(.speak){order:3}
 .progress div{height:100%;background:var(--accent);border-radius:99px;transition:width .25s}
 .options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 .opt{border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:14px 14px;text-align:left;cursor:pointer;font-size:16px;display:flex;gap:10px;align-items:center}
-.opt:hover:not(:disabled){border-color:var(--accent)}
+/* pointing at an answer: gray, never the theme color. In red or orange it looks like the game is marking that answer */
+@media (hover:hover){ :is(.opt,.mtile:not(.sel,.right,.wrong),.tile):hover:not(:disabled){border-color:color-mix(in srgb,var(--text) 45%,var(--surface))}
+.run-opts:not(.moved) .opt:hover:not(:disabled,.correct,.wrong){border-color:var(--border)} }
 .opt .k{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--surface2);font-size:12px;color:var(--muted);flex:none}
 .opt.correct{background:var(--ok-bg);border-color:var(--good)}
 .opt.wrong{background:var(--bad-bg);border-color:var(--again)}
@@ -1126,7 +1128,6 @@ ul[data-list=bullet]{list-style-type:disc} ul[data-list=dash]{list-style-type:'â
 .match{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 .match .col{display:flex;flex-direction:column;gap:10px}
 .mtile{border:1px solid var(--border);border-bottom-width:3px;border-radius:12px;background:var(--surface);padding:14px;font-size:17px;cursor:pointer;text-align:center;min-height:56px;transition:transform .1s,background .15s,opacity .3s}
-.mtile:hover:not(:disabled){border-color:var(--accent)}
 .mtile.sel{border-color:var(--accent);background:var(--accent-soft)}
 .mtile.done{opacity:0;pointer-events:none}
 .mtile.wrong{border-color:var(--again);background:var(--bad-bg);animation:shake .35s}
@@ -1134,7 +1135,6 @@ ul[data-list=bullet]{list-style-type:disc} ul[data-list=dash]{list-style-type:'â
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
 .tile{min-width:44px;height:46px;padding:0 14px;border:1px solid var(--border);border-bottom-width:3px;border-radius:10px;background:var(--surface);font-size:18px;cursor:pointer}
-.tile:hover:not(:disabled){border-color:var(--accent)}
 .tile.used{visibility:hidden}
 .tile:disabled{cursor:default}
 .answer-line{min-height:66px;border-bottom:2px dashed var(--border);display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:flex-end;padding:8px 0;margin:18px 0 14px}

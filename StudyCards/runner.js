@@ -134,6 +134,8 @@ function updateRunUI(flash) {
   }
   if (run.shown === o) return;
   run.shown = o;
+  // new answers can appear right under a mouse that's lying still: no hover outline until it moves, so none of them looks picked out
+  oEl.classList.remove('moved'); oEl.onpointermove = e => { if (e.movementX || e.movementY) oEl.classList.add('moved'); };
   const d = deckById(run.deckId);
   qEl.innerHTML = `What does <b class="run-word">${esc(o.card.front)}</b> mean? ${speakBtn(o.card.front, d.frontLang)}`;
   oEl.innerHTML = o.opts.map((t, i) => `<button type="button" class="opt" data-act="runPick" data-i="${i}"><span class="k">${i + 1}</span><span>${esc(t)}</span></button>`).join('');
