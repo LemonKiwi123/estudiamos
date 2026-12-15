@@ -141,7 +141,7 @@ main{max-width:920px;margin:0 auto;padding:22px 16px 80px}
 .avatar-btn:hover{box-shadow:0 0 0 3px var(--accent-soft)}
 header .inner{position:relative}
 .pmenu{position:absolute;right:16px;top:52px;z-index:20;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:8px;min-width:230px;display:flex;flex-direction:column}
-.pmenu[hidden]{display:none}
+.pmenu[hidden]{display:none} header.top:has(.pmenu:not([hidden])){z-index:30}   /* an open menu goes over everything that sticks to the top of the page, like the character in Customize avatar */
 nav button[hidden]{display:none!important}
 .pmenu .pm-head{display:flex;gap:10px;align-items:center;padding:6px 8px 10px;border-bottom:1px solid var(--border);margin-bottom:6px}
 .pmenu button{border:0;background:none;text-align:left;padding:9px 10px;border-radius:9px;cursor:pointer}
