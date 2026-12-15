@@ -2306,9 +2306,24 @@ body:has(#bulkBar.show) .math-fab{bottom:84px}
 .math-pop .mk.num{font-size:16px}
 .math-pop .minput{font-size:22px}
 @media (max-width:760px){ .math-pop{right:12px;left:12px;width:auto;bottom:74px} }
+/* while the app is starting: last time's background, and no menu until your profile is open */
+html.booting header.top nav{display:none} html.booting body{background:var(--boot-bg,var(--bg))}
+@media (max-width:1099.98px){ html.booting header.top{background:none} }
 </style>
+<script>
+/* The profile (and with it the look: Fun or Professional, dark mode, your colors) takes a moment to load.
+   Use what this device showed last time until then, so the other look doesn't flash by. Saved by saveBootLook(). */
+{ const root = document.documentElement; root.classList.add('booting'); setTimeout(() => root.classList.remove('booting'), 8000);
+  let b = null; try { b = JSON.parse(localStorage.getItem('estudiar.bootLook')); } catch {}
+  if (b && typeof b === 'object') { window.bootLook = b;
+    const dark = b.theme === 'dark' || (b.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+    root.dataset.theme = dark ? 'dark' : 'light';
+    if (dark === b.dark) { root.style.cssText = b.css || ''; if (b.bg) root.style.setProperty('--boot-bg', b.bg); } }
+}
+</script>
 </head>
 <body>
+<script>if (window.bootLook?.pro) document.body.classList.add('look-pro');</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
   <linearGradient id="icoPackFoil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a5cff"/><stop offset=".5" stop-color="#3b54e8"/><stop offset="1" stop-color="#18a0c8"/></linearGradient>
   <clipPath id="icoPackClip"><path d="M3 4 L4.5 2 L6.0 4 L7.5 2 L9.0 4 L10.5 2 L12.0 4 L13.5 2 L15.0 4 L16.5 2 L18.0 4 L19.5 2 L21.0 4 V26 L19.5 28 L18.0 26 L16.5 28 L15.0 26 L13.5 28 L12.0 26 L10.5 28 L9.0 26 L7.5 28 L6.0 26 L4.5 28 L3.0 26 Z"/></clipPath>
@@ -3547,7 +3562,16 @@ views.settings = () => {
     </div>`;
 };
 
+/* remember how the app looks on this device, for the first moment of the next start (see the script in <head>) */
+function saveBootLook() {
+  try {
+    const root = document.documentElement, st = document.createElement('i').style; st.cssText = root.style.cssText; st.removeProperty('--boot-bg');
+    const b = JSON.stringify({ pro: document.body.classList.contains('look-pro'), theme: S.settings.theme, dark: root.dataset.theme === 'dark', css: st.cssText, bg: document.body.classList.contains('has-scene') ? '' : getComputedStyle(document.body).backgroundColor });
+    if (localStorage.getItem('estudiar.bootLook') !== b) localStorage.setItem('estudiar.bootLook', b);
+  } catch {}
+}
 function render() {
+  document.documentElement.classList.remove('booting'); setTimeout(saveBootLook, 0);
   applyTheme();
   if (typeof applyScene === 'function') applyScene();
   document.body.classList.toggle('in-game', typeof PLAYING !== 'undefined' && PLAYING.includes(view.name));

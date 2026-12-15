@@ -18,6 +18,9 @@ const GL_ART = {
   microscope: 'M5 21h14|M6.5 17.5h7|~r7.5,3,4.5,9,1|M9.7 12v2.5|M14.5 6a6.5 6.5 0 0 1 1.5 12.3L14 21',
   palette: '~M12 3a9 9 0 1 0 0 18c1.8 0 2.2-1.3 1.5-2.5-.8-1.5 0-3 1.8-3H18a3 3 0 0 0 3-3C21 7 17 3 12 3z|*o7.5,12,1.2|*o9.5,7.7,1.2|*o14.5,7.5,1.2',
   laptop: '~r5,5,14,10,1.5|M4.5 15l-2 4h19l-2-4',
+  elephant: '~M7.6 6C5 3.4 1.6 5.4 1.8 9.6c.2 3.6 2.6 5.8 5.4 4.9M16.4 6c2.6-2.6 6-.6 5.8 3.6-.2 3.6-2.6 5.8-5.4 4.9|M7.6 6C8.8 4.6 10.3 4 12 4s3.2.6 4.4 2|M7.2 14.5c1.8 1.1 2.6 2.2 2.6 4v.3c0 1.6 1.1 2.7 2.7 2.7h2.7v-2.6h-.9c-.5 0-.8-.3-.8-.8 0-1.500 1.300-2.500 3.300-3.600|*o9.2,10.2,1.1|*o14.8,10.2,1.1',
+  monitor: '~r3,4,18,12,1.5|M12 16v4M8 20h8',
+  pack: '~r5.5,2.5,13,19,1.5|M5.5 6.2h13M5.5 17.8h13|r9.3,8.7,5.4,6.6,.8',
   globe: '~o12,12,9|M3 12h18|M12 3c3.5 3 3.5 15 0 18M12 3c-3.5 3-3.5 15 0 18',
   translate: 'M2.5 6h10M7.5 3.5V6|M10.5 6c-1 4-3.5 6.7-7.5 8.2|M5 9c1 2.3 2.8 4 5 5|M12 21l4.5-11L21 21M13.6 17.2h5.8',
   columns: '~M3 9l9-5.5L21 9z|M6 9v8M10 9v8M14 9v8M18 9v8|M4 17h16M3 20.5h18',
@@ -157,7 +160,7 @@ const GL_ART = {
 };
 const GL_OF = {
   '🗂': 'decks', '🗃': 'decks', '📁': 'folder', '📂': 'openfolder', '📖': 'book', '📚': 'books', '📗': 'onebook', '🧮': 'abacus', '🔢': 'numbers', '🎵': 'note', '🎶': 'note', '🎼': 'score',
-  '🔬': 'microscope', '🎨': 'palette', '💻': 'laptop', '🌎': 'globe', '🌍': 'globe', '🌐': 'translate', '🏛': 'columns', '🕰': 'mantelclock', '🕒': 'clock', '⏰': 'alarm', '⏱': 'stopwatch', '⏳': 'hourglass',
+  '🖥': 'monitor', '🐘': 'elephant', '🔬': 'microscope', '🎨': 'palette', '💻': 'laptop', '🌎': 'globe', '🌍': 'globe', '🌐': 'translate', '🏛': 'columns', '🕰': 'mantelclock', '🕒': 'clock', '⏰': 'alarm', '⏱': 'stopwatch', '⏳': 'hourglass',
   '📅': 'calendar', '🗓': 'calendar', '📈': 'up', '📉': 'down', '📊': 'bars', '🏆': 'trophy', '🔗': 'link', '⚙': 'gear', '🏠': 'house',
   '✏': 'pencil', '✍': 'writing', '📝': 'writing', '🗑': 'trash', '🧹': 'broom', '✂': 'scissors', '🔎': 'magnifier', '🔍': 'magnifier', '🔁': 'repeat', '🔄': 'refresh', '🔀': 'shuffle', '↩': 'undo', '↪️': 'redo', '↔️': 'wide', '↕️': 'tall', '🖌': 'brush', '🧽': 'sponge', '▶️': 'play', '⬆': 'upload',
   '⬇': 'download', '📥': 'download', '📤': 'upload', '💾': 'save', '📋': 'clipboard', '📄': 'page', '🗒': 'notepad', '🧾': 'receipt', '🎴': 'cards', '📇': 'cardindex', '🏷': 'tag', '📦': 'box',
@@ -173,6 +176,7 @@ const GL_OF = {
 /* 🎨 Color glyphs: the same drawings, solid and shaded, in colors like the emoji's.
    "fill lines", then what differs, by part number (from 0, turns not counted): 2=#hex is that part's color, f2=#hex fills a part that is only an outline in the line glyphs. */
 const GL_COLORS = {
+  elephant: '#a9c0e6 #5d739b', monitor: '#7cb0ff #5d739b', pack: '#3f63e0 #f9bd35',
   decks: '#4b82f0 #2450b8 1=#f2a93b 2=#ffffff', folder: '#f9bd35 #c07f0a', openfolder: '#f9bd35 #c07f0a f0=#e0992a', book: '#5aa9f5 #1f5fae', books: '#e5534b #93302b f1=#3fae6a 2=#4b82f0',
   onebook: '#4cb866 #2a7f41 2=#ffffff', abacus: '#e9b277 #a8642a f0=#ffe9c7 2=#e5534b 3=#e5534b 4=#3b82f6 5=#3b82f6 6=#35a05a 7=#35a05a', numbers: '#4b82f0 #2450b8 1=#ffffff 2=#ffffff 3=#ffffff',
   note: '#7a5cf0 #5a3fd0', score: '#7a5cf0 #8a97ab 1=#7a5cf0 2=#7a5cf0 3=#7a5cf0 4=#7a5cf0', microscope: '#5b8cff #5d739b', palette: '#e9b277 #a86a2e 1=#e5534b 2=#3b82f6 3=#35a05a', laptop: '#7cc0ff #6b7c96',
@@ -208,7 +212,7 @@ const GL_GLOBE = /^\s*(World|Forms of government)\b/;   // 🌐 means “transla
 // a shade lighter at the top, deeper but just as vivid at the bottom
 const glLight = h => '#' + [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16); return Math.round(v + (255 - v) * .22).toString(16).padStart(2, '0'); }).join('');
 const glDeep = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), m = Math.max(...c, 1); return '#' + c.map(v => Math.round(v === m ? v * .93 : v * (.66 + .2 * v / m)).toString(16).padStart(2, '0')).join(''); };
-function glSvg(name, color) {
+function glSvg(name, color, lines0) {   // lines0: only the lines, no soft fill
   let turn = '', i = -1, defs = '', shades = 0;
   const n = v => v.split(',').map(Number);
   const [main, lines, ...rest] = (color && GL_COLORS[name] || '').split(' '), own = Object.fromEntries(rest.map(r => r.split('=')));
@@ -218,7 +222,7 @@ function glSvg(name, color) {
     if (p[0] === 't') { const [d, x, y] = n(p.slice(1)); turn = d ? ` transform="rotate(${d} ${x} ${y})"` : ''; return ''; }
     i++;
     let a = turn;
-    if (!color) a += soft ? ' fill="#000" fill-opacity=".2"' : solid ? ' fill="#000" stroke="none"' : '';
+    if (!color) a += soft ? (lines0 ? '' : ' fill="#000" fill-opacity=".2"') : solid ? ' fill="#000" stroke="none"' : '';
     else if (solid) a += ` fill="${shade(own[i] || lines)}" stroke="none"`;
     else if (soft || own['f' + i]) { const c = shade(own['f' + i] || own[i] || main); a += ` fill="${c}" stroke="${c}" stroke-width="1.2"`; }
     else a += ` stroke="${own[i] || lines}" stroke-width="2"`;
@@ -228,7 +232,7 @@ function glSvg(name, color) {
   }).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${defs && `<defs>${defs}</defs>`}${body}</svg>`;
 }
-const glMode = () => typeof S !== 'undefined' && S?.settings?.icons || 'emoji';   // emoji, glyphs or color
+const glMode = () => phoneCalm() ? 'glyphs' : typeof S !== 'undefined' && S?.settings?.icons || 'emoji';   // emoji, glyphs or color (the simple phone layout has its own: dark lines)
 const glOn = () => glMode() === 'glyphs' || glMode() === 'color';
 const glSpan = (e, name) => { const s = document.createElement('span'); s.className = 'gl'; s.dataset.g = name; s.textContent = e; return s; };
 
@@ -293,7 +297,17 @@ function glStyle() {
 ${Object.keys(GL_ART).map(k => `.gl[data-g=${k}]{--g:url("data:image/svg+xml,${encodeURIComponent(glSvg(k))}");--gc:url("data:image/svg+xml,${encodeURIComponent(glSvg(k, true))}")}`).join('\n')}`;
   document.head.append(st);
 }
+function glCalmStyle() {
+  if (document.getElementById('glCalm')) return;
+  const st = document.createElement('style'); st.id = 'glCalm';
+  st.textContent = `.ph-calm .gl:not(.gl-show){color:var(--text)} .ph-calm #phBar .gl{color:inherit}
+/* two tiles have a drawing instead of an emoji: the card pack and the elephant */
+.ph-calm .phm-tile .phm-i:has(svg)>*{display:none} .ph-calm .phm-tile .phm-i:has(svg)::before{content:"";display:inline-block;width:1.2em;height:1.2em;vertical-align:-.25em;background:var(--text);-webkit-mask:var(--pk) center/100% 100% no-repeat;mask:var(--pk) center/100% 100% no-repeat;--pk:url("data:image/svg+xml,${encodeURIComponent(glSvg('elephant', false, true))}")} .ph-calm .phm-tile .phm-i:has(.pack-ico)::before{--pk:url("data:image/svg+xml,${encodeURIComponent(glSvg('pack', false, true))}")}
+${Object.entries(GL_ART).filter(([, a]) => a.includes('~')).map(([k]) => `.ph-calm .gl[data-g=${k}]:not(.gl-show){--g:url("data:image/svg+xml,${encodeURIComponent(glSvg(k, false, true))}")}`).join('\n')}`;
+  document.head.append(st);
+}
 function glSync() {
+  const calm = phoneCalm(); if (calm) glCalmStyle(); document.documentElement.classList.toggle('ph-calm', calm);
   const on = glOn(); document.documentElement.classList.toggle('gl-color', glMode() === 'color');
   if (on === !!glWatch) return;
   if (on) {
@@ -310,7 +324,7 @@ function glSync() {
 // Settings → Icons, under Appearance
 function glSettingsHtml() {
   return `<div class="set-row"><div><b>Icons</b><div class="muted small">Icons drawn for Estudiamos that replace the emoji on buttons, menus and headings. Glyphs use your theme color; color glyphs are solid, like the emoji. Your cards, names and the games keep their emoji.</div></div>
-    <div class="ctl"><button type="button" class="btn" data-gl="sheet">See them all</button><select class="inp" id="setIcons" style="margin:0;min-width:120px"><option value="emoji">Emoji</option>${[['glyphs', 'Glyphs'], ['color', 'Color glyphs']].map(([v, l]) => `<option value="${v}" ${glMode() === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>`;
+    <div class="ctl"><button type="button" class="btn" data-gl="sheet">See them all</button><select class="inp" id="setIcons" style="margin:0;min-width:120px"><option value="emoji">Emoji</option>${[['glyphs', 'Glyphs'], ['color', 'Color glyphs']].map(([v, l]) => `<option value="${v}" ${S.settings.icons === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>`;
 }
 function glSheet() {
   glStyle();

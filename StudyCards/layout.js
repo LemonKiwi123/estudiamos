@@ -10,6 +10,7 @@ const RAIL_VIEWS = ['home', 'deck', 'dictionary', 'progress', 'rewards', 'packsH
    phone-sized always gets the phone layout. Other screens (computers, tablets) get it only in narrow windows. */
 const PHONE_SCREEN = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) <= 540;
 const PHONE_MQ = PHONE_SCREEN ? '(min-width:0px)' : '(max-width:760px)', phoneClassic = () => S.settings?.phoneLayout === 'desktop', phoneUI = () => matchMedia(PHONE_MQ).matches && !phoneClassic();   // phones have their own home page and bottom bar (phone.js), unless you chose the desktop layout
+const phoneCalm = () => typeof S !== 'undefined' && !!S?.settings && phoneUI() && S.settings.phoneStyle !== 'own';   // the simple phone layout's own look: plain eggshell background and dark line icons (Settings → Phone style)
 
 /* ---------- Home: deck that needs you most ---------- */
 function homeFeatured(now = Date.now()) {

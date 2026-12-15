@@ -185,11 +185,14 @@ function phMoreOpen() {
 { const base = views.settings, mark = '<div class="set-row"><div><b>Background theme</b>';
   views.settings = function () {
     return base.apply(this, arguments).replace(mark, () => `<div class="set-row"><div><b>Phone layout</b><div class="muted small">Simple opens on a short plan for today, with a bar at the bottom. Desktop portable shows the full home page and menu, like on a computer. This only changes phones.</div></div>
-      <div class="ctl"><select class="inp" id="setPhoneLayout" aria-label="Phone layout" style="margin:0;min-width:120px"><option value="simple">Simple</option><option value="desktop" ${phoneClassic() ? 'selected' : ''}>Desktop portable</option></select></div></div>` + mark);
+      <div class="ctl"><select class="inp" id="setPhoneLayout" aria-label="Phone layout" style="margin:0;min-width:120px"><option value="simple">Simple</option><option value="desktop" ${phoneClassic() ? 'selected' : ''}>Desktop portable</option></select></div></div>
+      ${phoneClassic() ? '' : `<div class="set-row"><div><b>Phone style</b><div class="muted small">Eggshell gives the simple phone layout a plain background and dark line icons. My own uses your background theme and the icons you chose here. This only changes phones.</div></div>
+      <div class="ctl"><select class="inp" id="setPhoneStyle" aria-label="Phone style" style="margin:0;min-width:120px"><option value="calm">Eggshell</option><option value="own" ${S.settings.phoneStyle === 'own' ? 'selected' : ''}>My own</option></select></div></div>`}` + mark);
   };
-  document.addEventListener('change', e => { if (e.target.id !== 'setPhoneLayout') return; S.settings.phoneLayout = e.target.value; save(); const y = scrollY; render(); scrollTo(0, y); }); }
+  document.addEventListener('change', e => { const k = { setPhoneLayout: 'phoneLayout', setPhoneStyle: 'phoneStyle' }[e.target.id]; if (!k) return; S.settings[k] = e.target.value; save(); const y = scrollY; render(); scrollTo(0, y); }); }
 /* turning the phone sideways (or resizing a window) can switch between the two home pages */
 matchMedia(PHONE_MQ).addEventListener('change', () => {
+  if (S?.settings) { applyScene(); glSync(); }   // the background and icons follow the layout
   document.getElementById('phSheet')?.close();
   if (['home', 'games'].includes(view?.name) && S?.settings && !document.getElementById('dlg').open && !document.activeElement?.matches('input,textarea,[contenteditable=true]')) render();
 });
@@ -261,4 +264,8 @@ const phStyle = document.createElement('style');
   .folder.colored .folder-head :is(.muted,.icon-btn){color:var(--muted)!important;opacity:1!important}
   .folder.colored .folder-name::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--fc);margin-inline-end:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
   .phm-item.main{border:1px solid var(--key-line);padding:15px}
+  .ph-calm #phBar .on{color:var(--text)} .ph-calm #phBar .phm-i{padding:2px 16px;border-radius:99px} .ph-calm #phBar .on .phm-i{background:color-mix(in srgb,var(--text) 10%,var(--surface))}   /* the tab you're on: dark and bold with a soft pill, not blue */
+  /* a little deeper than the computer's #f5f4f0, which looks plain white on a bright phone screen */
+  :root.ph-calm:not([data-theme=dark],[style*="--bg:"]),:root.ph-calm:not([data-theme=dark],[style*="--bg:"]) body.look-pro{--bg:#efece2}
+  :root.ph-calm:not([data-theme=dark],[style*="--surface:"]){--key:#f2efe6;--key-line:#d6d1c3}
 }`; document.head.append(st); }

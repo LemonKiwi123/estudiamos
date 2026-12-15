@@ -52,7 +52,7 @@ function mascot(size = 64, mood = 'happy', opts = {}) {
 }
 // Header logo + browser/taskbar icon
 (() => {
-  const logo = document.querySelector('.brand .logo'); if (logo && !logo.innerHTML) logo.innerHTML = mascot(38);
+  const logo = document.querySelector('.brand .logo'); if (logo && !logo.innerHTML && !window.bootLook?.pro) logo.innerHTML = mascot(38);
   const link = document.createElement('link'); link.rel = 'icon'; link.type = 'image/svg+xml';
   link.href = 'data:image/svg+xml,' + encodeURIComponent(mascot(64).replace('<svg class="mascot"', '<svg'));
   document.head.appendChild(link);

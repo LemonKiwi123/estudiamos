@@ -12,13 +12,16 @@ const lookPro = () => lookProfile()?.look === 'pro';
 const PRO_LOGO = `<svg viewBox="0 0 256 256" width="34" height="34" aria-hidden="true"><defs><linearGradient id="proLogoBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a7ff4"/><stop offset="1" stop-color="#2652d8"/></linearGradient></defs><rect x="8" y="8" width="240" height="240" rx="34" fill="url(#proLogoBg)"/><rect x="72" y="44" width="124" height="160" rx="20" fill="#fff" opacity=".4" transform="rotate(9 134 124)"/><rect x="52" y="52" width="126" height="158" rx="20" fill="#fff"/><path d="M82 101h70M82 131h70M82 160h44" stroke="#2563eb" stroke-width="13" stroke-linecap="round"/></svg>`;
 let lookShown = null;
 function applyLook() {
-  const pro = lookPro();
+  showLook(lookPro());
+}
+function showLook(pro) {
   document.body?.classList.toggle('look-pro', pro);
   if (lookShown === pro) return; lookShown = pro;
   const logo = document.querySelector('.brand .logo'); if (logo) logo.innerHTML = pro ? PRO_LOGO : mascot(38);
   const icon = document.querySelector('link[rel=icon][type="image/svg+xml"]');
   if (icon) icon.href = 'data:image/svg+xml,' + encodeURIComponent(pro ? PRO_LOGO.replace('width="34" height="34" ', 'xmlns="http://www.w3.org/2000/svg" ') : mascot(64).replace('<svg class="mascot"', '<svg'));
 }
+if (window.bootLook?.pro) showLook(true);   // starting up: last time's logo, until the profile is open
 function toggleLook() {
   const p = currentProfile(); if (!p) return;
   p.look = p.look === 'pro' ? 'fun' : 'pro'; saveProfiles(); render();

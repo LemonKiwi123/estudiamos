@@ -105,13 +105,14 @@ function applyScene() {
   const p = view.name === 'profiles' ? profiles.list.find(x => x.id === profiles.lastId) : (typeof currentProfile === 'function' ? currentProfile() : null);
   applyThemeColors(p); document.documentElement.style.setProperty('--fields', darkPage(p) ? 'dark' : 'light');   // date pickers, number arrows and lists
   if (typeof applyLook === 'function') applyLook();
-  const id = (typeof lookPro === 'function' && lookPro() && scenePreview == null) ? 'plain' : scenePreview ?? p?.scene ?? 'meadow';
+  const calm = phoneCalm() && scenePreview == null && scenePreviewColor === undefined;   // simple phone layout: plain background, unless you're choosing one right now
+  const id = calm || (typeof lookPro === 'function' && lookPro() && scenePreview == null) ? 'plain' : scenePreview ?? p?.scene ?? 'meadow';
   if (id === 'custom') {
     const url = scenePreviewUrl || (p && mediaURL.get(bgKey(p.id)));
     if (url) { el.hidden = false; el.classList.add('photo'); document.body.classList.add('has-scene'); el.style.backgroundImage = `url("${url}")`; return; }
   }
   el.classList.remove('photo', 'solid', 'clash'); el.style.backgroundColor = '';
-  const color = scenePreviewColor !== undefined ? scenePreviewColor : p?.bgColor;
+  const color = calm ? null : scenePreviewColor !== undefined ? scenePreviewColor : p?.bgColor;
   const sc = resolveScene(id === 'custom' ? 'meadow' : id);
   if (sc.id === 'plain') {
     if (isHexColor(color)) { el.hidden = false; el.classList.add('solid'); document.body.classList.add('has-scene'); el.style.backgroundImage = 'none'; el.style.backgroundColor = color;
