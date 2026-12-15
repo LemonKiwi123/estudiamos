@@ -243,4 +243,22 @@ const phStyle = document.createElement('style');
   .deck-list .folder-icon,.folder-view .folder-icon{display:none}   /* no emoji on the folder bars */
   .folder-head .folder-toggle{display:none}   /* no arrow: tapping the bar itself opens and closes the folder (see folderSection) */
   .folder-head[data-act=toggleFolder]{cursor:pointer}   /* iPhones only send taps on things that look clickable */
+  /* 🔘 raised look: buttons and boxes you can tap float a little above the page, and sink when pressed (dark mode: a faint light edge on top, since shadows hardly show there) */
+  :root{--lift:0 1px 2px rgba(0,0,0,.16),0 4px 10px rgba(0,0,0,.13);--lift-down:0 1px 2px rgba(0,0,0,.2)} :root[data-theme=dark]{--lift:inset 0 1px 0 rgba(255,255,255,.1),0 1px 2px rgba(0,0,0,.7),0 5px 12px rgba(0,0,0,.6);--lift-down:0 1px 2px rgba(0,0,0,.6)}
+  .btn:not(.ghost,:disabled),.deck-list .folder-head,.deck.deck-row,.phm-tile,.phm-item,.phm-row,.phm-hb,.phm-about,.subj-tab:not(.ghost),.game-card,.opt,.rate button,.seg label{box-shadow:var(--lift)}
+  .phm-hb>.phm-row{box-shadow:none}
+  .btn:not(.ghost,:disabled),.folder-head[data-act],button.phm-row,.phm-tile,.subj-tab,.opt,.rate button,.seg label{transition:background .12s,border-color .12s,transform .08s,box-shadow .08s}
+  .btn:not(.ghost,:disabled):active,.folder-head[data-act]:active:not(:has(button:active)),.phm-tile:active,.subj-tab:not(.ghost):active,.opt:not(:disabled):active,.rate button:active,.seg label:active{box-shadow:var(--lift-down);transform:translateY(1px)}
+  .subj-tabs{padding-bottom:14px;margin-bottom:2px}   /* room for the shadow: this row scrolls sideways, which cuts off anything outside it */
+  .phm-list,.phm-tiles{gap:10px}
+  /* calm colors: buttons, tiles and folder bars are a soft cream (dark gray in dark mode) with a thin border; white boxes hold the decks.
+     Color is kept for what's chosen, for right / wrong, and as a dot with each folder's own color */
+  :root{--key:color-mix(in srgb,var(--surface) 45%,var(--surface2));--key-line:color-mix(in srgb,var(--text) 17%,var(--surface))}
+  .btn:not(.ghost,.danger),.phm-tile:not(.on),.phm-games .phm-tile:not(.on),.rate button{background:var(--key);border-color:var(--key-line)} .btn.primary{color:var(--text);font-weight:600}
+  /* ...but blue stays where it means something: the option that's chosen (the small buttons in Art, Coding, World...), a right answer (those are disabled), a switch that's on */
+  .btn.primary:is(.sm:not([data-act=study],[data-act=resumeQuiz],[data-act=backup],[data-act=fillExamples],[data-act=bulkAdd],[data-act=pgServe],[data-act=streakWarnGo],[data-act=updOpen]),:disabled,[aria-pressed=true],[data-tipp]){background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .deck-list .folder.colored .folder-head,.folder-view .folder-head{background:var(--key)!important;border-color:var(--key-line)!important;color:var(--text)!important}
+  .folder.colored .folder-head :is(.muted,.icon-btn){color:var(--muted)!important;opacity:1!important}
+  .folder.colored .folder-name::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--fc);margin-inline-end:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+  .phm-item.main{border:1px solid var(--key-line);padding:15px}
 }`; document.head.append(st); }
