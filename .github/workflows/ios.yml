@@ -1,0 +1,40 @@
+# Builds the iPhone app on one of GitHub's Macs, starts it on a simulated iPhone, checks it and takes screenshots.
+# Runs only when someone presses "Run workflow". Nothing is signed or sent to Apple.
+name: iPhone test build
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the app files ready
+        run: |
+          which xcodegen || brew install xcodegen
+          node "iOS app/prepare.js"
+          cd "iOS app" && xcodegen generate
+      - name: Build
+        working-directory: iOS app
+        run: |
+          xcodebuild -version
+          if ! xcodebuild -project Estudiamos.xcodeproj -scheme Estudiamos -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build > build/build.log 2>&1; then
+            grep -E "error:" build/build.log | sort -u | head -40; tail -30 build/build.log; exit 1
+          fi
+          grep -E "Sources/.*warning:" build/build.log | sort -u || true
+      - name: Check it on a simulated iPhone
+        run: bash "iOS app/tests/run.sh"
+      - name: Results
+        if: always()
+        run: |
+          mkdir -p results
+          cp "iOS app/build/build.log" results/ || true
+          { echo '### Checks on the simulated iPhone'; echo '```json'; cat results/checks.json; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          python3 -c "import json, sys; sys.exit(0 if json.load(open('results/checks.json')).get('passed') else 1)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-results
+          path: results

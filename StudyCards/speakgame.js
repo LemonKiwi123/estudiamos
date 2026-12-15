@@ -277,7 +277,7 @@ views.speakgame = () => {
         <label class="row" style="gap:8px;font-weight:400;align-items:center;flex-wrap:wrap">How many ${sents ? 'sentences' : 'words'}
           <select class="inp" id="skCount" style="margin:0;width:auto">${SK_COUNTS.map(x => `<option value="${x}" ${x === skCount() ? 'selected' : ''}>${x}</option>`).join('')}</select>
           ${!sents && n && n < skCount() ? `<span class="muted small">This deck has ${n}, so you’ll get ${n === 1 ? 'that one' : 'those'}.</span>` : ''}</label>
-        <div class="muted small">🔒 <b>About your voice:</b> ${window.AndroidSpeech ? 'the Android app uses your phone’s own speech recognizer. Depending on the phone, it may send your voice to Google to turn it into text.'
+        <div class="muted small">🔒 <b>About your voice:</b> ${window.IosApp ? 'the iPhone app uses Apple’s speech recognizer, which may send your voice to Apple to turn it into text.' : window.AndroidSpeech ? 'the Android app uses your phone’s own speech recognizer. Depending on the phone, it may send your voice to Google to turn it into text.'
           : 'Chrome and Edge send what you say to Google’s or Microsoft’s speech service to turn it into text, so it needs the internet. Safari on iPhone uses Apple’s. Firefox can’t do this yet.'}
           The microphone only works on secure addresses: on this PC that’s fine, on a phone use the https:// Tailscale address.</div>
         <div class="row-between"><span class="muted small">${sents ? '' : `${n} card${n === 1 ? '' : 's'} can be said (one line on the front) · `}${sents ? 'A' : 'a'} peanut for every 3 right</span>

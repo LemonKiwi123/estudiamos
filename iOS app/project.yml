@@ -1,0 +1,40 @@
+# Estudiamos for iPhone and iPad. XcodeGen turns this into an Xcode project on the Mac that builds it (see README.md).
+name: Estudiamos
+options:
+  bundleIdPrefix: com.lemonkiwi
+  deploymentTarget: { iOS: "15.0" }
+configFiles:            # made by prepare.js: the app's version number
+  Debug: build/version.xcconfig
+  Release: build/version.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+targets:
+  Estudiamos:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - Resources/Assets.xcassets
+      - path: build/www
+        type: folder
+        buildPhase: resources
+    info:
+      path: build/Info.plist
+      properties:
+        CFBundleDisplayName: Estudiamos
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        ITSAppUsesNonExemptEncryption: false
+        NSMicrophoneUsageDescription: Estudiamos listens when you play Say it! or use the instrument tuner.
+        NSSpeechRecognitionUsageDescription: Say it! turns what you say into text to check your answer.
+        NSCameraUsageDescription: Take a picture for a card, or scan text from a page into a card.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lemonkiwi.estudiamos
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic

@@ -10,11 +10,16 @@
 !/StudyCards/
 !/Release tools/
 !/Android app/
+!/iOS app/
+!/.github/
 
 # never these, even inside the allowed folders
 PRIVATE-signing-key.pem
 PRIVATE-android-key.*
 /Android app/build/
+/iOS app/build/
+/iOS app/*.xcodeproj/
+/iOS app/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png
 *.pem.bak
 /Release tools/notes/
 /StudyCards/release-manifest.json
