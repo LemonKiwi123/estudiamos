@@ -307,9 +307,9 @@ Object.assign(actions, {
   bulkFreeze: el => { const cs = S.cards.filter(c => bulkSel.has(c.id)); if (cs.length) clToggleFreeze(cs, el.dataset.on === '1'); },
   clHelp: () => openDialog({
     title: 'Cards in deck', ok: 'Got it',
-    body: `<p style="margin:0"><b>🟩 Mastered:</b> you know it well; the next review is ${MASTERED_DAYS}+ days away.</p>
-      <p style="margin:0"><b>🟦 Learning:</b> you have studied it, but it still needs practice.</p>
-      <p style="margin:0"><b>⬜ Not studied:</b> new cards you haven’t studied yet.</p>
+    body: `<p style="margin:0"><b><i class="lv-dot" style="background:var(--good)"></i> Mastered:</b> you know it well; the next review is ${MASTERED_DAYS}+ days away.</p>
+      <p style="margin:0"><b><i class="lv-dot" style="background:var(--accent)"></i> Learning:</b> you have studied it, but it still needs practice.</p>
+      <p style="margin:0"><b><i class="lv-dot" style="background:var(--surface2)"></i> Not studied:</b> new cards you haven’t studied yet.</p>
       <p style="margin:0"><b>❄️ Frozen:</b> cards you set aside. Study and Quick review skip them; press ❄️ on a card to unfreeze it.</p>
       <p class="muted small" style="margin:0">The “Quick review” filter uses your answers in ⚡ Quick review (Not quite / Got it).</p>`,
     onOk: () => {},

@@ -1528,6 +1528,7 @@ h2 .fav-star{font-size:24px;vertical-align:-2px}
 .deck-row .dr-btns .btn:first-child{min-width:72px;justify-content:center}
 @media (max-width:760px){ .deck.deck-row{flex-wrap:wrap} .deck-row .dr-main{flex-basis:calc(100% - 100px)} .deck-row .dr-btns{order:5;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px} .deck-row .dr-btns .btn{width:100%;min-width:0;justify-content:center} }
 .deck-row .seg-bar{height:6px}
+.lv-dot{display:inline-block;width:.95em;height:.95em;border-radius:3px;border:1px solid var(--border);vertical-align:-.1em}   /* the colors of that bar, in its explanation */
 .feat-deck .fd-head{flex-wrap:nowrap}
 @media (max-width:760px){ .deck-list .folder .deck-grid,.deck-list .folder .folder-empty{margin-left:8px;padding-left:8px} .deck-list .folder-head .muted.small{display:none} }
 .deck-row:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}
@@ -2658,6 +2659,13 @@ function ttsBothForms(text, lang) {
     return o ? `${base}, ${o}` : all;
   });
 }
+/* Phone voices talk faster than the PC's at the same speed, so a phone slows them down more. Kept on this phone only (Settings → Voice on this phone) */
+const PHONE_VOICE = [[1, 'Normal'], [0.8, 'Slower'], [0.65, 'Slow'], [0.5, 'Very slow']];
+function phoneVoice() {
+  if (typeof PHONE_SCREEN === 'undefined' || !PHONE_SCREEN) return 1;
+  let v = 0; try { v = +localStorage.getItem('estudiar-phone-voice'); } catch {}
+  return PHONE_VOICE.some(x => x[0] === v) ? v : 0.8;
+}
 function speak(text, lang, rateMul = 1) {
   if (!text || !lang || !('speechSynthesis' in window)) return;
   const d = ttsDeck();
@@ -2672,7 +2680,7 @@ function speak(text, lang, rateMul = 1) {
     u.lang = lang;
     if (!warnedLangs.has(lang)) { warnedLangs.add(lang); toast(`No ${langName(lang)} voice found on ${HERE}. See Settings.`); }
   }
-  u.rate = Math.max(0.1, Math.min(10, ((view?.name === 'trails' && S.settings.trRate) || d?.rate || S.settings.rate) * rateMul));
+  u.rate = Math.max(0.1, Math.min(10, ((view?.name === 'trails' && S.settings.trRate) || d?.rate || S.settings.rate) * rateMul * phoneVoice()));
   setTimeout(() => speechSynthesis.speak(u), 40);
   });
 }
@@ -3492,6 +3500,8 @@ views.settings = () => {
         <div class="ctl"><input type="checkbox" id="setAutoplay" ${st.autoplay ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--accent)"></div></div>
       <div class="set-row"><div><b>Speaking speed</b><div class="muted small" id="rateLbl">${st.rate.toFixed(2)}×</div></div>
         <div class="ctl"><input type="range" id="setRate" min="0.5" max="1.5" step="0.05" value="${st.rate}"></div></div>
+      ${typeof PHONE_SCREEN !== 'undefined' && PHONE_SCREEN ? `<div class="set-row"><div><b>Voice on this phone</b><div class="muted small">Phone voices talk faster than a PC’s. This slows them down on this phone only, on top of the speed above.</div></div>
+        <div class="ctl"><select class="inp" id="setPhoneVoice" aria-label="Voice on this phone" style="margin:0;min-width:120px">${PHONE_VOICE.map(([v, l]) => `<option value="${v}" ${phoneVoice() === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>` : ''}
       ${voiceRows || '<div class="set-row muted">Create a deck to choose voices for its languages.</div>'}
       <p class="muted small" style="margin:12px 0 0">These are the app-wide defaults. Each deck can turn speech off or use its own voice, speed and auto-play (deck <b>Settings</b>).</p>
       <p class="muted small" style="margin:12px 0 0">
@@ -3684,6 +3694,7 @@ document.addEventListener('change', e => {
     const steps = t.value.split(/[\s,]+/).map(Number).filter(n => n > 0 && n < 1440);
     S.settings.learnSteps = steps.length ? steps : [1, 10]; t.value = S.settings.learnSteps.join(' '); save(); toast('Learning steps saved');
   }
+  else if (t.id === 'setPhoneVoice') { try { localStorage.setItem('estudiar-phone-voice', t.value); } catch {} speak('One, two, three.', 'en-US'); }
   else if (t.id === 'setRate') { S.settings.rate = +t.value; save(); speak('One, two, three.', 'en-US'); }
   else if (t.dataset.voiceLang) { S.settings.voices[t.dataset.voiceLang] = t.value; save(); speak(langName(t.dataset.voiceLang), t.dataset.voiceLang); }
 });

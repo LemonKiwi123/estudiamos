@@ -172,7 +172,7 @@ function speakWith(text, lang, voiceURI, rate) {
   const u = new SpeechSynthesisUtterance(text), list = voicesFor(lang);
   const v = list.find(x => x.voiceURI === voiceURI) || pickVoice(lang);
   if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang;
-  u.rate = rate; setTimeout(() => speechSynthesis.speak(u), 40);
+  u.rate = Math.max(0.1, rate * phoneVoice()); setTimeout(() => speechSynthesis.speak(u), 40);
 }
 const SAMPLE_SAY = { en: 'Hello! This is how I sound.', es: '¡Hola! Así es como sueno.', fr: 'Bonjour ! Voici ma voix.', de: 'Hallo! So klinge ich.', it: 'Ciao! Questa è la mia voce.', pt: 'Olá! Esta é a minha voz.', ja: 'こんにちは。これが私の声です。', ko: '안녕하세요. 제 목소리입니다.', zh: '你好！这是我的声音。', ru: 'Привет! Вот так звучит мой голос.' };
 

@@ -156,6 +156,10 @@ const GL_ART = {
   briefcase: '~r3,7.5,18,12.5,2|M8.5 7.5V5h7v2.5|M3 13h18M12 12v2.5',
   scroll: '~M8 4h10v13H8z|M8 4C5 4 5 8 8 8|M18 17c2.5 0 2.5 3.5 0 3.5H8c-2.5 0-2.5-3.5 0-3.5|M11 8.5h4M11 12h4',
   zzz: 'M4 6h6l-6 7h6|M13 12h5l-5 6h5|M16.5 4H20l-3.5 4H20',
+  abc: 'M2.5 18.5L7.2 6h.6l4.7 12.500M4.300 14h6.400|o17.2,15,3.5|M20.7 11.300v7.200',
+  hundred: 'M3 8.500L5 7v8|o10.2,11,2.2|o17.2,11,2.2|M4 19c5-1.500 10-1.500 16-.5',
+  nosign: 'o12,12,9|M5.700 5.700l12.600 12.600',
+  next: '~M4.500 5v14l9-7z|~M12.500 5v14l7-7z|M20.500 5v14',
   rocket: '~M12 2.5c4 3 5 7.5 4 13H8c-1-5.5 0-10 4-13z|o12,9,1.8|M8 12l-3 3.5v4l3.5-2M16 12l3 3.5v4l-3.5-2|M12 18.5v3'
 };
 const GL_OF = {
@@ -171,7 +175,8 @@ const GL_OF = {
   '👤': 'person', '👥': 'people', '💬': 'speech', '🗣': 'talking', '🤝': 'handshake', '👍': 'thumb', '✋': 'hand', '🎮': 'gamepad', '🧩': 'puzzle', '🎲': 'die', '🎡': 'wheel', '🧱': 'wall',
   '⚔': 'swords', '🗡': 'sword', '🛡': 'shield', '♟': 'pawn', '🤖': 'robot', '🗺': 'map', '📍': 'pin', '🏙': 'city', '🪙': 'coin', '💰': 'moneybag', '💵': 'banknote', '💎': 'gem',
   '⚗': 'flask', '🧪': 'tube', '🔭': 'telescope', '🪨': 'rock', '📐': 'ruler', '🧠': 'brain', '🎓': 'cap', '🐞': 'bug', '📱': 'phone', '📧': 'mail', '🥁': 'drum', '🎹': 'piano', '🎛': 'sliders', '🎸': 'guitar', '🎺': 'trumpet',
-  '☀': 'sun', '🌙': 'moon', '🌈': 'rainbow', '💚': 'heart', '🎒': 'satchel', '💼': 'briefcase', '📜': 'scroll', '💤': 'zzz', '🚀': 'rocket'
+  '☀': 'sun', '🌙': 'moon', '🌈': 'rainbow', '💚': 'heart', '🎒': 'satchel', '💼': 'briefcase', '📜': 'scroll', '💤': 'zzz', '🚀': 'rocket',
+  '🔤': 'abc', '💯': 'hundred', '🚫': 'nosign', '⏭': 'next', '📲': 'phone', '✉': 'mail', '🃏': 'cards', '☑': 'check', '👀': 'eye', '⏱': 'stopwatch', '💸': 'banknote', '💛': 'heart', '❤': 'heart', '🙂': 'person', '👋': 'hand', '🏘': 'city', '🗽': 'flag'
 };
 /* 🎨 Color glyphs: the same drawings, solid and shaded, in colors like the emoji's.
    "fill lines", then what differs, by part number (from 0, turns not counted): 2=#hex is that part's color, f2=#hex fills a part that is only an outline in the line glyphs. */
@@ -199,10 +204,13 @@ const GL_COLORS = {
   coin: '#f9bd35 #9a6200', moneybag: '#f0b548 #8a5a10 f1=#b97c08', banknote: '#4cb866 #1f6b3a f1=#c9efd2', gem: '#5cc3f7 #1c7fc0', flask: '#4cb866 #7a93ad f0=#d9ecfb', tube: '#35c46a #7a93ad f0=#d9ecfb', telescope: '#5b8cff #5d739b 1=#f2a93b',
   rock: '#a3afc0 #667489', ruler: '#ffc53d #b97c08', brain: '#f59ab5 #b8476d', cap: '#5b6fd6 #f2a93b f1=#4656b5', bug: '#ef5350 #8c3a38', phone: '#4f8df0 #ffffff', mail: '#7cb0ff #2450b8', drum: '#ef5350 #a8642a f1=#ffe9c7 2=#ffd9a0',
   piano: '#dbe3ee #8a97ab 2=#34425a 3=#34425a', sliders: '#3b82f6 #8a97ab 1=#e5534b 2=#3b82f6 3=#35a05a', guitar: '#e07a3a #9a5422 f1=#6e3a14', trumpet: '#f9bd35 #d09415', sun: '#ffc933 #f2a516', moon: '#ffd25a #c98700', rainbow: '#ef5350 #ef5350 1=#ffc53d 2=#3b82f6',
-  heart: '#35b36a #1d7a43', satchel: '#e5534b #93302b f2=#f08a86', briefcase: '#a8703a #6e4420', scroll: '#ecd3a0 #a07436', zzz: '#5b8cff #5b8cff', rocket: '#c3cfdf #e5534b f1=#7cc0ff 3=#f2a516'
+  heart: '#35b36a #1d7a43', satchel: '#e5534b #93302b f2=#f08a86', briefcase: '#a8703a #6e4420', scroll: '#ecd3a0 #a07436', zzz: '#5b8cff #5b8cff', abc: '#3b82f6 #3b82f6', hundred: '#e5383b #e5383b', nosign: '#e5383b #e5383b', next: '#4b82f0 #2450b8', rocket: '#c3cfdf #e5534b f1=#7cc0ff 3=#f2a516'
 };
 // whole screens that keep their emoji: there they are the pictures of a game, not labels
 const GL_SKIP_VIEWS = new Set(['game', 'runner', 'sagaTitle', 'saga', 'trailsTitle', 'trails', 'townSetup', 'wordTown', 'towerSetup', 'tower', 'showdownSetup', 'showdown', 'spinSetup', 'spinSpell', 'priceSetup', 'priceParty', 'millionaire', 'numgame', 'speakgame', 'keys', 'chess', 'packOpen', 'gallery']);
+// the simple layout has no emoji in its menus either, so there only the games being played (and the picture cards) keep theirs
+const GL_PLAY_VIEWS = new Set(['game', 'runner', 'saga', 'trails', 'wordTown', 'tower', 'showdown', 'spinSpell', 'priceParty', 'millionaire', 'chess', 'packOpen', 'gallery']);
+const glSkipView = () => (phoneCalm() ? GL_PLAY_VIEWS : GL_SKIP_VIEWS).has(typeof view !== 'undefined' ? view?.name : '');
 const GL_SKIP = '.gl,.rich,.word,.notes,.de-word,.rem-text,[contenteditable],input,textarea,select,option,script,style,svg,canvas,pre,code,.keep-emoji';
 const GL_RE = /\p{Extended_Pictographic}️?(?:‍\p{Extended_Pictographic}️?)*/gu;
 const glName = e => GL_OF[e] || GL_OF[e.replace(/️/g, '')];   // ▶ ↔ ↕ ↪ are plain text without the emoji mark: left as they are
@@ -242,25 +250,39 @@ function glUserText() {
   const at = `${typeof currentProfileId !== 'undefined' ? currentProfileId : ''}:${S.savedAt}:${S.cards.length}:${S.decks.length}`;
   if (glMine && glMineAt === at) return glMine;
   const all = new Set(), add = t => { if (typeof t === 'string' && t && t.search(GL_RE) >= 0) all.add(t.trim()); };
-  for (const d of S.decks) add(d.name);
+  for (const d of S.decks) if (!d.name.startsWith('🎴 Collection')) add(d.name);   // that name is the app's own (Packs)
   for (const f of S.folders || []) add(f.name);
   for (const p of (typeof profiles !== 'undefined' && profiles?.list) || []) add(p.name);
   for (const c of S.cards) { add(c.front); add(c.back); add(c.notes); add(c.example); }
   glMineAt = at;
   return glMine = { exact: all, inside: [...all].filter(t => /[\p{L}\p{N}]/u.test(t)) };
 }
+// simple layout: an emoji without a line icon of its own is left out when there are words next to it (an emoji that stands alone stays)
+const glHides = (e, el) => /\p{Emoji_Presentation}|\uFE0F/u.test(e) && /[\p{L}\p{N}]/u.test(el.textContent);
+// lists can't show drawings, only text: the simple layout leaves their emoji out. Your own names keep theirs
+function glOption(o) {
+  const all = o.tagName === 'OPTGROUP' ? o.label : o.textContent; if (!phoneCalm() || all.search(GL_RE) < 0) return;
+  const mine = glUserText(); if (mine.exact.has(all.trim()) || mine.inside.some(m => all.includes(m))) return;
+  const now = all.replace(GL_RE, e => /\p{Emoji_Presentation}|\uFE0F/u.test(e) || glName(e) ? '' : e).replace(/\(\s+/g, '(').replace(/ {2,}/g, ' ').trim(); if (!now) return;
+  if (o.tagName === 'OPTGROUP') { o.dataset.glo = all; o.label = now; return; }
+  if (!o.hasAttribute('value')) o.value = o.value;   // without one, the text is the value
+  o.dataset.glo = all; o.textContent = now;
+}
 function glText(node) {
   const t = node.data; if (t.search(GL_RE) < 0) return;
-  const el = node.parentElement; if (!el || el.closest(GL_SKIP)) return;
-  if (GL_SKIP_VIEWS.has(typeof view !== 'undefined' ? view?.name : '') && !el.closest('header.top')) return;
+  const el = node.parentElement; if (el?.tagName === 'OPTION') return glOption(el);
+  if (!el || el.closest(GL_SKIP)) return;
+  if (glSkipView() && !el.closest('header.top')) return;
   const mine = glUserText(); if (mine.exact.has(t.trim())) return;
-  const keep = []; for (const m of mine.inside) for (let i = t.indexOf(m); i >= 0; i = t.indexOf(m, i + m.length)) keep.push([i, i + m.length]);
+  const calm = phoneCalm(), keep = []; for (const m of mine.inside) for (let i = t.indexOf(m); i >= 0; i = t.indexOf(m, i + m.length)) keep.push([i, i + m.length]);
   const out = document.createDocumentFragment(); let at = 0, n = 0;
   for (const m of t.matchAll(GL_RE)) {
     let name = glName(m[0]); if (name === 'translate' && GL_GLOBE.test(t.slice(m.index + m[0].length))) name = 'globe';
-    if (!name || keep.some(([a, b]) => m.index >= a && m.index < b)) continue;
+    if (keep.some(([a, b]) => m.index >= a && m.index < b)) continue;
+    const gone = !name && calm && glHides(m[0], el); if (!name && !gone) continue;
     if (m.index > at) out.append(t.slice(at, m.index));
-    out.append(glSpan(m[0], name)); at = m.index + m[0].length; n++;
+    if (gone) { const s = document.createElement('span'); s.className = 'gl gl-gone'; s.hidden = true; s.textContent = m[0]; out.append(s); } else out.append(glSpan(m[0], name));
+    at = m.index + m[0].length; n++;
   }
   if (!n) return;
   if (at < t.length) out.append(t.slice(at));
@@ -270,20 +292,24 @@ function glText(node) {
 }
 function glApply(root) {
   if (root.nodeType === 3) return glText(root);
-  if (root.nodeType !== 1 || root.matches(GL_SKIP)) return;
+  if (root.nodeType !== 1) return;
+  if (phoneCalm()) { if (root.matches('option,optgroup')) glOption(root); root.querySelectorAll('option,optgroup').forEach(glOption); }
+  if (root.matches(GL_SKIP)) return;
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = []; while (w.nextNode()) list.push(w.currentNode);
   list.forEach(glText);
 }
 function glUndo() {
+  for (const o of document.querySelectorAll('[data-glo]')) { o.tagName === 'OPTGROUP' ? o.label = o.dataset.glo : o.textContent = o.dataset.glo; delete o.dataset.glo; }
   for (const s of document.querySelectorAll('.gl:not(.gl-show)')) { const p = s.parentNode; s.replaceWith(s.textContent); p.normalize(); }
   for (const s of document.querySelectorAll('.gl-line')) { const p = s.parentNode; s.replaceWith(...s.childNodes); p.normalize(); }
 }
-let glWatch = null;
+let glWatch = null, glCalmWas = null;
 function glStyle() {
   if (document.getElementById('glStyle')) return;
   const st = document.createElement('style'); st.id = 'glStyle';
   st.textContent = `.gl{display:inline-block;position:relative;width:1.2em;height:1.2em;vertical-align:-.25em;overflow:hidden;white-space:nowrap;line-height:1.2;text-indent:2em;letter-spacing:0;flex:none}
 .gl::before{content:"";position:absolute;inset:0;background:currentColor;-webkit-mask:var(--g) center/100% 100% no-repeat;mask:var(--g) center/100% 100% no-repeat}
+.gl-gone{display:none!important}
 .gl{color:var(--accent)}
 /* on something already colored, the glyph takes the color of the words there */
 :is(.btn.primary,.subj-tab.on,.folder-head,.dup-tag,.pn-more,#toast,.cal-day.today .cal-num,.mu-track.on .mu-track-name,.mu-snd-dot,.mu-inst-b.on,.tray-num,.sf-due,.civ-tag,.civ-num,.hb-count.due,.sk-mic.on) .gl{color:inherit}
@@ -309,7 +335,8 @@ ${Object.entries(GL_ART).filter(([, a]) => a.includes('~')).map(([k]) => `.ph-ca
 function glSync() {
   const calm = phoneCalm(); if (calm) glCalmStyle(); document.documentElement.classList.toggle('ph-calm', calm);
   const on = glOn(); document.documentElement.classList.toggle('gl-color', glMode() === 'color');
-  if (on === !!glWatch) return;
+  if (glWatch && calm !== glCalmWas) { glWatch.disconnect(); glWatch = null; glUndo(); }   // the simple layout leaves more emoji out: start over
+  glCalmWas = calm; if (on === !!glWatch) return;
   if (on) {
     glStyle(); glApply(document.body);
     glWatch = new MutationObserver(list => {
