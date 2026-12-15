@@ -6,8 +6,8 @@ permissions:
   contents: read
 jobs:
   simulator:
-    runs-on: macos-latest
-    timeout-minutes: 45
+    runs-on: macos-26-intel   # the newer Macs (macos-latest) were often all busy
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - name: Get the app files ready
