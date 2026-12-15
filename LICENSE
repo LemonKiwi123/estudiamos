@@ -11,7 +11,53 @@ To ask for permission, open an issue at https://github.com/LemonKiwi123/estudiam
 The software is provided "as is", without warranty of any kind. The author is
 not liable for any claim, damages or other liability arising from its use.
 
-Third-party parts keep their own licenses and are not covered by the above:
-  - Tesseract.js (text scanning), Apache License 2.0: StudyCards/lib/ocr/LICENSE-tesseract.js.md
+THIRD-PARTY PARTS
+
+The terms above cover only Estudiamos's own code, text and artwork. The parts
+below belong to other people and keep their own licenses. Nothing above limits
+the rights those licenses give you, including the right to copy, change and
+share those parts.
+
+Language data shipped with the app
+  - CC-CEDICT, the Chinese-English dictionary (https://cc-cedict.org, MDBG),
+    Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0):
+    https://creativecommons.org/licenses/by-sa/4.0/
+    Used in StudyCards/zh-pinyin.js (pinyin and word list) and
+    StudyCards/rsdict-zh.js (word meanings). Changes: entries were selected,
+    shortened and put in another format. Both files are adapted works and are
+    themselves shared under CC BY-SA 4.0.
+  - Tatoeba (https://tatoeba.org), example sentences by its contributors,
+    Creative Commons Attribution 2.0 France (CC BY 2.0 FR):
+    https://creativecommons.org/licenses/by/2.0/fr/
+    Used in StudyCards/data/real-*.json. Changes: sentences were selected,
+    paired with a translation and given a level. Each one keeps its Tatoeba
+    number; its authors are listed at https://tatoeba.org/sentences/show/NUMBER
+  - Spanish Short Sentences, Busto-Castineira et al.
+    (https://zenodo.org/records/13936988),
+    Creative Commons Attribution 4.0 (CC BY 4.0):
+    https://creativecommons.org/licenses/by/4.0/
+    Used in StudyCards/data/real-es.json (items whose number starts with "z").
+    Changes: sentences were selected, and Estudiamos added the English.
+
+Looked up online while you use the app
+  - Wiktionary (https://en.wiktionary.org), word types, meanings and
+    translations, CC BY-SA 4.0.
+  - Openverse (https://openverse.org), pictures. Each picture has its own
+    license; its credit is added to the card with it.
+
+Maps and flags
+  - World map: Natural Earth (public domain), by way of world-atlas.
+    US states: US Census Bureau (public domain), by way of us-atlas.
+    world-atlas and us-atlas are by Michael Bostock, ISC License.
+  - flag-icons, Copyright (c) 2013 Panayiotis Lipiridis, MIT License:
+    full text at the top of StudyCards/flags.js
+
+Software
+  - Tesseract.js, its Tesseract engine and its language files (text scanning),
+    Apache License 2.0: StudyCards/lib/ocr/LICENSE-tesseract.js.md
   - sql.js and fzstd, MIT License: StudyCards/lib/LICENSES.txt
-  - Word labels come from Wiktionary (CC BY-SA); example sentences come from Tatoeba (CC BY 2.0 FR).
+  - Node.js, only in the Microsoft Store package: node/LICENSE.txt there
+
+Anki, AnkiDroid, Noji, Excel and other product names belong to their owners.
+They are named only to say which files Estudiamos can open or make. Estudiamos
+is not made, endorsed or sponsored by any of them.

@@ -59,14 +59,36 @@ views.coffee = () => {
       <div class="row" style="justify-content:center;gap:8px"><button type="button" class="btn" data-act="reviews">⭐ Write a review</button><button type="button" class="btn" data-act="feedback">💬 Send feedback</button></div>
     </div>`;
 };
+/* 📄 Credits and licenses: LICENSE.txt is a copy of the LICENSE file at the top of the project (make-release.js keeps them the same) */
+const CM_CREDITS = [
+  ['CC-CEDICT', 'https://cc-cedict.org', 'Chinese pinyin, word list and word meanings (selected and shortened)', 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'],
+  ['Tatoeba', 'https://tatoeba.org', 'Real example sentences and their translations, in every language', 'CC BY 2.0 FR', 'https://creativecommons.org/licenses/by/2.0/fr/'],
+  ['Spanish Short Sentences', 'https://zenodo.org/records/13936988', 'Some of the Spanish sentences, by Busto-Castiñeira et al. (English added by Estudiamos)', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+  ['Wiktionary', 'https://en.wiktionary.org', 'Word types, meanings and translations looked up online', 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'],
+  ['Openverse', 'https://openverse.org', 'Free pictures for cards; each picture’s own credit is added to the card', 'Creative Commons', 'https://creativecommons.org/licenses/'],
+  ['Natural Earth', 'https://www.naturalearthdata.com', 'World map. US states are from the US Census Bureau', 'Public domain', ''],
+  ['flag-icons', 'https://github.com/lipis/flag-icons', 'Country flags', 'MIT', ''],
+  ['Tesseract.js', 'https://github.com/naptha/tesseract.js', 'Reading text from photos', 'Apache 2.0', ''],
+  ['sql.js and fzstd', 'https://github.com/sql-js/sql.js', 'Opening Anki files', 'MIT', ''],
+];
+views.credits = () => {
+  const a = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${text}</a>`;
+  setTimeout(() => { const box = document.getElementById('cmLicense'); if (box) fetch('LICENSE.txt').then(r => r.ok ? r.text() : Promise.reject()).then(t => { box.textContent = t; }).catch(() => { box.textContent = 'Couldn’t open the license text. Try again when you’re online.'; }); });
+  return `<h2>📄 Credits and licenses</h2>
+    <section class="panel"><p style="margin-top:0">Estudiamos uses these free resources. Thank you to everyone who makes them!</p>
+      <ul class="cm-credits" style="padding-left:20px;margin:0">${CM_CREDITS.map(([n, u, what, lic, lu]) => `<li style="margin:0 0 10px"><b>${a(u, n)}</b>: ${what}. <span class="muted small">${lu ? a(lu, lic) : lic}</span></li>`).join('')}</ul>
+      <p class="muted small" style="margin-bottom:0">Anki, Noji and other product names belong to their owners. Estudiamos isn’t made or endorsed by them.</p></section>
+    <section class="panel"><details><summary style="cursor:pointer"><b>Full license</b></summary><pre id="cmLicense" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;margin:12px 0 0">Loading…</pre></details></section>`;
+};
 /* the row of links shown at the bottom of Home and Settings */
 function cmLinksHtml() {
-  return `<div class="cm-links"><a data-act="feedback">💬 Feedback</a><span aria-hidden="true">·</span><a data-act="reviews">⭐ Reviews</a><span aria-hidden="true">·</span><a data-act="coffee">☕ Buy me a coffee</a></div>`;
+  return `<div class="cm-links"><a data-act="feedback">💬 Feedback</a><span aria-hidden="true">·</span><a data-act="reviews">⭐ Reviews</a><span aria-hidden="true">·</span><a data-act="coffee">☕ Buy me a coffee</a><span aria-hidden="true">·</span><a data-act="credits">📄 Credits</a></div>`;
 }
 Object.assign(actions, {
   feedback: () => go({ name: 'feedback' }),
   reviews: () => go({ name: 'reviews', stars: 0 }),
   coffee: () => go({ name: 'coffee' }),
+  credits: () => go({ name: 'credits' }),
   cmLink: el => cmOpen(el.dataset.url),
   cmIssue: el => {
     const i = cmDeviceInfo(), bug = el.dataset.kind === 'bug';

@@ -49,6 +49,10 @@ const pubPem = crypto.createPublicKey(priv).export({ type: 'spki', format: 'pem'
 const pubFile = path.join(SRC, 'update-key.pem');
 if (!fs.existsSync(pubFile) || fs.readFileSync(pubFile, 'utf8') !== pubPem) { fs.writeFileSync(pubFile, pubPem); console.log('   Put the matching public key in StudyCards\\update-key.pem'); }
 
+// the license and credits: the app carries its own copy of the LICENSE file
+const LIC = path.join(path.dirname(SRC), 'LICENSE'), license = fs.readFileSync(fs.existsSync(LIC) ? LIC : path.join(ROOT, 'LICENSE'));
+if (!flag('test')) fs.writeFileSync(path.join(SRC, 'LICENSE.txt'), license);
+
 // ---- 2. clean copy with the version stamped in ----
 const name = `Estudiamos-${version}`, stage = path.join(OUT, name), app = path.join(stage, 'StudyCards');
 const SKIP = /^(estudiar-fun\.ico|icon-256-fun\.png|release-manifest\.(json|sig)|node_modules|\..*)$/i;
@@ -75,7 +79,8 @@ const manifest = Buffer.from(JSON.stringify({ app: 'estudiamos', version, date: 
 fs.writeFileSync(path.join(app, 'release-manifest.json'), manifest);
 fs.writeFileSync(path.join(app, 'release-manifest.sig'), crypto.sign(null, manifest, priv).toString('base64') + '\n');
 
-// ---- 4. read-me, setup shortcut, zip ----
+// ---- 4. read-me, license, setup shortcut, zip ----
+fs.writeFileSync(path.join(stage, 'LICENSE.txt'), license.toString('utf8').replace(/\r?\n/g, '\r\n'));
 const tpl = fs.readFileSync(path.join(TOOLS, 'READ ME FIRST.txt'), 'utf8').replace(/\{\{VERSION\}\}/g, version);
 fs.writeFileSync(path.join(stage, 'READ ME FIRST.txt'), '﻿' + tpl.replace(/\r?\n/g, '\r\n'));
 fs.writeFileSync(path.join(stage, 'Set up Estudiamos.cmd'), '@echo off\r\nrem Installs Estudiamos on this PC. See READ ME FIRST.txt.\r\ncall "%~dp0StudyCards\\Set up Estudiamos.cmd"\r\n');
