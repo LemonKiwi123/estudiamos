@@ -240,5 +240,7 @@ const phStyle = document.createElement('style');
   .deck.deck-row{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:0;padding:8px 8px 2px 13px} .deck-row .dr-main{grid-area:1/1/3/2;padding:2px 18px 8px 0;justify-content:center} .deck-row .dr-btns{grid-area:1/2/2/4;margin:0 10px 0 -10px} .deck-row .dr-btns .btn:first-child{width:100%;min-width:0} .deck-row [data-act=deckMenu]{grid-area:2/2} .deck-row .fav-star{grid-area:2/3} .deck-row>.icon-btn{width:44px;height:42px;padding:0;font-size:20px} .deck-row .dr-name{white-space:normal} .deck-row .dr-sub .muted{display:none}
   .deck-row .dr-btns{width:auto;display:flex} .deck-row .dr-btns .btn:not([data-act=study]),.fv-top .seg-mini{display:none}
   .popmenu{max-height:calc(100dvh - 16px);overflow-y:auto}
-  .deck-list .folder-icon,.folder-view .folder-icon,.folder-head .folder-toggle{display:none}   /* no emoji or open/close arrows on the folder bars (⋯ still has Open / Close folder) */
+  .deck-list .folder-icon,.folder-view .folder-icon{display:none}   /* no emoji on the folder bars */
+  /* the open/close arrow still works, it just can't be seen: an invisible button over the left end of the bar, big enough for a thumb */
+  .folder-head:has(>.folder-toggle){position:relative} .folder-head>.folder-toggle{position:absolute;left:0;top:0;bottom:0;width:56px;z-index:1;font-size:0;color:transparent;border-radius:inherit}
 }`; document.head.append(st); }
