@@ -22,10 +22,12 @@ run() {
   for _ in $(seq "$2"); do [ -f "$DOCS/test.json" ] && return 0; sleep 1; done
   echo "No answer from the app after $2 seconds"
 }
-# shot <name> <script>: opens a page and takes a picture of it
+# shot <name> <script>: opens a page and takes a picture of it, in the Professional look
 shot() {
   run "const wait = ms => new Promise(r => setTimeout(r, ms)), shut = () => document.querySelectorAll('dialog[open]').forEach(d => d.close());
-    await wait(2500); shut(); $2; await wait(1200); shut(); return { view: view.name };" 40
+    for (let i = 0; i < 80 && (document.documentElement.classList.contains('booting') || !window.currentProfileId); i++) await wait(250);
+    currentProfile().look = 'pro'; saveProfiles(); applyLook(); render();
+    await wait(2500); shut(); $2; await wait(1500); shut(); await wait(1000); shut(); return { view: view.name };" 40
   sleep 2
   xcrun simctl io "$PHONE" screenshot "results/$1.png"
   echo "$1: $(tr -d '\n' < "$DOCS/test.json" || true)"

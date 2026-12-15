@@ -117,7 +117,7 @@ views.towerSetup = () => {
     <div class="row-between" style="margin-bottom:12px"><h2>🧱 Word Tower</h2></div>
     ${typeof friendTip === 'function' ? friendTip('monkey', 'tower') : ''}
     <form class="panel stack" id="towerForm">
-      <p class="muted" style="margin:0">Two players take turns on this PC. Each turn you get a word: click the block with its meaning to pull it out and stack it on top.
+      <p class="muted" style="margin:0">Two players take turns on ${HERE}. Each turn you get a word: click the block with its meaning to pull it out and stack it on top.
         <b>Pick the wrong block and the tower crashes</b>, and the other player wins!</p>
       <div class="grid2">
         <div class="feat"><h4>Player 1</h4><label class="field">Name<input name="p1" maxlength="24" value="${esc(p.p1)}" required></label>${swatches('c1', p.c1)}</div>

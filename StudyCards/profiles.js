@@ -127,7 +127,7 @@ function profileDialog(p, { setup = false } = {}) {
   openDialog({
     title: setup ? 'Set up your profile' : isNew ? 'New profile' : 'Edit profile', ok: setup ? 'Save profile' : isNew ? 'Create profile' : 'Save',
     body: `
-      ${setup ? mascotSays('Welcome to <b>Estudiamos</b>! Your decks are safe. Choose a username and picture for your profile. You can add profiles for other people on this PC later.', 'happy', 80) : ''}
+      ${setup ? mascotSays('Welcome to <b>Estudiamos</b>! Your decks are safe. Choose a username and picture for your profile. You can add profiles for other people on ' + HERE + ' later.', 'happy', 80) : ''}
       <div class="row" style="gap:16px;align-items:center;flex-wrap:nowrap">
         <div id="pfPreview">${avatarHtml(prof, 96)}</div>
         <div class="stack" style="flex:1">
@@ -148,7 +148,7 @@ function profileDialog(p, { setup = false } = {}) {
       ${themeColorPickers(prof)}
       <div class="row" style="gap:10px;align-items:center"><button type="button" class="btn" id="themeDefault">↩️ Default theme</button><span class="muted small">Puts the Meadow background and all the normal colors back. Save to keep it.</span></div>
       <div class="feat"><h4>PIN lock <span class="muted small" style="font-weight:400">(optional)</span></h4>
-        <p class="muted small" style="margin:0 0 8px">A 4–8 digit PIN asked when opening this profile. It keeps others on this PC out of your profile in the app, but it is not encryption.</p>
+        <p class="muted small" style="margin:0 0 8px">A 4–8 digit PIN asked when opening this profile. It keeps others on ${HERE} out of your profile in the app, but it is not encryption.</p>
         ${prof.pin ? `<label class="check" style="margin-bottom:8px"><input type="checkbox" name="removePin"><span>Remove the PIN</span></label>` : ''}
         <div class="grid2">
           <label class="field">${prof.pin ? 'New PIN' : 'PIN'}<input name="pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="${prof.pin ? 'Leave empty to keep' : 'No PIN'}"></label>

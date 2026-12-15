@@ -27,7 +27,7 @@ if (typeof voicesFor === 'function') {
     const own = voicesForAll(lang);
     if (own.length || !glIs(lang)) return own;
     const es = [...voicesForAll(GL_FALLBACK_VOICE), ...voicesForAll('pt-PT')];
-    if (es.length && !glVoiceNoted && typeof toast === 'function' && voices.length) { glVoiceNoted = true; setTimeout(() => toast('No Galician voice on this PC, so Galician is read with a ' + langName(es[0].lang).replace(/ \(.*/, '') + ' voice. See Settings for voices.'), 0); }
+    if (es.length && !glVoiceNoted && typeof toast === 'function' && voices.length) { glVoiceNoted = true; setTimeout(() => toast('No Galician voice on ' + HERE + ', so Galician is read with a ' + langName(es[0].lang).replace(/ \(.*/, '') + ' voice. See Settings for voices.'), 0); }
     return es;
   };
 }

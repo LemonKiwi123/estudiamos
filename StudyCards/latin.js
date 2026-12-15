@@ -29,7 +29,7 @@ if (typeof speak === 'function') {
   speak = function (text, lang, rateMul) {
     if (!laIs(lang)) return speakAll(text, lang, rateMul);
     if (typeof warnedLangs !== 'undefined' && !voicesFor(lang).length && !warnedLangs.has('la')) {   // a clearer note than "No Latin voice found"
-      warnedLangs.add('la'); warnedLangs.add(lang); toast('Latin is read with an Italian voice, and none was found on this PC. See Settings.');
+      warnedLangs.add('la'); warnedLangs.add(lang); toast('Latin is read with an Italian voice, and none was found on ' + HERE + '. See Settings.');
     }
     return speakAll(laPlain(text), lang, rateMul);
   };

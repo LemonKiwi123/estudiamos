@@ -18,8 +18,9 @@ final class WebController: UIViewController, WKNavigationDelegate, WKUIDelegate,
       stop() { webkit.messageHandlers.ios.postMessage({ do: 'stop' }); }
     };
     (() => { let last = ''; const look = () => {
-      const h = document.querySelector('header'); if (!h) return;
-      const c = [h, document.body].map(e => getComputedStyle(e).backgroundColor).find(c => /^rgb\\(/.test(c)) || '';
+      if (!document.body) return;
+      const hex = getComputedStyle(document.body).getPropertyValue('--bg').trim();      // the page's color, like #f5f4f0
+      const c = /^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',') : '';
       if (c && c !== last) { last = c; webkit.messageHandlers.ios.postMessage({ do: 'color', color: c }); }
     }; addEventListener('load', look); setInterval(look, 1000); })();
     """

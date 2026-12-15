@@ -43,7 +43,7 @@ if (typeof speak === 'function') {
   speak = function (text, lang, rateMul) {
     if (!eoIs(lang)) return speakAll(text, lang, rateMul);
     if (typeof warnedLangs !== 'undefined' && !voicesFor(lang).length && !warnedLangs.has('eo')) {   // a clearer note than "No Esperanto voice found"
-      warnedLangs.add('eo'); warnedLangs.add(lang); toast('Esperanto is read with a Polish (or Italian) voice, and neither was found on this PC. See Settings.');
+      warnedLangs.add('eo'); warnedLangs.add(lang); toast('Esperanto is read with a Polish (or Italian) voice, and neither was found on ' + HERE + '. See Settings.');
     }
     return speakAll(eoSpoken(text), lang, rateMul);
   };

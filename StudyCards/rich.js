@@ -217,7 +217,7 @@ function deckVoiceRows(f, d) {
           ${list.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === own ? 'selected' : ''}>${esc(v.name.replace(/^Microsoft /, ''))}</option>`).join('')}
         </select>
         <button type="button" class="icon-btn speak" data-act="testDeckVoice" data-lang="${esc(l)}" title="Test this voice">${ICON.speak}</button>
-      </div>${list.length ? '' : '<span class="muted small">No voice for this language on this PC</span>'}</label>`;
+      </div>${list.length ? '' : '<span class="muted small">No voice for this language on ' + HERE + '</span>'}</label>`;
   }).join('');
 }
 function wireDeckFeatureFields(f, d) {

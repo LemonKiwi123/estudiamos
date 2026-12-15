@@ -161,7 +161,7 @@ const GL_ART = {
 const GL_OF = {
   '🗂': 'decks', '🗃': 'decks', '📁': 'folder', '📂': 'openfolder', '📖': 'book', '📚': 'books', '📗': 'onebook', '🧮': 'abacus', '🔢': 'numbers', '🎵': 'note', '🎶': 'note', '🎼': 'score',
   '🖥': 'monitor', '🐘': 'elephant', '🔬': 'microscope', '🎨': 'palette', '💻': 'laptop', '🌎': 'globe', '🌍': 'globe', '🌐': 'translate', '🏛': 'columns', '🕰': 'mantelclock', '🕒': 'clock', '⏰': 'alarm', '⏱': 'stopwatch', '⏳': 'hourglass',
-  '📅': 'calendar', '🗓': 'calendar', '📈': 'up', '📉': 'down', '📊': 'bars', '🏆': 'trophy', '🔗': 'link', '⚙': 'gear', '🏠': 'house',
+  '📅': 'calendar', '🗓': 'calendar', '📈': 'up', '📉': 'down', '📊': 'bars', '🥧': 'bars', '🏆': 'trophy', '🔗': 'link', '⚙': 'gear', '🏠': 'house',
   '✏': 'pencil', '✍': 'writing', '📝': 'writing', '🗑': 'trash', '🧹': 'broom', '✂': 'scissors', '🔎': 'magnifier', '🔍': 'magnifier', '🔁': 'repeat', '🔄': 'refresh', '🔀': 'shuffle', '↩': 'undo', '↪️': 'redo', '↔️': 'wide', '↕️': 'tall', '🖌': 'brush', '🧽': 'sponge', '▶️': 'play', '⬆': 'upload',
   '⬇': 'download', '📥': 'download', '📤': 'upload', '💾': 'save', '📋': 'clipboard', '📄': 'page', '🗒': 'notepad', '🧾': 'receipt', '🎴': 'cards', '📇': 'cardindex', '🏷': 'tag', '📦': 'box',
   '📷': 'camera', '🖼': 'picture', '🎬': 'clapper', '🎞': 'film', '🔊': 'speaker', '🔇': 'mute', '🎙': 'mic', '🎤': 'handmic', '🎧': 'headphones', '👂': 'ear', '👁': 'eye', '🔔': 'bell',
@@ -300,7 +300,7 @@ ${Object.keys(GL_ART).map(k => `.gl[data-g=${k}]{--g:url("data:image/svg+xml,${e
 function glCalmStyle() {
   if (document.getElementById('glCalm')) return;
   const st = document.createElement('style'); st.id = 'glCalm';
-  st.textContent = `.ph-calm .gl:not(.gl-show){color:var(--text)} .ph-calm #phBar .gl{color:inherit}
+  st.textContent = `.ph-calm .gl:not(.gl-show){color:var(--text)} .ph-calm #phBar .gl,.ph-calm .btn.on .gl:not(.gl-show){color:inherit}
 /* two tiles have a drawing instead of an emoji: the card pack and the elephant */
 .ph-calm .phm-tile .phm-i:has(svg)>*{display:none} .ph-calm .phm-tile .phm-i:has(svg)::before{content:"";display:inline-block;width:1.2em;height:1.2em;vertical-align:-.25em;background:var(--text);-webkit-mask:var(--pk) center/100% 100% no-repeat;mask:var(--pk) center/100% 100% no-repeat;--pk:url("data:image/svg+xml,${encodeURIComponent(glSvg('elephant', false, true))}")} .ph-calm .phm-tile .phm-i:has(.pack-ico)::before{--pk:url("data:image/svg+xml,${encodeURIComponent(glSvg('pack', false, true))}")}
 ${Object.entries(GL_ART).filter(([, a]) => a.includes('~')).map(([k]) => `.ph-calm .gl[data-g=${k}]:not(.gl-show){--g:url("data:image/svg+xml,${encodeURIComponent(glSvg(k, false, true))}")}`).join('\n')}`;

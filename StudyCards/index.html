@@ -2386,6 +2386,7 @@ if (window.AndroidTTS && !('speechSynthesis' in window)) {
 const $ = s => document.querySelector(s);
 const MIN = 60000, DAY = 86400000, LEARN_AHEAD = 20 * MIN;
 const LS_KEY = 'studycards.v1';
+const HERE = window.IosApp || /iPhone|iPad|Android/i.test(navigator.userAgent) ? 'this device' : 'this PC';   // for sentences like “no voice found on this PC”
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -2424,7 +2425,7 @@ function langOptions(selected) {
   let html = `<option value=""${!selected ? ' selected' : ''}>No speech</option><optgroup label="Languages">`;
   html += LANGS.map(([c, n]) => `<option value="${c}"${c === selected ? ' selected' : ''}>${esc(n)}</option>`).join('');
   html += '</optgroup>';
-  if (extra.length) html += `<optgroup label="Other voices on this PC">${extra.map(c => `<option value="${c}"${c === selected ? ' selected' : ''}>${esc(langName(c))} (${c})</option>`).join('')}</optgroup>`;
+  if (extra.length) html += `<optgroup label="Other voices on ${HERE}">${extra.map(c => `<option value="${c}"${c === selected ? ' selected' : ''}>${esc(langName(c))} (${c})</option>`).join('')}</optgroup>`;
   if (selected && !known.has(selected) && !extra.includes(selected)) html += `<option value="${esc(selected)}" selected>${esc(selected)}</option>`;
   return html;
 }
@@ -2685,7 +2686,7 @@ function speak(text, lang, rateMul = 1) {
   const v = pickVoice(lang, d);
   if (v) { u.voice = v; u.lang = v.lang; } else {
     u.lang = lang;
-    if (!warnedLangs.has(lang)) { warnedLangs.add(lang); toast(`No ${langName(lang)} voice found on this PC. See Settings.`); }
+    if (!warnedLangs.has(lang)) { warnedLangs.add(lang); toast(`No ${langName(lang)} voice found on ${HERE}. See Settings.`); }
   }
   u.rate = Math.max(0.1, Math.min(10, ((view?.name === 'trails' && S.settings.trRate) || d?.rate || S.settings.rate) * rateMul));
   setTimeout(() => speechSynthesis.speak(u), 40);

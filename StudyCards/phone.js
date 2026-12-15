@@ -259,7 +259,7 @@ const phStyle = document.createElement('style');
   :root{--key:color-mix(in srgb,var(--surface) 45%,var(--surface2));--key-line:color-mix(in srgb,var(--text) 17%,var(--surface))}
   .btn:not(.ghost,.danger),.phm-tile:not(.on),.phm-games .phm-tile:not(.on),.rate button{background:var(--key);border-color:var(--key-line)} .btn.primary{color:var(--text);font-weight:600}
   /* ...but blue stays where it means something: the option that's chosen (the small buttons in Art, Coding, World...), a right answer (those are disabled), a switch that's on */
-  .btn.primary:is(.sm:not([data-act=study],[data-act=resumeQuiz],[data-act=backup],[data-act=fillExamples],[data-act=bulkAdd],[data-act=pgServe],[data-act=streakWarnGo],[data-act=updOpen]),:disabled,[aria-pressed=true],[data-tipp]){background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.on,.btn.primary:is(.sm:not([data-act=study],[data-act=resumeQuiz],[data-act=backup],[data-act=fillExamples],[data-act=bulkAdd],[data-act=pgServe],[data-act=streakWarnGo],[data-act=updOpen]),:disabled,[aria-pressed=true],[data-tipp]){background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
   .deck-list .folder.colored .folder-head,.folder-view .folder-head{background:var(--key)!important;border-color:var(--key-line)!important;color:var(--text)!important}
   .folder.colored .folder-head :is(.muted,.icon-btn){color:var(--muted)!important;opacity:1!important}
   .folder.colored .folder-name::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--fc);margin-inline-end:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
