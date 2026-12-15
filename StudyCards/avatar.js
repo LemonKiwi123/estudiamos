@@ -1,5 +1,6 @@
 'use strict';
-/* ================= Avatar builder: a customizable cartoon character for each profile =================
+/* ================= Cartoon avatars =================
+   The page for making these is gone (2026-12-15); this only draws the ones people already made, until they pick a photo or initials.
    Built part by part, like a face-maker: pick a style for each part (face, hair, eyebrows, eyes, nose, mouth, facial hair,
    glasses, clothes, hats), its color, and nudge it bigger or smaller, up or down, closer together or tilted.
    Layers are drawn in an order that keeps parts from cutting through each other:
@@ -296,99 +297,3 @@ function avatarSvg(cfg, size = 96, opts = {}) {
       ${eyes}${nose}${beard}${mouthG}${glasses}${hatG}
     </g></svg>`;
 }
-
-/* ---------- Builder page ---------- */
-let avDraft = null, avUndo = [];
-// [tab id, label, style list key (+ the zoom for its pictures), color pickers [key, label, list], extra toggles [key, label]]
-const AV_TABS = [
-  ['face', '🙂 Face', [['face', 'Face shape', AV.face, 'head']], [['skin', 'Skin tone', AV.skin]], [['cheeks', 'Rosy cheeks'], ['freckles', 'Freckles'], ['mole', 'Beauty mark']]],
-  ['hair', '💇 Hair', [['hair', 'Hairstyle', AV.hair, 'head']], [['hairColor', 'Hair color', AV.hairColor]], [['hairFlip', 'Flip the part to the other side']]],
-  ['brows', '〰️ Eyebrows', [['brows', 'Eyebrows', AV.brows, 'face']], [['browColor', 'Color', ['auto', ...AV.hairColor]]], []],
-  ['eyes', '👁️ Eyes', [['eyes', 'Eyes', AV.eyes, 'face']], [['eyeColor', 'Eye color (Big and Almond eyes)', AV.eyeColor]], []],
-  ['nose', '👃 Nose', [['nose', 'Nose', AV.nose, 'face']], [], []],
-  ['mouth', '👄 Mouth', [['mouth', 'Mouth', AV.mouth, 'face']], [['lipColor', 'Lip color (Lips)', AV.lipColor]], []],
-  ['beard', '🧔 Beard', [['mustache', 'Mustache', AV.mustache, 'face'], ['beard', 'Beard', AV.beard, 'face']], [['facialColor', 'Color', ['auto', ...AV.hairColor]]], []],
-  ['glasses', '👓 Glasses', [['glasses', 'Glasses', AV.glasses, 'face']], [['glassesColor', 'Frame color', AV.frames]], []],
-  ['clothes', '👕 Tops', [['top', 'Top', AV.top, 'torso']], [['topColor', 'Main color', AV.colors], ['topColor2', 'Second color', [...new Set(['#f5f4f0', '#1f2937', ...AV.colors])]]], []],
-  ['pants', '👖 Pants & shoes', [['pants', 'Bottoms', AV.pants, 'legs'], ['shoes', 'Shoes', AV.shoes, 'legs']], [['pantsColor', 'Bottoms color', AV.pantsColors], ['shoeColor', 'Shoe color', AV.shoeColors]], []],
-  ['hat', '🎩 Hats', [['hat', 'Hats & accessories', AV.hat, 'head']], [['hatColor', 'Color', AV.colors], ['bg', 'Background', AV.bg]], []],
-];
-const AV_ADJ_TAB = { face: 'face', brows: 'brows', eyes: 'eyes', nose: 'nose', mouth: 'mouth' };
-const avFmt = (k, v) => /Tilt/.test(k) ? `${v > 0 ? '+' : ''}${Math.round(v)}°` : /Size|build/.test(k) ? `${Math.round(v * 100)}%` : '';
-function avAdjHtml(tab) {
-  const list = AV.adjust[AV_ADJ_TAB[tab]]; if (!list) return '';
-  return `<div class="av-group"><b>Adjust</b><div class="av-adj">${list.map(([k, label, lo, hi, st]) => { const v = avN(avDraft[k], avAdjDefaults()[k]);
-    return `<div class="av-adj-row"><span>${label}</span><button type="button" class="btn sm" data-act="avNudge" data-k="${k}" data-d="-1" aria-label="${label} less">−</button>
-      <input type="range" min="${lo}" max="${hi}" step="${st}" value="${v}" data-av-range="${k}" aria-label="${label}"><button type="button" class="btn sm" data-act="avNudge" data-k="${k}" data-d="1" aria-label="${label} more">+</button>
-      <span class="muted small av-adj-v" data-av-v="${k}">${avFmt(k, v)}</span></div>`; }).join('')}
-    <button type="button" class="btn sm ghost" data-act="avAdjReset" data-tab="${tab}" style="justify-self:start">↺ Reset these</button></div></div>`;
-}
-views.avatar = () => {
-  const p = profiles.list.find(x => x.id === view.pid) || currentProfile();
-  if (!p) { view = { name: 'home' }; return views.home(); }
-  avDraft ||= avUpgrade(p.avatarCfg || randomAvatar());
-  const tab = AV_TABS.find(t => t[0] === view.tab) ? view.tab : 'face', [, , styles, colors, toggles] = AV_TABS.find(t => t[0] === tab);
-  const styleHtml = ([k, label, list, zoom]) => `<div class="av-group"><b>${label}</b><div class="av-options">${list.map(([v, name]) => `<button type="button" class="av-opt ${avDraft[k] === v ? 'on' : ''}" data-act="avSet" data-k="${k}" data-v="${v}" title="${esc(name)}" aria-pressed="${avDraft[k] === v}">${avatarSvg({ ...avDraft, [k]: v }, 64, { view: zoom })}<span class="small">${esc(name)}</span></button>`).join('')}</div></div>`;
-  const colorHtml = ([k, label, list]) => `<div class="av-group"><b>${label}</b><div class="av-swatches">${list.map(c => c === 'auto'
-    ? `<button type="button" class="av-sw av-auto ${(avDraft[k] || 'auto') === 'auto' ? 'on' : ''}" data-act="avSet" data-k="${k}" data-v="auto" title="Same as the hair">Hair</button>`
-    : `<button type="button" class="av-sw ${avDraft[k] === c ? 'on' : ''}" style="background:${c}" data-act="avSet" data-k="${k}" data-v="${c}" title="${c}" aria-label="${c}"></button>`).join('')}
-    <label class="av-sw av-custom ${list.includes(avDraft[k]) || (avDraft[k] || 'auto') === 'auto' ? '' : 'on'}" title="Pick any color" ${list.includes(avDraft[k]) || (avDraft[k] || 'auto') === 'auto' ? '' : `style="background:${avDraft[k]}"`}>＋<input type="color" data-av-color="${k}" value="${/^#[0-9a-f]{6}$/i.test(avDraft[k] || '') ? avDraft[k] : '#888888'}"></label></div></div>`;
-  return `
-    <div class="crumbs"><a data-act="home">Decks</a> / Avatar</div>
-    <div class="row-between" style="margin-bottom:14px"><h2>Make your character</h2>
-      <div class="row"><button type="button" class="btn" data-act="avCancel">Cancel</button><button type="button" class="btn primary" data-act="avSave">Save avatar</button></div></div>
-    <div class="av-layout">
-      <section class="panel av-preview">
-        <div class="av-big">${avatarSvg(avDraft, 170, { full: true })}</div>
-        <b style="font-size:18px">${esc(p.name || 'My profile')}</b>
-        <div class="row" style="justify-content:center">
-          <button type="button" class="btn" data-act="avRandom">🎲 Randomize</button>
-          <button type="button" class="btn" data-act="avUndo" ${avUndo.length ? '' : 'disabled'}>↶ Undo</button>
-          <button type="button" class="btn ghost" data-act="avReset">Start over</button>
-        </div>
-        <div class="muted small">Pick a style, a color, then nudge it into place.</div>
-      </section>
-      <section class="panel">
-        <div class="av-tabs" role="tablist">${AV_TABS.map(([id, label]) => `<button type="button" role="tab" aria-selected="${id === tab}" class="${id === tab ? 'on' : ''}" data-act="avTab" data-tab="${id}">${label}</button>`).join('')}</div>
-        <div class="stack">${styles.map(styleHtml).join('')}${avAdjHtml(tab)}${colors.map(colorHtml).join('')}
-          ${toggles.map(([k, label]) => `<label class="check"><input type="checkbox" data-av-toggle="${k}" ${avDraft[k] ? 'checked' : ''}><span><b>${label}</b></span></label>`).join('')}</div>
-      </section>
-    </div>`;
-};
-function openAvatarBuilder(pid) { avDraft = null; avUndo = []; go({ name: 'avatar', pid: pid || currentProfileId, tab: 'face' }); }
-const avRemember = () => { avUndo.push({ ...avDraft }); if (avUndo.length > 40) avUndo.shift(); };
-function avLive() {   // redraw only the big picture (keeps a slider you're dragging in your hand)
-  const b = document.querySelector('.av-big'); if (b) b.innerHTML = avatarSvg(avDraft, 170, { full: true });
-  document.querySelectorAll('[data-av-v]').forEach(s => { s.textContent = avFmt(s.dataset.avV, avN(avDraft[s.dataset.avV], 0)); });
-}
-Object.assign(actions, {
-  avTab: el => { view.tab = el.dataset.tab; render(); document.querySelector('.av-tabs .on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); },   // on a phone the tab row scrolls sideways
-  avSet: el => { avRemember(); avDraft[el.dataset.k] = el.dataset.v; render(); },
-  avNudge: el => {
-    const k = el.dataset.k, a = Object.values(AV.adjust).flat().find(x => x[0] === k); if (!a) return;
-    avRemember(); const v = avN(avDraft[k], a[5]) + a[4] * 2 * +el.dataset.d; avDraft[k] = Math.round(Math.max(a[2], Math.min(a[3], v)) * 100) / 100; render();
-  },
-  avAdjReset: el => { avRemember(); for (const a of AV.adjust[AV_ADJ_TAB[el.dataset.tab]] || []) avDraft[a[0]] = a[5]; render(); },
-  avUndo: () => { if (!avUndo.length) return; avDraft = avUndo.pop(); render(); },
-  avRandom: () => { avRemember(); avDraft = randomAvatar(); render(); },
-  avReset: () => { avRemember(); avDraft = defaultAvatar(); render(); },
-  avCancel: () => { avDraft = null; avUndo = []; go({ name: 'home' }); },
-  avSave: async () => {
-    const p = profiles.list.find(x => x.id === view.pid) || currentProfile(); if (!p) return;
-    p.avatarCfg = { ...avDraft }; p.avatarMode = 'built'; avDraft = null; avUndo = [];
-    await saveProfiles(); go({ name: 'home' }); toast('Avatar saved! 🎉');
-  },
-  customizeAvatar: () => openAvatarBuilder(),
-});
-let avRangeFrom = null;
-document.addEventListener('pointerdown', e => { if (e.target.matches?.('[data-av-range]') && avDraft) avRangeFrom = { ...avDraft }; });
-document.addEventListener('input', e => {
-  const k = e.target.dataset?.avRange; if (k && avDraft) { avDraft[k] = +e.target.value; avLive(); return; }
-  const ck = e.target.dataset?.avColor; if (ck && avDraft) { avDraft[ck] = e.target.value; avLive(); }
-});
-document.addEventListener('change', e => {
-  if (!avDraft) return;
-  const t = e.target.dataset?.avToggle; if (t) { avRemember(); avDraft[t] = e.target.checked; render(); return; }
-  if (e.target.dataset?.avRange) { avUndo.push(avRangeFrom || { ...avDraft }); avRangeFrom = null; render(); return; }
-  if (e.target.dataset?.avColor) { avRemember(); render(); }
-});

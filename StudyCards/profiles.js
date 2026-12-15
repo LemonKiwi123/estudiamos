@@ -8,20 +8,19 @@ const currentProfile = () => profiles.list.find(p => p.id === currentProfileId);
 /* App look, per profile: 'fun' (the elephant, animal friends and landscapes) or 'pro' (clean and serious, no animals) */
 const lookProfile = () => (typeof view !== 'undefined' && view?.name === 'profiles') ? profiles.list.find(x => x.id === profiles.lastId) : currentProfile();
 const lookPro = () => lookProfile()?.look === 'pro';
-/* the Professional look's logo: the same blue tile and page as the app's shortcut icon (icon-256.png) */
-const PRO_LOGO = `<svg viewBox="0 0 256 256" width="34" height="34" aria-hidden="true"><defs><linearGradient id="proLogoBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a7ff4"/><stop offset="1" stop-color="#2652d8"/></linearGradient></defs><rect x="8" y="8" width="240" height="240" rx="34" fill="url(#proLogoBg)"/><rect x="72" y="44" width="124" height="160" rx="20" fill="#fff" opacity=".4" transform="rotate(9 134 124)"/><rect x="52" y="52" width="126" height="158" rx="20" fill="#fff"/><path d="M82 101h70M82 131h70M82 160h44" stroke="#2563eb" stroke-width="13" stroke-linecap="round"/></svg>`;
+/* the Professional look's logo: the same tile and page as the app's shortcut icon (icon-256.png), in the theme color */
+const proLogo = (acc = 'blue') => `<svg viewBox="0 0 256 256" width="34" height="34" aria-hidden="true"><defs><linearGradient id="proLogoBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${(ACCENTS[acc] || ACCENTS.blue).logo[0]}"/><stop offset="1" stop-color="${(ACCENTS[acc] || ACCENTS.blue).logo[1]}"/></linearGradient></defs><rect x="8" y="8" width="240" height="240" rx="34" fill="url(#proLogoBg)"/><rect x="72" y="44" width="124" height="160" rx="20" fill="#fff" opacity=".4" transform="rotate(9 134 124)"/><rect x="52" y="52" width="126" height="158" rx="20" fill="#fff"/><path d="M82 101h70M82 131h70M82 160h44" stroke="${(ACCENTS[acc] || ACCENTS.blue).light}" stroke-width="13" stroke-linecap="round"/></svg>`;
 let lookShown = null;
 function applyLook() {
-  showLook(lookPro());
+  showLook(lookPro(), accentOf(lookProfile()));
 }
-function showLook(pro) {
+function showLook(pro, acc) {
   document.body?.classList.toggle('look-pro', pro);
-  if (lookShown === pro) return; lookShown = pro;
-  const logo = document.querySelector('.brand .logo'); if (logo) logo.innerHTML = pro ? PRO_LOGO : mascot(38);
+  const now = pro ? 'pro ' + acc : 'fun'; if (lookShown === now) return; lookShown = now;
+  const logo = document.querySelector('.brand .logo'); if (logo) logo.innerHTML = pro ? proLogo(acc) : mascot(38);
   const icon = document.querySelector('link[rel=icon][type="image/svg+xml"]');
-  if (icon) icon.href = 'data:image/svg+xml,' + encodeURIComponent(pro ? PRO_LOGO.replace('width="34" height="34" ', 'xmlns="http://www.w3.org/2000/svg" ') : mascot(64).replace('<svg class="mascot"', '<svg'));
+  if (icon) icon.href = 'data:image/svg+xml,' + encodeURIComponent(pro ? proLogo(acc).replace('width="34" height="34" ', 'xmlns="http://www.w3.org/2000/svg" ') : mascot(64).replace('<svg class="mascot"', '<svg'));
 }
-if (window.bootLook?.pro) showLook(true);   // starting up: last time's logo, until the profile is open
 function toggleLook() {
   const p = currentProfile(); if (!p) return;
   p.look = p.look === 'pro' ? 'fun' : 'pro'; saveProfiles(); render();
@@ -132,10 +131,8 @@ function profileDialog(p, { setup = false } = {}) {
         <div id="pfPreview">${avatarHtml(prof, 96)}</div>
         <div class="stack" style="flex:1">
           <div class="row"><button type="button" class="btn sm" id="pfPick">Choose picture…</button>
-            ${isNew ? '' : `<button type="button" class="btn sm" id="pfAvatar">🎨 ${prof.avatarCfg ? 'Edit avatar…' : 'Create avatar…'}</button>`}
             <button type="button" class="btn sm ghost" id="pfRemove" ${prof.avatar ? '' : 'hidden'}>Remove picture</button></div>
-          <div class="seg" style="margin-top:0">${[['photo', '📷 Photo'], ['built', '🎨 Avatar'], ['initials', '🔤 Initials']].map(([v, l]) => `<label><input type="radio" name="avmode" value="${v}">${l}</label>`).join('')}</div>
-          ${isNew ? '<span class="muted small">You can create a cartoon avatar after making the profile.</span>' : ''}
+          <div class="seg" style="margin-top:0">${[['photo', '📷 Photo'], ...(prof.avatarCfg ? [['built', '🎨 Avatar']] : []), ['initials', '🔤 Initials']].map(([v, l]) => `<label><input type="radio" name="avmode" value="${v}">${l}</label>`).join('')}</div>
           <div><span class="muted small">Or a color for your initials:</span>
             <div class="row" style="gap:6px;margin-top:4px">${AVATAR_COLORS.map(c => `<label class="swatch" style="background:${c}"><input type="radio" name="color" value="${c}" ${c === prof.color ? 'checked' : ''}></label>`).join('')}</div></div>
         </div>
@@ -143,10 +140,9 @@ function profileDialog(p, { setup = false } = {}) {
       <label class="field">Username<input name="name" id="pfName" required maxlength="40" value="${esc(prof.name)}" placeholder="Your name"></label>
       ${setup || prof.id === currentProfileId ? `<div class="field">Light or dark mode <span class="hint muted">(also in Settings → Appearance)</span>
         <div class="seg" style="margin-top:6px">${[['light', '☀️ Light'], ['dark', '🌙 Dark'], ['system', '💻 Match device']].map(([v, l]) => `<label><input type="radio" name="pfTheme" value="${v}" ${(S.settings.theme || 'system') === v ? 'checked' : ''}>${l}</label>`).join('')}</div></div>` : ''}
-      <div class="field">Background theme <span class="hint muted">(click one to preview it, or use your own picture)</span>${scenePicker(prof.scene || 'meadow', prof.id, prof.bgColor)}</div>
-      <div class="field">Background color <span class="hint muted">(optional)</span>${bgColorPicker(prof.bgColor)}</div>
-      ${themeColorPickers(prof)}
-      <div class="row" style="gap:10px;align-items:center"><button type="button" class="btn" id="themeDefault">↩️ Default theme</button><span class="muted small">Puts the Meadow background and all the normal colors back. Save to keep it.</span></div>
+      <div class="field">Background theme <span class="hint muted">(click one to preview it, or use your own picture)</span>${scenePicker(prof.scene || 'meadow', prof.id)}</div>
+      <div class="field">Theme color <span class="hint muted">(buttons, links and the logo)</span>${accentPicker(prof)}</div>
+      <div class="row" style="gap:10px;align-items:center"><button type="button" class="btn" id="themeDefault">↩️ Default theme</button><span class="muted small">Puts the Meadow background and the blue back. Save to keep it.</span></div>
       <div class="feat"><h4>PIN lock <span class="muted small" style="font-weight:400">(optional)</span></h4>
         <p class="muted small" style="margin:0 0 8px">A 4–8 digit PIN asked when opening this profile. It keeps others on ${HERE} out of your profile in the app, but it is not encryption.</p>
         ${prof.pin ? `<label class="check" style="margin-bottom:8px"><input type="checkbox" name="removePin"><span>Remove the PIN</span></label>` : ''}
@@ -174,23 +170,16 @@ function profileDialog(p, { setup = false } = {}) {
         scenePreview = r.value; applyScene();
       }));
       $('#customPick').addEventListener('click', e => { e.preventDefault(); pickBg(); });
-      // background color: preview live while choosing
-      scenePreviewColor = undefined;   // never carry a preview over from an earlier dialog
-      let bgColor = isHexColor(prof.bgColor) ? prof.bgColor : null;
-      wireBgColorPicker(dlg, bgColor, c => {
-        bgColor = c; scenePreviewColor = c; applyScene(); recolorSceneThumbs(c);
-        $('#bgColorReset').hidden = !c;
-        const note = $('#bgColorNote'); if (note) note.textContent = c ? '' : 'Right now each theme uses its own colors. Change any value to use your own. ';
-      });
-      dlg.bgColorValue = () => bgColor;
-      wireThemeColorPickers(dlg, prof);
+      accentPreview = null;   // never carry a preview over from an earlier window
+      dlg.querySelectorAll('[name=accent]').forEach(r => r.addEventListener('change', () => { accentPreview = r.value; applyScene(); }));
       $('#themeDefault').addEventListener('click', () => {
-        ['bg', 'box', 'side', 'acc'].forEach(k => $(`#${k}ColorReset`)?.click());
+        const blue = dlg.querySelector('[name=accent][value=blue]');
+        if (blue && !blue.checked) { blue.checked = true; blue.dispatchEvent(new Event('change')); }
         const meadow = dlg.querySelector('[name=scene][value=meadow]');
         if (meadow && !meadow.checked) { meadow.checked = true; meadow.dispatchEvent(new Event('change')); }
         toast('Default theme. Press Save to keep it.');
       });
-      dlg.addEventListener('close', () => { scenePreview = null; scenePreviewColor = undefined; themePreview = {}; applyScene(); }, { once: true });
+      dlg.addEventListener('close', () => { scenePreview = null; accentPreview = null; applyScene(); }, { once: true });
       // light / dark: try it right away; it's kept when you press Save, and goes back if you cancel
       const themeWas = S.settings.theme || 'system'; dlg.pfThemeKeep = false;
       dlg.querySelectorAll('[name=pfTheme]').forEach(r => r.addEventListener('change', () => { S.settings.theme = r.value; applyTheme(); }));
@@ -202,7 +191,6 @@ function profileDialog(p, { setup = false } = {}) {
         try { pendingAvatar = await squareImage(f); mode = 'photo'; $('#pfRemove').hidden = false; preview(); } catch { toast('Could not use that picture'); }
       });
       $('#pfRemove').onclick = () => { pendingAvatar = null; if (mode === 'photo') mode = prof.avatarCfg ? 'built' : 'initials'; $('#pfRemove').hidden = true; preview(); };
-      $('#pfAvatar')?.addEventListener('click', () => { dlg.close(); openAvatarBuilder(prof.id); });
       dlg.querySelectorAll('[name=avmode]').forEach(r => r.addEventListener('change', () => { mode = r.value; preview(); }));
       preview();
       $('#pfDelete')?.addEventListener('click', () => deleteProfile(prof));
@@ -211,14 +199,14 @@ function profileDialog(p, { setup = false } = {}) {
       const name = f.name.value.trim();
       if (!name) { toast('Enter a username'); return false; }
       if (f.pfTheme) { $('#dlg').pfThemeKeep = true; S.settings.theme = f.pfTheme.value; save(); applyTheme(); }
-      const pin = f.pin.value, pin2 = f.pin2.value;
+      const pin = f.pin.value, pin2 = f.pin2.value, accent = f.accent?.value;
       if (pin && !/^\d{4,8}$/.test(pin)) { toast('The PIN must be 4–8 digits'); return false; }
       if (pin !== pin2) { toast('The two PINs don’t match'); return false; }
       (async () => {
         const prevScene = prof.scene || 'meadow';
         prof.name = name; prof.color = f.color.value || prof.color; prof.scene = f.scene?.value || prevScene;
-        const bgc = $('#dlg').bgColorValue?.(); if (bgc) prof.bgColor = bgc; else delete prof.bgColor;
-        const tc = $('#dlg').themeColorValues?.() || {}; for (const [k, v] of Object.entries(tc)) { if (v) prof[k] = v; else delete prof[k]; }
+        if (accent && accent !== 'blue') prof.accentColor = accent; else delete prof.accentColor;
+        delete prof.bgColor; delete prof.boxColor; delete prof.sideColor;   // from the old color pickers
         if (prof.scene === 'custom') {
           if (pendingBg) await putBackground(prof.id, pendingBg);
           else if (!mediaURL.get(bgKey(prof.id))) prof.scene = prevScene === 'custom' ? 'meadow' : prevScene;   // no picture chosen
@@ -284,7 +272,6 @@ function toggleProfileMenu(force) {
   m.innerHTML = `<div class="pm-head">${avatarHtml(p, 40)}<div><b>${esc(p.name || 'My profile')}</b><div class="muted small">${S.cards.length} cards · ${S.decks.length} decks</div></div></div>
     <button type="button" data-act="editProfile">Edit profile</button>
     <button type="button" data-act="toggleLook" title="Switch the whole app between the playful and the professional design">${p.look === 'pro' ? '🎈 Switch to the Fun look' : '💼 Switch to the Professional look'}</button>
-    <button type="button" data-act="customizeAvatar">🎨 ${p.avatarCfg ? 'Customize avatar' : 'Create an avatar'}</button>
     ${profiles.list.length > 1 ? '<button type="button" data-act="switchProfile">Switch profile</button>' : ''}
     <button type="button" data-act="newProfile">Add a profile</button>
     ${p.pin ? '<button type="button" data-act="lockApp">Lock 🔒</button>' : ''}`;

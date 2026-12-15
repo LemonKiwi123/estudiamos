@@ -11,11 +11,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Estudiamos">
-<meta name="theme-color" content="#2f5fd0">
+<meta name="theme-color" content="#2563eb">
 <style>
 :root{
   --bg:#f5f4f0; --surface:#ffffff; --surface2:#efede7; --text:#1c1b19; --muted:#6c6963; --border:#e0ddd5;
-  --accent:#2f5fd0; --accent-soft:#e3eafa; --accent-ink:#fff;
+  --accent:#2563eb; --accent-soft:#e6eefd; --accent-ink:#fff;
   --again:#cf3f3f; --hard:#c97c10; --good:#23905a; --easy:#2b74c9;
   --new:#2b74c9; --learn:#c97c10; --rev:#23905a;
   --ok-bg:#e3f4ea; --bad-bg:#fbe5e5;
@@ -60,7 +60,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 [dir=rtl] .bld-chip .w{unicode-bidi:plaintext}
 [dir=rtl] .rs-end{margin-left:0;margin-right:-4px}
 .bld-line[dir=rtl]>.muted,.bld-tray[dir=rtl]>.muted{direction:ltr}
-a{color:var(--accent);cursor:pointer;text-decoration:none}
+a{color:var(--accent);cursor:pointer;text-decoration:none} input:is([type=checkbox],[type=radio],[type=range]){accent-color:var(--accent)}
 a:hover{text-decoration:underline}
 h1,h2,h3{margin:0;line-height:1.25}
 h2{font-size:22px}
@@ -103,6 +103,8 @@ main{max-width:920px;margin:0 auto;padding:22px 16px 80px}
 .btn:disabled{opacity:.45;cursor:default;transform:none}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn.primary:hover{filter:brightness(1.07)}
+:root[data-accent] :is(.civ-opts,.sm-ans) .btn:disabled{--accent:var(--good);--accent-ink:#fff}   /* the right answer is green when the theme color is orange or red, which would look like a wrong one */
+.acc-pick label{display:inline-flex;align-items:center;gap:8px} .acc-pick i{width:18px;height:18px;border-radius:50%}
 .btn.danger{background:var(--again);border-color:var(--again);color:#fff}
 .btn.ghost{background:none;border-color:transparent}
 .btn.ghost:hover{background:var(--surface2)}
@@ -141,7 +143,7 @@ main{max-width:920px;margin:0 auto;padding:22px 16px 80px}
 .avatar-btn:hover{box-shadow:0 0 0 3px var(--accent-soft)}
 header .inner{position:relative}
 .pmenu{position:absolute;right:16px;top:52px;z-index:20;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:8px;min-width:230px;display:flex;flex-direction:column}
-.pmenu[hidden]{display:none} header.top:has(.pmenu:not([hidden])){z-index:30}   /* an open menu goes over everything that sticks to the top of the page, like the character in Customize avatar */
+.pmenu[hidden]{display:none} header.top:has(.pmenu:not([hidden])){z-index:30}   /* an open menu goes over everything that sticks to the top of the page */
 nav button[hidden]{display:none!important}
 .pmenu .pm-head{display:flex;gap:10px;align-items:center;padding:6px 8px 10px;border-bottom:1px solid var(--border);margin-bottom:6px}
 .pmenu button{border:0;background:none;text-align:left;padding:9px 10px;border-radius:9px;cursor:pointer}
@@ -156,21 +158,6 @@ nav button[hidden]{display:none!important}
 .swatch{width:24px;height:24px;border-radius:50%;cursor:pointer;display:inline-block;border:2px solid transparent}
 .swatch input{display:none}
 .swatch:has(input:checked){box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--text)}
-.cp{display:flex;flex-direction:column;gap:8px;margin-top:6px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);max-width:440px}
-.cp-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
-.cp-swatch input[type=color]{width:56px;height:44px;padding:2px;border:2px solid var(--border);border-radius:10px;background:var(--surface);cursor:pointer;display:block}
-.cp-hex{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:13px}
-.cp-hexbox{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:0 8px;font-family:ui-monospace,Consolas,monospace;color:var(--muted)}
-.cp-hexbox input{width:76px;border:0;background:none;padding:7px 2px;font:inherit;color:var(--text);text-transform:uppercase;outline:none}
-.cp-hexbox:has(input.bad){border-color:var(--again)}
-.cp-ch{display:grid;grid-template-columns:18px 1fr 64px;align-items:center;gap:10px}
-.cp-l{font-weight:700;font-size:13px;color:var(--muted)}
-.cp-ch input[type=range]{width:100%;height:14px;-webkit-appearance:none;appearance:none;border-radius:99px;background:var(--track,var(--border));border:1px solid var(--border);margin:0;cursor:pointer}
-.cp-ch input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid #333;box-shadow:0 1px 3px rgba(0,0,0,.3)}
-.cp-ch input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #333}
-.cp-ch input[type=number]{width:100%;padding:6px 6px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;text-align:center}
-.cp.off .cp-ch,.cp.off .cp-hex{opacity:.6}
-#scene.solid::after{background:color-mix(in srgb,var(--bg) 35%,transparent)} #scene.solid.clash::after{background:color-mix(in srgb,var(--bg) 85%,transparent)}
 input,select,textarea{color-scheme:var(--fields,light)}
 .greet{display:flex;gap:12px;align-items:center;margin-bottom:16px}
 /* Quick review & progress bars */
@@ -890,42 +877,13 @@ table.cards tr.dup-row td+td{box-shadow:none}
 .tblock.wrong{background:linear-gradient(180deg,#ff8a80,#e05a50);color:#fff}
 .tower-base{width:min(520px,100%);height:14px;border-radius:6px;background:linear-gradient(180deg,#8b5a2b,#6b4321);margin-top:2px;box-shadow:0 4px 10px rgba(0,0,0,.2)}
 @media (max-width:640px){ .tw-players{grid-template-columns:1fr} .tblock{font-size:11px;height:34px} }
-/* Avatar builder */
 .avatar .avsvg{display:block;width:100%;height:100%}
-.av-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
-.av-preview{display:flex;flex-direction:column;align-items:center;gap:12px;position:sticky;top:70px;text-align:center}
-.av-big .avsvg{border-radius:50%;box-shadow:var(--shadow)} .av-big .avsvg.avfull{border-radius:16px}
-.av-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px;border-bottom:1px solid var(--border);padding-bottom:10px}
-.av-tabs button{border:0;background:none;padding:8px 12px;border-radius:9px;cursor:pointer;font-weight:600;color:var(--muted)}
-.av-tabs button.on{background:var(--accent-soft);color:var(--text)}
-.av-group b{display:block;margin-bottom:8px}
-.av-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
-.av-opt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border:2px solid var(--border);border-radius:12px;background:var(--surface);cursor:pointer}
-.av-opt:hover{border-color:var(--accent)}
-.av-opt.on{border-color:var(--accent);background:var(--accent-soft)}
-.av-opt .avsvg{border-radius:50%} .av-opt .avsvg.avlegs{border-radius:12px}
-.av-swatches{display:flex;flex-wrap:wrap;gap:8px}
-.av-sw{width:34px;height:34px;border-radius:50%;border:2px solid var(--border);cursor:pointer}
-.av-sw.on{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--accent)}
-.av-adj{display:grid;gap:8px}
-.av-adj-row{display:grid;grid-template-columns:84px auto minmax(0,1fr) auto 44px;align-items:center;gap:6px} .av-adj-row input[type=range]{width:100%;accent-color:var(--accent)} .av-adj-row .btn{min-width:32px;padding:4px 0}
-.av-adj-v{text-align:right}
-.av-sw.av-auto{width:auto;padding:0 10px;border-radius:17px;background:var(--surface2);font-size:12px;font-weight:700;color:var(--text)}
-.av-sw.av-custom{position:relative;display:grid;place-items:center;font-weight:700;color:var(--muted);overflow:hidden;background:var(--surface2)} .av-sw.av-custom input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
-.av-tabs button{white-space:nowrap}
-@media (max-width:760px){ .av-layout{grid-template-columns:minmax(0,1fr)} .av-layout>section{min-width:0} .av-preview{position:sticky;top:56px;z-index:5;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px} .av-preview .av-big .avsvg{width:88px;height:auto} .av-preview>.muted{display:none}
-  .av-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none} .av-adj-row{grid-template-columns:64px auto minmax(0,1fr) auto 38px} }
 /* Background themes */
 #scene{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center bottom;pointer-events:none}
 #scene[hidden]{display:none}
 #scene::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 78%,transparent) 0%,color-mix(in srgb,var(--bg) 55%,transparent) 45%,color-mix(in srgb,var(--bg) 20%,transparent) 100%)}
 body.has-scene{background:transparent}
 body.has-scene header.top{background:color-mix(in srgb,var(--bg) 80%,transparent)}
-body.side-custom header.top,body.side-custom.has-scene header.top{background:var(--side-bg);color:var(--side-text);border-color:var(--side-border);backdrop-filter:none}
-body.side-custom header.top nav button{color:var(--side-muted)}
-body.side-custom header.top nav button:hover{background:var(--side-hover);color:var(--side-text)}
-body.side-custom header.top nav button.on{background:color-mix(in srgb,var(--accent) 18%,var(--side-bg));border-color:color-mix(in srgb,var(--accent) 45%,transparent);color:var(--side-text)}
-details.theme-colors>summary{cursor:pointer;list-style:revert}
 .scene-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:6px}
 .scene-opt{display:flex;flex-direction:column;gap:4px;align-items:center;cursor:pointer;font-weight:400;text-align:center}
 .scene-opt input[type=radio]{display:none}
@@ -1205,7 +1163,7 @@ button,a,.opt,label,[data-act]{touch-action:manipulation}
   header .brand{margin-right:auto}
   nav{order:10;width:100%;margin:0 -8px;flex-wrap:wrap;gap:2px}
   nav button{flex:none;padding:6px 10px}
-  .letter-index,.av-preview{top:132px}   /* stay below the taller header */
+  .letter-index{top:132px}   /* stay below the taller header */
 }
 @media (max-width:760px){
   header .inner{flex-wrap:wrap;gap:6px 8px;padding-top:8px;padding-bottom:6px}
@@ -3536,8 +3494,8 @@ views.settings = () => {
       <div class="set-row"><div><b>Appearance</b></div>
         <div class="ctl"><select class="inp" id="setTheme" style="margin:0;min-width:160px">
           ${[['system', 'Match Windows'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<option value="${v}" ${st.theme === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
-      <div class="set-row"><div><b>Background theme</b><div class="muted small">Landscape behind the app. Each profile has its own; choose it in your profile.</div></div>
-        <div class="ctl"><button type="button" class="btn" data-act="editProfile">Choose background…</button></div></div>
+      <div class="set-row"><div><b>Background theme and theme color</b><div class="muted small">The landscape behind the app, and the color of the buttons, links and logo. Each profile has its own; choose them in your profile.</div></div>
+        <div class="ctl"><button type="button" class="btn" data-act="editProfile">Choose…</button></div></div>
       <div class="set-row"><div><b>Animal friends 🦉🐒🦒🐰🐿️🐢🐧</b><div class="muted small">Friends around the app who cheer you on</div></div>
         <div class="ctl"><input type="checkbox" id="setFriends" ${st.friends !== false ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--accent)"></div></div>
       <div class="set-row"><div><b>Animal sounds 🐘</b><div class="muted small">The elephant and friends make their sounds when you click them</div></div>
@@ -3567,7 +3525,7 @@ views.settings = () => {
 function saveBootLook() {
   try {
     const root = document.documentElement, st = document.createElement('i').style; st.cssText = root.style.cssText; st.removeProperty('--boot-bg');
-    const b = JSON.stringify({ pro: document.body.classList.contains('look-pro'), theme: S.settings.theme, dark: root.dataset.theme === 'dark', css: st.cssText, bg: document.body.classList.contains('has-scene') ? '' : getComputedStyle(document.body).backgroundColor });
+    const b = JSON.stringify({ pro: document.body.classList.contains('look-pro'), acc: root.dataset.accent || 'blue', theme: S.settings.theme, dark: root.dataset.theme === 'dark', css: st.cssText, bg: document.body.classList.contains('has-scene') ? '' : getComputedStyle(document.body).backgroundColor });
     if (localStorage.getItem('estudiar.bootLook') !== b) localStorage.setItem('estudiar.bootLook', b);
   } catch {}
 }

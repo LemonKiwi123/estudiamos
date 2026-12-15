@@ -202,7 +202,7 @@ const GL_COLORS = {
   heart: '#35b36a #1d7a43', satchel: '#e5534b #93302b f2=#f08a86', briefcase: '#a8703a #6e4420', scroll: '#ecd3a0 #a07436', zzz: '#5b8cff #5b8cff', rocket: '#c3cfdf #e5534b f1=#7cc0ff 3=#f2a516'
 };
 // whole screens that keep their emoji: there they are the pictures of a game, not labels
-const GL_SKIP_VIEWS = new Set(['game', 'runner', 'sagaTitle', 'saga', 'trailsTitle', 'trails', 'townSetup', 'wordTown', 'towerSetup', 'tower', 'showdownSetup', 'showdown', 'spinSetup', 'spinSpell', 'priceSetup', 'priceParty', 'millionaire', 'numgame', 'speakgame', 'keys', 'chess', 'avatar', 'packOpen', 'gallery']);
+const GL_SKIP_VIEWS = new Set(['game', 'runner', 'sagaTitle', 'saga', 'trailsTitle', 'trails', 'townSetup', 'wordTown', 'towerSetup', 'tower', 'showdownSetup', 'showdown', 'spinSetup', 'spinSpell', 'priceSetup', 'priceParty', 'millionaire', 'numgame', 'speakgame', 'keys', 'chess', 'packOpen', 'gallery']);
 const GL_SKIP = '.gl,.rich,.word,.notes,.de-word,.rem-text,[contenteditable],input,textarea,select,option,script,style,svg,canvas,pre,code,.keep-emoji';
 const GL_RE = /\p{Extended_Pictographic}️?(?:‍\p{Extended_Pictographic}️?)*/gu;
 const glName = e => GL_OF[e] || GL_OF[e.replace(/️/g, '')];   // ▶ ↔ ↕ ↪ are plain text without the emoji mark: left as they are
@@ -286,7 +286,7 @@ function glStyle() {
 .gl::before{content:"";position:absolute;inset:0;background:currentColor;-webkit-mask:var(--g) center/100% 100% no-repeat;mask:var(--g) center/100% 100% no-repeat}
 .gl{color:var(--accent)}
 /* on something already colored, the glyph takes the color of the words there */
-:is(.btn.primary,.subj-tab.on,.folder-head,.dup-tag,.pn-more,#toast,.cal-day.today .cal-num,.mu-track.on .mu-track-name,.mu-snd-dot,.mu-inst-b.on,.tray-num,.sf-due,.civ-tag,.civ-num,.hb-count.due,.sk-mic.on) .gl,body.side-custom header.top .gl{color:inherit}
+:is(.btn.primary,.subj-tab.on,.folder-head,.dup-tag,.pn-more,#toast,.cal-day.today .cal-num,.mu-track.on .mu-track-name,.mu-snd-dot,.mu-inst-b.on,.tray-num,.sf-due,.civ-tag,.civ-num,.hb-count.due,.sk-mic.on) .gl{color:inherit}
 .sticky-del .gl{color:#4a4330}
 /* color glyphs: the shaded picture itself, except on something already colored, where the plain glyph reads better */
 .gl-color .gl:not(.as-line)::before,.gl.as-color::before{background:var(--gc) center/100% 100% no-repeat;-webkit-mask:none;mask:none}
@@ -331,7 +331,7 @@ function glSheet() {
   openDialog({ title: 'Emoji and glyphs', wide: true, ok: 'Close', body: `<div class="gl-sheet keep-emoji">${Object.entries(GL_OF).map(([e, g]) => `<div><span>${e}️</span><span class="gl gl-show as-line" data-g="${g}">${e}</span><span class="gl gl-show as-color" data-g="${g}">${e}</span></div>`).join('')}</div>` });
 }
 if (typeof views !== 'undefined' && typeof views.settings === 'function') {
-  const base = views.settings, mark = '<div class="set-row"><div><b>Background theme</b>';
+  const base = views.settings, mark = '<div class="set-row"><div><b>Background theme and theme color</b>';
   views.settings = function () { return base.apply(this, arguments).replace(mark, () => glSettingsHtml() + mark); };
   document.addEventListener('change', e => { if (e.target.id !== 'setIcons') return; S.settings.icons = e.target.value; save(); glSync(); });
   document.addEventListener('click', e => { if (e.target.closest?.('[data-gl="sheet"]')) glSheet(); });

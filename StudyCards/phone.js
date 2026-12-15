@@ -182,7 +182,7 @@ function phMoreOpen() {
     },
   }); }
 /* Settings → Phone layout, under Appearance */
-{ const base = views.settings, mark = '<div class="set-row"><div><b>Background theme</b>';
+{ const base = views.settings, mark = '<div class="set-row"><div><b>Background theme and theme color</b>';
   views.settings = function () {
     return base.apply(this, arguments).replace(mark, () => `<div class="set-row"><div><b>Phone layout</b><div class="muted small">Simple opens on a short plan for today, with a bar at the bottom. Desktop portable shows the full home page and menu, like on a computer. This only changes phones.</div></div>
       <div class="ctl"><select class="inp" id="setPhoneLayout" aria-label="Phone layout" style="margin:0;min-width:120px"><option value="simple">Simple</option><option value="desktop" ${phoneClassic() ? 'selected' : ''}>Desktop portable</option></select></div></div>
@@ -268,6 +268,12 @@ const phStyle = document.createElement('style');
   /* a little deeper than the computer's #f5f4f0, which looks plain white on a bright phone screen */
   :root.ph-calm:not([data-theme=dark],[style*="--bg:"]),:root.ph-calm:not([data-theme=dark],[style*="--bg:"]) body.look-pro{--bg:#efece2}
   :root.ph-calm:not([data-theme=dark],[style*="--surface:"]){--surface:#f8f6ef;--surface2:#ece8dc;--border:#ddd8ca;--key:#f2efe6;--key-line:#d6d1c3}   /* boxes: a little lighter than the page instead of white */
-  :root.ph-calm:not([data-theme=dark],[style*="--surface:"]) :is(.flash,.pv-card){--surface:#fff;background:#fff}   /* the index cards themselves stay white */
-  :root.ph-calm:not([data-theme=dark],[style*="--surface:"]) :is(.field input,.field textarea,input.inp,textarea.inp,.ed-area,.type-row input,.ng-typeform input,.cp-ch input[type=number]):not(.bad,.ok,.wrong,.correct,[type=range],[type=color],[type=checkbox],[type=radio]){background:#fff}   /* and so do the boxes you type in */
+  :root.ph-calm:not([data-theme=dark],[style*="--surface:"]) :is(.flash,.pv-card,table.cards td.txt){--surface:#fff;background:#fff}   /* the index cards themselves stay white, also the front and back in a deck's card list */
+  :root.ph-calm:not([data-theme=dark],[style*="--surface:"]) :is(.field input,.field textarea,input.inp,textarea.inp,.ed-area,.type-row input,.ng-typeform input):not(.bad,.ok,.wrong,.correct,[type=range],[type=color],[type=checkbox],[type=radio]){background:#fff}   /* and so do the boxes you type in */
+  /* dark mode too: cards and typing boxes are white, so everything on them goes back to the light mode's colors */
+  :root.ph-calm[data-theme=dark]:not([style*="--surface:"]) :is(.flash,.pv-card,table.cards td.txt,.inp-wrap>.icon-btn),:root.ph-calm[data-theme=dark]:not([style*="--surface:"]) :is(.field input,.field textarea,input.inp,textarea.inp,.ed-area,.type-row input,.ng-typeform input):not(.bad,.ok,.wrong,.correct,[type=range],[type=color],[type=checkbox],[type=radio]){--bg:#f5f4f0;--surface:#fff;--surface2:#efede7;--text:#1c1b19;--muted:#6c6963;--border:#ddd8ca;--again:#cf3f3f;--hard:#c97c10;--good:#23905a;--easy:#2b74c9;--new:#2b74c9;--learn:#c97c10;--rev:#23905a;--ok-bg:#e3f4ea;--bad-bg:#fbe5e5;--qr-nq-text:#806000;--key:#f2efe6;--key-line:#d6d1c3;--lift:0 1px 3px rgba(0,0,0,.26),0 4px 10px rgba(0,0,0,.2);color:var(--text);color-scheme:light}
+  :root.ph-calm[data-theme=dark]:not([style*="--surface:"]) :is(.flash,.pv-card,table.cards td.txt),:root.ph-calm[data-theme=dark]:not([style*="--surface:"]) :is(.field input,.field textarea,input.inp,textarea.inp,.ed-area,.type-row input,.ng-typeform input):not(.bad,.ok,.wrong,.correct,[type=range],[type=color],[type=checkbox],[type=radio]){background:#fff}
+  :root.ph-calm[data-theme=dark]:not([style*="--surface:"]) :is(.flash,.pv-card,table.cards td.txt,.inp-wrap>.icon-btn),:root.ph-calm[data-theme=dark]:not([style*="--surface:"]) :is(.field input,.field textarea,input.inp,textarea.inp,.ed-area,.type-row input,.ng-typeform input):not(.bad,.ok,.wrong,.correct,[type=range],[type=color],[type=checkbox],[type=radio]){--accent:var(--acc-l,#2563eb);--accent-soft:var(--acc-l-soft,#e6eefd);--accent-ink:#fff}
+  :root.ph-calm[data-theme=dark]:not([style*="--surface:"]) table.cards .blank-tag{color:#92400e;background:#fef3c7;border-color:#e5b94a}
+  :root.ph-calm:not([style*="--surface:"]) table.cards tr.sel-on td.txt{background:color-mix(in srgb,var(--accent) 14%,#fff)}
 }`; document.head.append(st); }
