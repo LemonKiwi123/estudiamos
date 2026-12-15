@@ -247,8 +247,8 @@ const phStyle = document.createElement('style');
   .folder-head .folder-toggle{display:none}   /* no arrow: tapping the bar itself opens and closes the folder (see folderSection) */
   .folder-head[data-act=toggleFolder]{cursor:pointer}   /* iPhones only send taps on things that look clickable */
   /* 🔘 raised look: buttons and boxes you can tap float a little above the page, and sink when pressed (dark mode: a faint light edge on top, since shadows hardly show there) */
-  :root{--lift:0 1px 2px rgba(0,0,0,.16),0 4px 10px rgba(0,0,0,.13);--lift-down:0 1px 2px rgba(0,0,0,.2)} :root[data-theme=dark]{--lift:inset 0 1px 0 rgba(255,255,255,.1),0 1px 2px rgba(0,0,0,.7),0 5px 12px rgba(0,0,0,.6);--lift-down:0 1px 2px rgba(0,0,0,.6)}
-  .btn:not(.ghost,:disabled),.deck-list .folder-head,.deck.deck-row,.phm-tile,.phm-item,.phm-row,.phm-hb,.phm-about,.subj-tab:not(.ghost),.game-card,.opt,.rate button,.seg label{box-shadow:var(--lift)}
+  :root{--lift:0 1px 3px rgba(0,0,0,.26),0 4px 10px rgba(0,0,0,.2);--lift-down:0 1px 2px rgba(0,0,0,.3)} :root[data-theme=dark]{--lift:inset 0 1px 0 rgba(255,255,255,.1),0 1px 3px rgba(0,0,0,.85),0 5px 12px rgba(0,0,0,.75);--lift-down:0 1px 2px rgba(0,0,0,.6)}
+  .btn:not(.ghost,:disabled),.deck-list .folder-head,body .deck.deck-row,.phm-tile,.phm-item,.phm-row,.phm-hb,.phm-about,.subj-tab:not(.ghost),.game-card,.opt,.rate button,.seg label{box-shadow:var(--lift)}
   .phm-hb>.phm-row{box-shadow:none}
   .btn:not(.ghost,:disabled),.folder-head[data-act],button.phm-row,.phm-tile,.subj-tab,.opt,.rate button,.seg label{transition:background .12s,border-color .12s,transform .08s,box-shadow .08s}
   .btn:not(.ghost,:disabled):active,.folder-head[data-act]:active:not(:has(button:active)),.phm-tile:active,.subj-tab:not(.ghost):active,.opt:not(:disabled):active,.rate button:active,.seg label:active{box-shadow:var(--lift-down);transform:translateY(1px)}
@@ -267,5 +267,7 @@ const phStyle = document.createElement('style');
   .ph-calm #phBar .on{color:var(--text)} .ph-calm #phBar .phm-i{padding:2px 16px;border-radius:99px} .ph-calm #phBar .on .phm-i{background:color-mix(in srgb,var(--text) 10%,var(--surface))}   /* the tab you're on: dark and bold with a soft pill, not blue */
   /* a little deeper than the computer's #f5f4f0, which looks plain white on a bright phone screen */
   :root.ph-calm:not([data-theme=dark],[style*="--bg:"]),:root.ph-calm:not([data-theme=dark],[style*="--bg:"]) body.look-pro{--bg:#efece2}
-  :root.ph-calm:not([data-theme=dark],[style*="--surface:"]){--key:#f2efe6;--key-line:#d6d1c3}
+  :root.ph-calm:not([data-theme=dark],[style*="--surface:"]){--surface:#f8f6ef;--surface2:#ece8dc;--border:#ddd8ca;--key:#f2efe6;--key-line:#d6d1c3}   /* boxes: a little lighter than the page instead of white */
+  :root.ph-calm:not([data-theme=dark],[style*="--surface:"]) :is(.flash,.pv-card){--surface:#fff;background:#fff}   /* the index cards themselves stay white */
+  :root.ph-calm:not([data-theme=dark],[style*="--surface:"]) :is(.field input,.field textarea,input.inp,textarea.inp,.ed-area,.type-row input,.ng-typeform input,.cp-ch input[type=number]):not(.bad,.ok,.wrong,.correct,[type=range],[type=color],[type=checkbox],[type=radio]){background:#fff}   /* and so do the boxes you type in */
 }`; document.head.append(st); }
