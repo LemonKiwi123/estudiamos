@@ -10,8 +10,8 @@ const RAIL_VIEWS = ['home', 'deck', 'dictionary', 'progress', 'rewards', 'packsH
    phone-sized always gets the phone layout. Other screens (computers, tablets) get it only in narrow windows. */
 const PHONE_SCREEN = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) <= 540;
 const PHONE_MQ = PHONE_SCREEN ? '(min-width:0px)' : '(max-width:760px)', phoneClassic = () => S.settings?.phoneLayout === 'desktop', phoneSize = () => matchMedia(PHONE_MQ).matches;
-/* Settings → Computer layout → Simple: the phone's pages (Today, Decks, Games, More) on a computer or tablet, with the menu at the top */
-const deskSimple = () => typeof S !== 'undefined' && S?.settings?.deskLayout === 'simple' && !phoneSize();
+/* Settings → Computer layout → Simple (what you get unless you choose Full): the phone's pages (Today, Decks, Games, More) on a computer or tablet, with the menu at the top */
+const deskSimple = () => typeof S !== 'undefined' && !!S?.settings && !phoneSize() && (view?.name === 'profiles' ? window.bootLook?.desk !== false : S.settings.deskLayout !== 'full');   // choosing a profile: like last time
 const phoneUI = () => phoneSize() ? !phoneClassic() : deskSimple();   // phones have their own home page and bottom bar (phone.js), unless you chose the desktop layout
 const phoneCalm = () => typeof S !== 'undefined' && !!S?.settings && phoneUI() && (deskSimple() || S.settings.phoneStyle !== 'own');   // the simple layout's own look: plain eggshell background and dark line icons (phones can turn it off: Settings → Phone style)
 

@@ -4,7 +4,7 @@
    - 🗂️ Decks: your folders and decks on their own page, one slim row each. Everything else is in the ⋯ menus.
    - A bar at the bottom (Today, Decks, Games, More) instead of the menu that scrolled sideways.
    Settings → Phone layout switches back to the desktop pages ("Desktop portable").
-   Tablets and computers keep the normal home page, unless you choose Settings → Computer layout → Simple: the same pages, with the bar
+   Tablets and computers get the same pages too (Settings → Computer layout → Full has the big home page and side menu), with the bar
    at the top of the window (deskSimple() in layout.js, "Simple layout on a computer" in index.html). phoneUI() is in layout.js too. Loaded near the end, after subjects.js. */
 
 /* ---------- Today's plan ---------- */
@@ -142,7 +142,7 @@ function phTab() {
   return 'more';
 }
 function phBar() {
-  const desk = deskSimple(); phStyle.disabled = !desk && phoneClassic(); phStyle.media = desk ? 'all' : PHONE_MQ; document.documentElement.classList.toggle('desk-simple', desk || (view.name === 'profiles' && !!window.bootLook?.desk && !phoneSize()));   // choosing a profile: like last time
+  const desk = deskSimple(); phStyle.disabled = !desk && phoneClassic(); phStyle.media = desk ? 'all' : PHONE_MQ; document.documentElement.classList.toggle('desk-simple', desk);
   let b = document.getElementById('phBar');
   if (!b) {
     b = document.createElement('div'); b.id = 'phBar'; b.setAttribute('role', 'navigation'); b.setAttribute('aria-label', 'Main menu');
@@ -188,7 +188,7 @@ function phMoreOpen() {
 { const base = views.settings, mark = '<div class="set-row"><div><b>Background theme and theme color</b>';
   views.settings = function () {
     return base.apply(this, arguments).replace(mark, () => `${PHONE_SCREEN ? '' : `<div class="set-row"><div><b>Computer layout</b><div class="muted small">Simple is like the phone version: a short plan for today, four tabs at the top, and a plain background with dark line icons. Full has the side menu and everything on the home page. This only changes computers and tablets.</div></div>
-      <div class="ctl"><select class="inp" id="setDeskLayout" aria-label="Computer layout" style="margin:0;min-width:120px"><option value="full">Full</option><option value="simple" ${S.settings.deskLayout === 'simple' ? 'selected' : ''}>Simple</option></select></div></div>
+      <div class="ctl"><select class="inp" id="setDeskLayout" aria-label="Computer layout" style="margin:0;min-width:120px"><option value="simple">Simple</option><option value="full" ${S.settings.deskLayout === 'full' ? 'selected' : ''}>Full</option></select></div></div>
       `}<div class="set-row"><div><b>Phone layout</b><div class="muted small">Simple opens on a short plan for today, with a bar at the bottom. Desktop portable shows the full home page and menu, like on a computer. This only changes phones.</div></div>
       <div class="ctl"><select class="inp" id="setPhoneLayout" aria-label="Phone layout" style="margin:0;min-width:120px"><option value="simple">Simple</option><option value="desktop" ${phoneClassic() ? 'selected' : ''}>Desktop portable</option></select></div></div>
       ${phoneClassic() ? '' : `<div class="set-row"><div><b>Phone style</b><div class="muted small">Eggshell gives the simple phone layout a plain background and dark line icons. My own uses your background theme and the icons you chose here. This only changes phones.</div></div>

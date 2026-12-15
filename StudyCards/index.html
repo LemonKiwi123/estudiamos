@@ -2298,9 +2298,10 @@ html.booting header.top nav{display:none} html.booting body{background:var(--boo
    Use what this device showed last time until then, so the other look doesn't flash by. Saved by saveBootLook(). */
 { const root = document.documentElement; root.classList.add('booting'); setTimeout(() => root.classList.remove('booting'), 8000);
   let b = null; try { b = JSON.parse(localStorage.getItem('estudiar.bootLook')); } catch {}
+  if (b?.desk !== false && matchMedia('(min-width:761px)').matches) root.classList.add('desk-simple');   // the Simple computer layout
   if (b && typeof b === 'object') { window.bootLook = b;
     const dark = b.theme === 'dark' || (b.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-    root.dataset.theme = dark ? 'dark' : 'light'; if (b.desk && matchMedia('(min-width:761px)').matches) root.classList.add('desk-simple');
+    root.dataset.theme = dark ? 'dark' : 'light';
     if (dark === b.dark) { root.style.cssText = b.css || ''; if (b.bg) root.style.setProperty('--boot-bg', b.bg); } }
 }
 </script>
@@ -3550,7 +3551,7 @@ views.settings = () => {
 function saveBootLook() {
   try {
     const root = document.documentElement, st = document.createElement('i').style; st.cssText = root.style.cssText; st.removeProperty('--boot-bg');
-    const b = JSON.stringify({ pro: document.body.classList.contains('look-pro'), acc: root.dataset.accent || 'blue', desk: view.name === 'profiles' ? !!window.bootLook?.desk : deskSimple(), theme: S.settings.theme, dark: root.dataset.theme === 'dark', css: st.cssText, bg: document.body.classList.contains('has-scene') ? '' : getComputedStyle(document.body).backgroundColor });
+    const b = JSON.stringify({ pro: document.body.classList.contains('look-pro'), acc: root.dataset.accent || 'blue', desk: view.name === 'profiles' ? window.bootLook?.desk : deskSimple(), theme: S.settings.theme, dark: root.dataset.theme === 'dark', css: st.cssText, bg: document.body.classList.contains('has-scene') ? '' : getComputedStyle(document.body).backgroundColor });
     if (localStorage.getItem('estudiar.bootLook') !== b) localStorage.setItem('estudiar.bootLook', b);
     if (view.name !== 'profiles') (window.bootLook ||= {}).desk = deskSimple();
   } catch {}
