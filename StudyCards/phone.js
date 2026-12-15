@@ -4,7 +4,8 @@
    - 🗂️ Decks: your folders and decks on their own page, one slim row each. Everything else is in the ⋯ menus.
    - A bar at the bottom (Today, Decks, Games, More) instead of the menu that scrolled sideways.
    Settings → Phone layout switches back to the desktop pages ("Desktop portable").
-   Tablets and computers keep the normal home page. phoneUI() is in layout.js. Loaded near the end, after subjects.js. */
+   Tablets and computers keep the normal home page, unless you choose Settings → Computer layout → Simple: the same pages, with the bar
+   at the top of the window (deskSimple() in layout.js, "Simple layout on a computer" in index.html). phoneUI() is in layout.js too. Loaded near the end, after subjects.js. */
 
 /* ---------- Today's plan ---------- */
 const phDue = d => { const c = deckCounts(d); return c.new + c.learn + c.review; };
@@ -136,20 +137,21 @@ document.addEventListener('change', e => { if (e.target.id === 'phGameDeck') go(
 const PH_TABS = [['today', '☀️', 'Today'], ['decks', '🗂️', 'Decks'], ['games', '🎮', 'Games'], ['more', '☰', 'More']];
 function phTab() {
   if (view.name === 'home') return phOnDecks() ? 'decks' : 'today';
-  if (['deck', 'quizSetup', 'quizResults', 'quickStart', 'quickDone'].includes(view.name)) return 'decks';
-  if (view.name === 'games' || view.name === 'gameResults' || /Setup$/.test(view.name)) return 'games';
+  if (['deck', 'study', 'quick', 'quiz', 'quizSetup', 'quizResults', 'quickStart', 'quickDone'].includes(view.name)) return 'decks';
+  if (view.name === 'games' || view.name === 'gameResults' || /Setup$|Title$/.test(view.name) || ['numgame', 'speakgame'].includes(view.name) || PLAYING.includes(view.name)) return 'games';
   return 'more';
 }
 function phBar() {
-  phStyle.disabled = phoneClassic();
+  const desk = deskSimple(); phStyle.disabled = !desk && phoneClassic(); phStyle.media = desk ? 'all' : PHONE_MQ; document.documentElement.classList.toggle('desk-simple', desk || (view.name === 'profiles' && !!window.bootLook?.desk && !phoneSize()));   // choosing a profile: like last time
   let b = document.getElementById('phBar');
   if (!b) {
     b = document.createElement('div'); b.id = 'phBar'; b.setAttribute('role', 'navigation'); b.setAttribute('aria-label', 'Main menu');
     b.innerHTML = PH_TABS.map(([k, e, l]) => `<button type="button" data-act="phTab" data-k="${k}"${k === 'more' ? ' id="phMore" aria-haspopup="dialog"' : ''}><span class="phm-i" aria-hidden="true">${e}</span>${l}</button>`).join('');
-    document.body.append(b);
   }
-  const off = !S?.settings || phoneClassic() || view.name === 'profiles' || (typeof currentProfileId !== 'undefined' && !currentProfileId) || document.body.classList.contains('in-game');
-  b.hidden = off; document.body.classList.toggle('phm-barred', !off);
+  const home = desk ? document.querySelector('header.top .inner') : document.body;   // computers: the tabs sit in the bar at the top
+  if (b.parentNode !== home) desk ? home.querySelector('.brand').after(b) : home.append(b);
+  const off = !S?.settings || (!desk && phoneClassic()) || view.name === 'profiles' || (typeof currentProfileId !== 'undefined' && !currentProfileId) || (!desk && document.body.classList.contains('in-game'));
+  b.hidden = off; document.body.classList.toggle('phm-barred', !off && !desk);
   const cur = phTab(); for (const x of b.children) { const on = x.dataset.k === cur; x.classList.toggle('on', on); on ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'); }
   document.getElementById('phMore').classList.toggle('dot', !!document.querySelector('#navPacks.dot:not([hidden])'));
 }
@@ -163,7 +165,7 @@ function phMoreOpen() {
   const tiles = [...document.querySelectorAll('header.top nav button')].filter(b => !b.hidden && b.dataset.nav !== 'home')
     .map(b => `<button type="button" class="phm-tile${b.classList.contains('on') ? ' on' : ''}${b.classList.contains('dot') ? ' dot' : ''}" data-act="${b.dataset.act}"><span class="phm-i" aria-hidden="true">${b.querySelector('.ni').innerHTML}</span>${esc(b.querySelector('.nt').textContent)}</button>`);
   tiles.splice(-1, 0, '<button type="button" class="phm-tile" data-act="streakCalendar"><span class="phm-i" aria-hidden="true">📅</span>Calendar</button>');   // before Settings
-  s.innerHTML = `<div class="phm-sheet"><div class="phm-head"><h2>More</h2><button type="button" class="icon-btn" data-phm-close aria-label="Close">✕</button></div><div class="phm-tiles">${tiles.join('')}</div><button type="button" class="phm-row" data-act="phLayout" data-k="desktop"><span class="phm-t"><b>🖥️ Use the desktop portable layout</b><span class="small">The full home page and menu, as before</span></span><span class="phm-go" aria-hidden="true">›</span></button>${cmLinksHtml()}</div>`;
+  s.innerHTML = `<div class="phm-sheet"><div class="phm-head"><h2>More</h2><button type="button" class="icon-btn" data-phm-close aria-label="Close">✕</button></div><div class="phm-tiles">${tiles.join('')}</div><button type="button" class="phm-row" data-act="${deskSimple() ? 'deskLayout' : 'phLayout'}" data-k="${deskSimple() ? 'full' : 'desktop'}"><span class="phm-t"><b>🖥️ Use the ${deskSimple() ? 'full' : 'desktop portable'} layout</b><span class="small">The full home page and menu, as before</span></span><span class="phm-go" aria-hidden="true">›</span></button>${cmLinksHtml()}</div>`;
   s.showModal();
 }
 { const home = actions.home;
@@ -172,6 +174,7 @@ function phMoreOpen() {
     phDecks: () => go({ name: 'home', decks: true }),
     phAdd: el => popMenu(el, [['🗂️ New deck', 'newDeck'], ['📁 New folder', 'newFolder'], ['📥 Import file…', 'importFile']]),
     phLayout: el => { S.settings.phoneLayout = el.dataset.k; save(); go({ name: 'home', today: true }); toast(el.dataset.k === 'desktop' ? 'Desktop portable layout. You can switch back in Settings' : 'Simple phone layout is on'); },
+    deskLayout: el => { S.settings.deskLayout = el.dataset.k; save(); go({ name: 'home', today: true }); toast('Full layout. You can switch back in Settings'); },
     phBoxes: () => { phBoxesOpen = !phBoxesOpen; render(); if (phBoxesOpen) document.querySelector('.phm-boxes')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
     phWeak: el => { view.kind = el.dataset.kind; view.deckId = el.dataset.id; return spPractice(el.dataset.k); },
     phTab: el => {
@@ -181,17 +184,20 @@ function phMoreOpen() {
       const d = phGameDeck(); return d ? go({ name: 'games', deckId: d.id }) : toast('Games need a deck with at least 2 cards');
     },
   }); }
-/* Settings → Phone layout, under Appearance */
+/* Settings → Computer layout and Phone layout, under Appearance */
 { const base = views.settings, mark = '<div class="set-row"><div><b>Background theme and theme color</b>';
   views.settings = function () {
-    return base.apply(this, arguments).replace(mark, () => `<div class="set-row"><div><b>Phone layout</b><div class="muted small">Simple opens on a short plan for today, with a bar at the bottom. Desktop portable shows the full home page and menu, like on a computer. This only changes phones.</div></div>
+    return base.apply(this, arguments).replace(mark, () => `${PHONE_SCREEN ? '' : `<div class="set-row"><div><b>Computer layout</b><div class="muted small">Simple is like the phone version: a short plan for today, four tabs at the top, and a plain background with dark line icons. Full has the side menu and everything on the home page. This only changes computers and tablets.</div></div>
+      <div class="ctl"><select class="inp" id="setDeskLayout" aria-label="Computer layout" style="margin:0;min-width:120px"><option value="full">Full</option><option value="simple" ${S.settings.deskLayout === 'simple' ? 'selected' : ''}>Simple</option></select></div></div>
+      `}<div class="set-row"><div><b>Phone layout</b><div class="muted small">Simple opens on a short plan for today, with a bar at the bottom. Desktop portable shows the full home page and menu, like on a computer. This only changes phones.</div></div>
       <div class="ctl"><select class="inp" id="setPhoneLayout" aria-label="Phone layout" style="margin:0;min-width:120px"><option value="simple">Simple</option><option value="desktop" ${phoneClassic() ? 'selected' : ''}>Desktop portable</option></select></div></div>
       ${phoneClassic() ? '' : `<div class="set-row"><div><b>Phone style</b><div class="muted small">Eggshell gives the simple phone layout a plain background and dark line icons. My own uses your background theme and the icons you chose here. This only changes phones.</div></div>
       <div class="ctl"><select class="inp" id="setPhoneStyle" aria-label="Phone style" style="margin:0;min-width:120px"><option value="calm">Eggshell</option><option value="own" ${S.settings.phoneStyle === 'own' ? 'selected' : ''}>My own</option></select></div></div>`}` + mark);
   };
-  document.addEventListener('change', e => { const k = { setPhoneLayout: 'phoneLayout', setPhoneStyle: 'phoneStyle' }[e.target.id]; if (!k) return; S.settings[k] = e.target.value; save(); const y = scrollY; render(); scrollTo(0, y); }); }
+  document.addEventListener('change', e => { const k = { setDeskLayout: 'deskLayout', setPhoneLayout: 'phoneLayout', setPhoneStyle: 'phoneStyle' }[e.target.id]; if (!k) return; S.settings[k] = e.target.value; save(); const y = scrollY; render(); scrollTo(0, y); }); }
 /* turning the phone sideways (or resizing a window) can switch between the two home pages */
 matchMedia(PHONE_MQ).addEventListener('change', () => {
+  if (S?.settings) phBar();   // the bar moves between the top and the bottom
   if (S?.settings) { applyScene(); glSync(); }   // the background and icons follow the layout
   document.getElementById('phSheet')?.close();
   if (['home', 'games'].includes(view?.name) && S?.settings && !document.getElementById('dlg').open && !document.activeElement?.matches('input,textarea,[contenteditable=true]')) render();
@@ -200,9 +206,9 @@ matchMedia(PHONE_MQ).addEventListener('change', () => {
 let phDay = null;
 document.addEventListener('visibilitychange', () => { if (document.hidden) { phDay = dateKey(); return; } if (phDay && phDay !== dateKey() && document.getElementById('phPlan')) render(); });
 
-const phStyle = document.createElement('style');
-{ const st = phStyle; st.textContent = `#phBar,#phSheet:not([open]){display:none}
-@media ${PHONE_MQ}{
+document.head.insertAdjacentHTML('beforeend', '<style>#phBar,#phSheet:not([open]){display:none}</style>');
+const phStyle = document.createElement('style'); phStyle.media = PHONE_MQ;   // phBar() makes it count everywhere when the computer layout is Simple
+{ const st = phStyle; st.textContent = `
   header.top nav,header.top .trophy-chip{display:none!important}
   header .inner{padding-bottom:8px;flex-wrap:nowrap} header .brand{min-width:0;overflow:hidden;padding:8px 0 8px 8px;margin:-8px auto -8px -8px} header .inner>:not(.brand,.pmenu){flex:none}
   @media (max-width:359px){ header .inner{gap:2px} header .brand{font-size:16px} }
@@ -276,4 +282,4 @@ const phStyle = document.createElement('style');
   :root.ph-calm[data-theme=dark]:not([style*="--surface:"]) :is(.flash,.pv-card,table.cards td.txt,.inp-wrap>.icon-btn),:root.ph-calm[data-theme=dark]:not([style*="--surface:"]) :is(.field input,.field textarea,input.inp,textarea.inp,.ed-area,.type-row input,.ng-typeform input):not(.bad,.ok,.wrong,.correct,[type=range],[type=color],[type=checkbox],[type=radio]){--accent:var(--acc-l,#2563eb);--accent-soft:var(--acc-l-soft,#e6eefd);--accent-ink:#fff}
   :root.ph-calm[data-theme=dark]:not([style*="--surface:"]) table.cards .blank-tag{color:#92400e;background:#fef3c7;border-color:#e5b94a}
   :root.ph-calm:not([style*="--surface:"]) table.cards tr.sel-on td.txt{background:color-mix(in srgb,var(--accent) 14%,#fff)}
-}`; document.head.append(st); }
+`; document.head.append(st); }

@@ -9,8 +9,11 @@ const RAIL_VIEWS = ['home', 'deck', 'dictionary', 'progress', 'rewards', 'packsH
 /* A phone stays a phone when you turn it sideways (most are wider than 760px then): a touch screen whose short side is
    phone-sized always gets the phone layout. Other screens (computers, tablets) get it only in narrow windows. */
 const PHONE_SCREEN = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) <= 540;
-const PHONE_MQ = PHONE_SCREEN ? '(min-width:0px)' : '(max-width:760px)', phoneClassic = () => S.settings?.phoneLayout === 'desktop', phoneUI = () => matchMedia(PHONE_MQ).matches && !phoneClassic();   // phones have their own home page and bottom bar (phone.js), unless you chose the desktop layout
-const phoneCalm = () => typeof S !== 'undefined' && !!S?.settings && phoneUI() && S.settings.phoneStyle !== 'own';   // the simple phone layout's own look: plain eggshell background and dark line icons (Settings → Phone style)
+const PHONE_MQ = PHONE_SCREEN ? '(min-width:0px)' : '(max-width:760px)', phoneClassic = () => S.settings?.phoneLayout === 'desktop', phoneSize = () => matchMedia(PHONE_MQ).matches;
+/* Settings → Computer layout → Simple: the phone's pages (Today, Decks, Games, More) on a computer or tablet, with the menu at the top */
+const deskSimple = () => typeof S !== 'undefined' && S?.settings?.deskLayout === 'simple' && !phoneSize();
+const phoneUI = () => phoneSize() ? !phoneClassic() : deskSimple();   // phones have their own home page and bottom bar (phone.js), unless you chose the desktop layout
+const phoneCalm = () => typeof S !== 'undefined' && !!S?.settings && phoneUI() && (deskSimple() || S.settings.phoneStyle !== 'own');   // the simple layout's own look: plain eggshell background and dark line icons (phones can turn it off: Settings → Phone style)
 
 /* ---------- Home: deck that needs you most ---------- */
 function homeFeatured(now = Date.now()) {
@@ -103,7 +106,7 @@ function railHtml() {
 }
 function renderRail() {
   let el = $('#rail');
-  const show = RAIL_VIEWS.includes(view.name) && !!S.settings && (typeof currentProfileId === 'undefined' || !!currentProfileId);
+  const show = RAIL_VIEWS.includes(view.name) && !!S.settings && !deskSimple() && (typeof currentProfileId === 'undefined' || !!currentProfileId);
   document.body.classList.toggle('has-rail', show);
   if (!show) { if (el) el.hidden = true; return; }
   if (!el) { el = document.createElement('aside'); el.id = 'rail'; el.setAttribute('aria-label', 'Your day'); document.body.appendChild(el); }
