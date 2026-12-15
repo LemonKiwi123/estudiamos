@@ -241,6 +241,6 @@ const phStyle = document.createElement('style');
   .deck-row .dr-btns{width:auto;display:flex} .deck-row .dr-btns .btn:not([data-act=study]),.fv-top .seg-mini{display:none}
   .popmenu{max-height:calc(100dvh - 16px);overflow-y:auto}
   .deck-list .folder-icon,.folder-view .folder-icon{display:none}   /* no emoji on the folder bars */
-  /* the open/close arrow still works, it just can't be seen: an invisible button over the left end of the bar, big enough for a thumb */
-  .folder-head:has(>.folder-toggle){position:relative} .folder-head>.folder-toggle{position:absolute;left:0;top:0;bottom:0;width:56px;z-index:1;font-size:0;color:transparent;border-radius:inherit}
+  .folder-head .folder-toggle{display:none}   /* no arrow: tapping the bar itself opens and closes the folder (see folderSection) */
+  .folder-head[data-act=toggleFolder]{cursor:pointer}   /* iPhones only send taps on things that look clickable */
 }`; document.head.append(st); }

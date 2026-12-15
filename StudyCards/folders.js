@@ -131,7 +131,7 @@ function folderSection(f, cardFn, depth = 0) {
     + (ds.length ? `<div class="deck-grid" data-drop="${f.id}">${ds.map(cardFn).join('')}</div>` : '')
     + (!ds.length && !subs.length ? `<div class="folder-empty" data-drop="${f.id}">This folder is empty. Drag a deck here, or use a deck’s ⋯ menu → Move to folder.</div>` : '');
   return `<section class="folder colored${depth ? ' sub' : ''}" style="--fc:${f.color};--fc-ink:${ink}">
-      <div class="folder-head" data-drop="${f.id}" data-folder="${f.id}" draggable="true" data-act="openFolder" data-id="${f.id}" title="Show only this folder. Drag it onto another folder to put it inside.">
+      <div class="folder-head" data-drop="${f.id}" data-folder="${f.id}" draggable="true" data-act="${phoneUI() ? 'toggleFolder' : 'openFolder'}" data-id="${f.id}" title="${phoneUI() ? (f.collapsed ? 'Open folder' : 'Close folder') : 'Show only this folder. Drag it onto another folder to put it inside.'}">
         <button type="button" class="folder-toggle" data-act="toggleFolder" data-id="${f.id}" title="${f.collapsed ? 'Open' : 'Close'} folder">${f.collapsed ? '▸' : '▾'}</button>
         <span class="folder-icon">📁</span><b class="folder-name">${esc(f.name)}</b>
         <span class="muted small">${what}</span>
@@ -319,7 +319,7 @@ Object.assign(actions, {
   openFolder: el => { if (!folderById(el.dataset.id)) return; try { history.pushState({ folderView: el.dataset.id }, ''); } catch {} go({ name: 'home', folderId: el.dataset.id }); },
   folderBack: el => { const to = el?.dataset?.to; if (to && folderById(to)) go({ name: 'home', folderId: to }); else if (history.state?.folderView && !to) history.back(); else go({ name: 'home' }); },
   toggleFolder: el => { const f = folderById(el.dataset.id); if (f) { f.collapsed = !f.collapsed; save(); render(); } },
-  folderMenu: el => { const f = folderById(el.dataset.id); popMenu(el, [['✏️ Rename / edit folder', 'editFolder', `data-id="${f.id}"`], ...(folderDepth(f) < FOLDER_MAX_DEPTH ? [['➕ New folder inside', 'newSubFolder', `data-id="${f.id}"`]] : []), [f.collapsed ? '📂 Open folder' : '📁 Close folder', 'toggleFolder', `data-id="${f.id}"`], ...(view.folderId === f.id ? [] : ordMenu('folder', f)), ['🗑️ Delete folder', 'deleteFolder', `data-id="${f.id}"`, true]]); },
+  folderMenu: el => { const f = folderById(el.dataset.id); popMenu(el, [['✏️ Rename / edit folder', 'editFolder', `data-id="${f.id}"`], ...(folderDepth(f) < FOLDER_MAX_DEPTH ? [['➕ New folder inside', 'newSubFolder', `data-id="${f.id}"`]] : []), [f.collapsed ? '📂 Open folder' : '📁 Close folder', 'toggleFolder', `data-id="${f.id}"`], ...(phoneUI() && view.folderId !== f.id ? [['🔍 Show only this folder', 'openFolder', `data-id="${f.id}"`]] : []), ...(view.folderId === f.id ? [] : ordMenu('folder', f)), ['🗑️ Delete folder', 'deleteFolder', `data-id="${f.id}"`, true]]); },
   ordMove: el => ordMove(el.dataset.kind, el.dataset.id, +el.dataset.step),
   ordOpen: el => {
     const k = el.dataset.kind, x = k === 'folder' ? folderById(el.dataset.id) : deckById(el.dataset.id); if (!x) return;
