@@ -270,10 +270,10 @@ views.speakgame = () => {
         ${sup.ok ? '' : `<div class="banner" style="background:var(--bad-bg)"><span>⚠️ ${esc(sup.why)}</span></div>`}
         ${!d.frontLang ? '<div class="banner"><span>Set this deck’s front language first (deck settings), so Estudiamos knows which language to listen for.</span></div>' : ''}
         ${sksSetup(d)}
-        ${sents ? '' : `<div class="seg" role="radiogroup" aria-label="How to say the words" style="margin:0">
+        ${sents ? '' : `<div class="seg" role="radiogroup" aria-label="How to say the words" style="margin:12px 0 0">
           <label><input type="radio" name="skWordShow" value="meaning" ${skWordShow() ? '' : 'checked'}>🧠 Say it from its meaning</label>
           <label><input type="radio" name="skWordShow" value="read" ${skWordShow() ? 'checked' : ''}>👀 Read the word aloud</label></div>
-          <p class="muted small" style="margin:-4px 0 0">${skWordShow() ? `You see the ${esc(langName(d.frontLang) || 'front')} word and read it out loud. Say it right and the next word comes up. Good for practicing how words sound.` : `You see what a word means (the back of the card) and say it in ${esc(langName(d.frontLang) || 'the deck’s language')} from memory.`}</p>`}
+          <p class="muted small" style="margin:10px 0 0">${skWordShow() ? `You see the ${esc(langName(d.frontLang) || 'front')} word and read it out loud. Say it right and the next word comes up. Good for practicing how words sound.` : `You see what a word means (the back of the card) and say it in ${esc(langName(d.frontLang) || 'the deck’s language')} from memory.`}</p>`}
         <label class="row" style="gap:8px;font-weight:400;align-items:center;flex-wrap:wrap">How many ${sents ? 'sentences' : 'words'}
           <select class="inp" id="skCount" style="margin:0;width:auto">${SK_COUNTS.map(x => `<option value="${x}" ${x === skCount() ? 'selected' : ''}>${x}</option>`).join('')}</select>
           ${!sents && n && n < skCount() ? `<span class="muted small">This deck has ${n}, so you’ll get ${n === 1 ? 'that one' : 'those'}.</span>` : ''}</label>

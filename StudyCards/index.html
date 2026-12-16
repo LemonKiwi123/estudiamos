@@ -987,7 +987,7 @@ table.cards td.txt .cell>:not(.rich):not(.speak){order:3}
 .flash .word{font-size:clamp(26px,5vw,44px);font-weight:600;line-height:1.2;word-break:break-word;white-space:pre-wrap}
 .flash .word.sm{font-size:clamp(20px,3.6vw,30px);font-weight:500}
 .flash .side{display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap}
-.flash .side:has(>.speak){display:grid;grid-template-columns:minmax(52px,1fr) minmax(0,auto) minmax(52px,1fr);gap:12px;width:100%} .flash .side:has(>.speak)>.word{grid-column:2;text-align:center} .flash .side:has(>.speak)>.speak{grid-column:3;justify-self:start}   /* the speaker no longer pushes the text off center */
+.flash .side:has(>.speak){display:grid;grid-template-columns:minmax(52px,1fr) minmax(0,auto) minmax(52px,1fr);gap:12px;width:100%} .flash .side:has(>.speak)>:is(.word,span:first-child){grid-column:2;text-align:center} .flash .side:has(>.speak)>.speak{grid-column:3;justify-self:start}   /* the speaker no longer pushes the text off center */
 .flash>.pill{align-self:center}
 .flash hr{width:60%;border:0;border-top:1px dashed var(--border);margin:8px 0}
 .flash .notes{color:var(--muted);font-size:15px;max-width:560px;white-space:pre-wrap}
