@@ -284,7 +284,7 @@ views.speakstats = () => {
         <div class="trend" style="height:70px">${s.weeks.map(([n, ok], i) => { const p = n ? Math.round(ok / n * 100) : 0, ago = SP_WEEKS - 1 - i; return `<div class="bar" title="${ago ? `${ago} week${ago === 1 ? '' : 's'} ago` : 'This week'}: ${n ? `${p}% of ${n} words` : T.none1}" style="height:${n ? Math.max(4, p) : 2}%;background:${n ? scoreColor(p) : 'var(--surface2)'}"></div>`; }).join('')}</div>
         <div class="row-between muted small"><span>${SP_WEEKS} weeks ago</span><span>This week</span></div></div>`}
     </section>
-    ${(() => { const c = { know: 0, mid: 0, weak: 0 }; for (const v of gsKnowOf(s).values()) c[v]++; return gsKnowHtml(c, `<b>You know these</b>: right at least 3 times and nearly always. <b>Getting there</b>: newer words, or ones you sometimes miss. <b>Need practice</b>: the list below.`); })()}
+    ${gsKnowHtml(gsKnowWords(s, lang), `<b>You know these</b>: right at least 3 times and nearly always. <b>Getting there</b>: newer words, or ones you sometimes miss. <b>Need practice</b>: the list below.`)}
     <section class="panel" style="margin-top:16px"><h3>🎯 Words to practice</h3>
       ${weak.length ? `<p class="muted small" style="margin:4px 0 8px">From your last ${SP_RECENT} tries at each word. ${T.hist ? 'A word leaves this list once you get it right 3 times in a row. Tap one to hear it, or quiz yourself on them with the button above.' : `These come up more often in ${esc(T.game)} until you ${T.until} 3 times in a row. Tap one to hear it.`}</p>
       <div class="sp-list">${weak.map(x => `<div class="sp-item"><div class="row-between"><span>${spWordBtn(x, 'w:')}${x.heard ? ` <span class="muted small">${T.other} “<span dir="auto">${esc(x.heard)}</span>”</span>` : ''}</span><span class="muted small">missed ${x.r.length - x.right} of ${x.r.length}</span></div>${open('w:', [x])}</div>`).join('')}</div>
@@ -351,13 +351,14 @@ function gsSeries(ev) {
   return series;
 }
 const gsSerOf = (series, type) => series.find(x => x.k === type) || series.find(x => x.of?.has(type));
-/* a ring chart with its legend. slices: [{ name, n, color, icon }] */
+/* a ring chart with its legend. slices: [{ name, n, color, icon, k }]: with k, a piece or its line in the legend opens the words behind it */
 function gsDonut(slices, center, label, aria) {
   slices = slices.filter(x => x.n); const total = slices.reduce((a, x) => a + x.n, 0); if (!total) return '';
   const R = 46, C = 2 * Math.PI * R, gap = slices.length > 1 ? 2 : 0; let at = 0;
-  const arcs = slices.map(x => { const len = x.n / total * C, seg = `<circle class="gs-arc" r="${R}" cx="60" cy="60" fill="none" stroke="${x.color}" stroke-width="18" stroke-dasharray="${Math.max(0.01, len - gap)} ${C}" stroke-dashoffset="${-at}" transform="rotate(-90 60 60)"><title>${esc(x.name)}: ${x.n} (${Math.round(x.n / total * 100)}%)</title></circle>`; at += len; return seg; }).join('');
-  const legend = slices.map(x => `<li><i style="background:${x.color}"></i><span>${x.icon} ${esc(x.name)}</span><b>${x.n}</b><span class="muted">${Math.round(x.n / total * 100)}%</span></li>`).join('');
-  return `<div class="gs-pie"><svg viewBox="0 0 120 120" role="img" aria-label="${esc(aria)}">${arcs}<text x="60" y="58" text-anchor="middle" class="gs-pie-n">${center ?? total}</text><text x="60" y="74" text-anchor="middle" class="gs-pie-l">${esc(label)}</text></svg><ul class="gs-legend">${legend}</ul></div>`;
+  const arcs = slices.map(x => { const len = x.n / total * C, seg = `<circle class="gs-arc${x.k ? ' go' : ''}${x.on ? ' on' : ''}"${x.k ? ` data-act="gsKnow" data-k="${x.k}"` : ''} r="${R}" cx="60" cy="60" fill="none" stroke="${x.color}" stroke-width="18" stroke-dasharray="${Math.max(0.01, len - gap)} ${C}" stroke-dashoffset="${-at}" transform="rotate(-90 60 60)"><title>${esc(x.name)}: ${x.n} (${Math.round(x.n / total * 100)}%)</title></circle>`; at += len; return seg; }).join('');
+  const line = x => `<i style="background:${x.color}"></i><span>${x.icon} ${esc(x.name)}</span><b>${x.n}</b><span class="muted">${Math.round(x.n / total * 100)}%</span>`;
+  const legend = slices.map(x => x.k ? `<li class="go"><button type="button" class="gs-leg ${x.on ? 'on' : ''}" data-act="gsKnow" data-k="${x.k}" aria-expanded="${!!x.on}" title="Show these words">${line(x)}<span class="gs-chev" aria-hidden="true">${x.on ? '▴' : '▾'}</span></button></li>` : `<li>${line(x)}</li>`).join('');
+  return `<div class="gs-pie"><svg viewBox="0 0 120 120" role="img" aria-label="${esc(aria)}">${arcs}<text x="60" y="58" text-anchor="middle" class="gs-pie-n">${center ?? total}</text><text x="60" y="74" text-anchor="middle" class="gs-pie-l">${esc(typeof uiTr === 'function' && uiTr(label) || label)}</text></svg><ul class="gs-legend">${legend}</ul></div>`;
 }
 /* ✅ known / 🌱 getting there / 🎯 to practice: from your last tries at each word (the same rules as the lists below it) */
 const GS_KNOW = [['know', '✅', 'You know these', 'var(--gs-good)'], ['mid', '🌱', 'Getting there', 'var(--gs-warn)'], ['weak', '🎯', 'Need practice', 'var(--gs-bad)']];
@@ -366,26 +367,116 @@ function gsKnowOf(st) {
   for (const x of st.words) out.set(x.k, weak.has(x.k) ? 'weak' : strong.has(x.k) ? 'know' : 'mid');
   return out;
 }
-function gsKnowHtml(counts, note) {
-  const total = counts.know + counts.mid + counts.weak; if (!total) return '';
-  const pie = gsDonut(GS_KNOW.map(([k, icon, name, color]) => ({ n: counts[k], icon, name, color })), Math.round(counts.know / total * 100) + '%', 'known', 'Words you know and words to practice');
-  return `<section class="panel gs-viz" style="margin-top:16px"><h3>🧠 Words you know</h3>${pie}<p class="muted small" style="margin:8px 0 0">${note}</p></section>`;
+/* words: [{ key, lang, w, tr, v }], v = the group of each one. The group picked in the chart is listed under it */
+function gsKnowHtml(words, note) {
+  if (!words.length) return '';
+  const of = k => words.filter(x => x.v === k), open = GS_KNOW.find(([k]) => k === view.gsK && of(k).length), list = open ? of(open[0]).sort((a, b) => open[0] === 'weak' ? 0 : a.w.localeCompare(b.w)) : [], shown = view.gsKAll ? list : list.slice(0, 60);
+  const pie = gsDonut(GS_KNOW.map(([k, icon, name, color]) => ({ k, on: open?.[0] === k, n: of(k).length, icon, name, color })), Math.round(of('know').length / words.length * 100) + '%', 'known', 'Words you know and words to practice');
+  return `<section class="panel gs-viz" style="margin-top:16px"><h3>🧠 Words you know</h3><p class="muted small" style="margin:2px 0 0">Tap a group to see its words.</p>${pie}
+    ${open ? `<div class="gs-group" style="--gs-c:${open[3]}"><div class="row-between"><b>${open[1]} ${open[2]}</b><button type="button" class="btn sm ghost" data-act="gsKnow" data-k="${open[0]}">Close</button></div>
+      <p class="sp-strong" style="margin:8px 0 0">${shown.map(x => gsWordBtn(x, 'k:')).join(' ')}</p>${gsWordOpen(shown, 'k:')}
+      ${list.length > 60 ? `<button type="button" class="btn sm" style="margin-top:8px" data-act="gsKnowAll">${view.gsKAll ? 'Show fewer' : `Show more (${list.length - 60})`}</button>` : ''}</div>` : ''}
+    <p class="muted small" style="margin:8px 0 0">${note}</p></section>`;
 }
-/* every game together: a word counts once per language, and if any game says it needs practice, it does */
-function gsKnowAll() {
-  const rank = { weak: 2, mid: 1, know: 0 }, best = new Map();
+/* a word in these lists: tap it to hear it and see what it means */
+const gsVoice = lang => lang[0] === '@' ? '@' : spDeck(lang)?.frontLang || lang;
+const gsLine = t => plainSent(String(t || '')).split('\n')[0].trim();
+const gsWordBtn = (x, place) => `<button type="button" class="sks-w sp-w keep-en ${view.spWord === place + x.key ? 'on' : ''}" data-act="gsWord" data-k="${esc(place + x.key)}" data-l="${esc(gsVoice(x.lang))}" data-w="${esc(x.w)}" dir="auto">${esc(x.w)}</button>`;
+const gsWordOpen = (list, place) => { const x = list.find(y => place + y.key === view.spWord); return !x ? '' : `${x.tr && place === 'k:' ? `<p class="keep-en" style="margin:8px 0 0"><b dir="auto">${esc(x.w)}</b> = <span dir="auto">${esc(x.tr)}</span></p>` : ''}${spBar(x.lang, x.w, gsVoice(x.lang))}`; };
+/* one game's words for the chart on its own page */
+function gsKnowWords(st, lang) {
+  const cards = new Map(S.cards.map(c => [c.id, c])), v = gsKnowOf(st);
+  return [...st.weak, ...st.words.filter(x => v.get(x.k) !== 'weak')].map(x => ({ key: x.k, lang, w: x.w, v: v.get(x.k), tr: gsLine(cards.get(x.k)?.back) }));
+}
+/* every game together: a word counts once per language, and if any game says it needs practice, it does. Cards forgotten in Study
+   count as words to practice too, until they are a week apart again.
+   Each word: { key, lang, w, tr, v: 'weak'|'mid'|'know', cards, kinds: the games that say so, miss, tries: in those games, total: every miss so far } */
+const GS_RANK = { weak: 2, mid: 1, know: 0 };
+function gsWords() {
+  const best = new Map(), d0 = gsDeck(), decks = new Map(S.decks.map(d => [d.id, d])), all = d0 ? S.cards.filter(c => c.deckId === d0.id) : S.cards, cards = new Map(all.map(c => [c.id, c]));
+  let byWord = null;   // Say it!, Listen & tap and Sentence Builder keep the word itself: this finds its card, so “perro” and “el perro” are one word
+  const cardOf = (lang, k) => {
+    if (!byWord) { byWord = new Map(); for (const c of all) { const l = skLang(decks.get(c.deckId)); if (!l) continue; const ws = spCardWords(c, l, ''), key = ws.length === 1 && l + '|' + rsKey(sksBare(ws[0]), l); if (key && !byWord.has(key)) byWord.set(key, c); } }
+    return byWord.get(lang + '|' + k);
+  };
+  const add = (lang, card, w, v, kind) => {
+    const word = (card && gsLine(card.front)) || w; if (!word) return null;
+    const key = lang + '|' + word.toLowerCase(); let e = best.get(key);
+    if (!e) best.set(key, e = { key, lang, w: word.slice(0, 60), tr: '', v, cards: [], kinds: [], miss: 0, tries: 0, total: 0 });
+    if (GS_RANK[v] > GS_RANK[e.v]) e.v = v;
+    if (card && !e.cards.includes(card.id)) { e.cards.push(card.id); e.tr ||= gsLine(card.back); }
+    if (v === 'weak' && !e.kinds.includes(kind)) e.kinds.push(kind);
+    return e;
+  };
   for (const kind of Object.keys(SP_TEXT)) for (const lang of spLangs(kind)) {
     if (kind === 'quick' && !gsUseQuick()) continue;
-    const st = spStats(lang, kind); if (!st) continue;
-    const byK = new Map(st.words.map(x => [x.k, x])), cards = new Map(S.cards.map(c => [c.id, c]));
-    for (const [k, v] of gsKnowOf(st)) {
-      const w = byK.get(k), card = cards.get(k), word = String(card ? card.front : w.w).split('\n')[0].trim().toLowerCase(), key = lang + '|' + word;
-      if (!best.has(key) || rank[v] > rank[best.get(key)]) best.set(key, v);
+    const st = spStats(lang, kind); if (!st) continue; const v = gsKnowOf(st);
+    for (const x of st.words) {
+      const e = add(lang, GS_WORD_KEYS.has(kind) ? cardOf(lang, x.k) : cards.get(x.k), x.w, v.get(x.k), kind); if (!e) continue;
+      e.total += x.n - x.ok; if (v.get(x.k) === 'weak') { e.miss += x.r.length - x.right; e.tries += x.r.length; }
     }
   }
-  const counts = { know: 0, mid: 0, weak: 0 }; for (const v of best.values()) counts[v]++;
-  return counts;
+  for (const c of all) if (c.lapses > 0 && !c.frozen && (c.state === 'relearning' || c.state === 'review' && c.interval < 7)) { const e = add(skLang(decks.get(c.deckId)) || '@other', c, '', 'weak', 'study'); if (e) e.total += c.lapses; }
+  // right 3 times in a row in “Practice these words” takes a word off the list, until it is missed again somewhere
+  for (const e of best.values()) { const p = S.gsDone?.[e.key]; if (e.v === 'weak' && p && p[0] >= 3 && e.total <= p[1]) e.v = 'mid'; }
+  return [...best.values()].sort((a, b) => b.miss - a.miss || b.kinds.length - a.kinds.length || b.total - a.total || a.w.localeCompare(b.w));
 }
+/* 🎯 Words to practice: all of them, from everything, with one quiz for the whole list */
+const GS_SHOW = 25, GS_PRAC_N = ['10', '20', '50', 'all'];
+const gsPracN = () => GS_PRAC_N.includes(S.settings.gsPracN) ? S.settings.gsPracN : '20', gsPracDir = () => ['fb', 'bf', 'mixed'].includes(S.settings.gsPracDir) ? S.settings.gsPracDir : 'fb';
+const gsWeakLangs = weak => [...new Set(weak.map(x => x.lang))];
+const gsWeakShown = weak => { const ls = gsWeakLangs(weak); return ls.length > 1 && ls.includes(view.gsWLang) ? weak.filter(x => x.lang === view.gsWLang) : weak; };
+function gsWeakHtml(words) {
+  const weak = words.filter(x => x.v === 'weak'), langs = gsWeakLangs(weak), mine = gsWeakShown(weak), shown = view.gsWAll ? mine : mine.slice(0, GS_SHOW), opt = (v, l, cur) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`;
+  const chip = (k, name, n) => `<button type="button" class="btn sm ret-chip ${(mine.length === weak.length ? '' : view.gsWLang) === k ? 'on' : ''}" data-act="gsWLang" data-k="${esc(k)}"><span>${esc(name)}</span> <span>${n}</span></button>`;
+  const from = x => x.kinds.map(k => k === 'study' ? '<span>🗂️ Study</span>' : `<span>${SP_TEXT[k].emoji} ${esc(SP_TEXT[k].game)}</span>`).join(' · ');
+  return `<section class="panel" id="gsWeak" style="margin-top:16px"><h3>🎯 Words to practice</h3>${savedQuizHtml({ id: '@words' })}
+    ${!weak.length ? '<p class="muted" style="margin:6px 0 0">Nothing to practice right now 🎉</p>' : `<p class="muted small" style="margin:4px 0 10px">Every word you keep missing in your quizzes, games and Study, the most missed first. Get a word right 3 times in a row and it leaves the list. Tap one to hear it.</p>
+    ${langs.length > 1 ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${chip('', 'All languages', weak.length)}${langs.map(l => chip(l, retLangName(l), weak.filter(x => x.lang === l).length)).join('')}</div>` : ''}
+    <div class="row gs-prac"><label class="small">Words <select class="inp" id="gsPracN">${GS_PRAC_N.map(n => opt(n, n === 'all' ? `All (${mine.length})` : n, gsPracN())).join('')}</select></label>
+      <label class="small">Ask <select class="inp" id="gsPracDir">${opt('fb', 'Word → meaning', gsPracDir())}${opt('bf', 'Meaning → word', gsPracDir())}${opt('mixed', 'Both', gsPracDir())}</select></label>
+      <button type="button" class="btn primary" data-act="gsPracAll">🎯 Practice these words</button></div>
+    <div class="sp-list">${shown.map(x => `<div class="sp-item"><div class="row-between" style="gap:10px;align-items:flex-start"><span style="min-width:0">${gsWordBtn(x, 'a:')}${x.tr ? ` <span class="muted keep-en" dir="auto">${esc(x.tr)}</span>` : ''}<span class="muted small gs-from">${from(x)}</span></span><span class="muted small" style="white-space:nowrap">${x.tries ? `missed ${x.miss} of ${x.tries}` : ''}</span></div>${gsWordOpen([x], 'a:')}</div>`).join('')}</div>
+    ${mine.length > GS_SHOW ? `<div style="margin-top:10px"><button type="button" class="btn sm" data-act="gsWAll">${view.gsWAll ? 'Show fewer' : `Show all ${mine.length} words`}</button></div>` : ''}`}</section>`;
+}
+/* one quiz on words from any of your decks. A word with no card (from Say it!, Numbers & ABC…) is played, and you pick the word you heard */
+function gsPractice(list, all) {
+  const prefs = { ...QUIZ_DEFAULTS, dir: gsPracDir(), count: 'all', pics: 'show', reveal: 'now' }, cards = new Map(S.cards.map(c => [c.id, c])), byDeck = new Map(), qs = [];
+  for (const x of list) {
+    const c = x.cards.map(id => cards.get(id)).find(c => c && deckById(c.deckId) && String(c.front || '').trim() && String(c.back || '').trim());
+    if (c) { (byDeck.get(c.deckId) || byDeck.set(c.deckId, new Map()).get(c.deckId)).set(c.id, x.key); continue; }
+    if (x.lang[0] === '@' || x.cards.length) continue;
+    const num = /^\d+$/.test(x.w), others = num ? [1, -1, 10, -10, 2, 100].map(n => String(+x.w + n)).filter(n => +n >= 0) : all.filter(y => y.lang === x.lang && y.key !== x.key && !/\d/.test(y.w) && (y.w.length < 2) === (x.w.length < 2)).map(y => y.w);
+    const options = makeOptions(x.w, others), l = gsVoice(x.lang); if (options.length > 1) qs.push({ cardId: null, wk: x.key, hear: true, mode: 'listen', prompt: x.w, promptHtml: esc(x.w), answer: x.w, promptLang: l, answerLang: l, notes: '', options, result: null, given: null });
+  }
+  for (const [deckId, ids] of byDeck) {
+    buildQuiz(deckId, prefs, [...ids.keys()]);
+    for (const q of quiz.questions) {
+      if (q.options?.length < 4) q.options = makeOptions(q.answer, S.cards.filter(c => c.id !== q.cardId).flatMap(c => { const d = deckById(c.deckId); return [d?.frontLang === q.answerLang && c.front, d?.backLang === q.answerLang && c.back]; }).filter(Boolean));   // a very small deck: wrong answers from your other decks
+      qs.push({ ...q, deckId, wk: ids.get(q.cardId) });
+    }
+  }
+  quiz = null; if (!qs.length) return toast('No cards to quiz');
+  quiz = { deckId: null, words: true, prefs, questions: shuffle(qs), i: 0, start: Date.now(), deadline: 0, autoAt: 0 };
+  go({ name: 'quiz' }); speakQuiz();
+}
+/* after that quiz: how many times in a row each word was right (and how many misses it had by then: a new one puts it back) */
+{ const rec = recordQuiz; recordQuiz = function () {
+    rec.apply(this, arguments); if (!quiz?.words) return;
+    const now = new Map(gsWords().map(x => [x.key, x.total])), done = (S.gsDone ||= {});
+    for (const q of quiz.questions) { const p = done[q.wk], n = now.get(q.wk) || 0; if (q.result === 'bad') delete done[q.wk]; else done[q.wk] = [(p && n <= p[1] ? p[0] : 0) + 1, n]; }
+    save();
+  }; }
+Object.assign(actions, {
+  gsKnow: el => { view.gsK = view.gsK === el.dataset.k ? null : el.dataset.k; view.gsKAll = false; view.spWord = null; render(); },
+  gsKnowAll: () => { view.gsKAll = !view.gsKAll; render(); },
+  gsWord: el => { view.spWord = view.spWord === el.dataset.k ? null : el.dataset.k; render(); if (view.spWord) spSay(el.dataset.w, 1, el.dataset.l); },
+  gsWAll: () => { view.gsWAll = !view.gsWAll; render(); },
+  gsWLang: el => { view.gsWLang = el.dataset.k; view.gsWAll = false; render(); },
+  gsToWeak: () => document.getElementById('gsWeak')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+  gsPracAll: () => { const all = gsWords(), list = gsWeakShown(all.filter(x => x.v === 'weak')); gsPractice(gsPracN() === 'all' ? list : list.slice(0, +gsPracN()), all); },
+});
+document.addEventListener('change', e => { if (e.target.id === 'gsPracN') S.settings.gsPracN = e.target.value; else if (e.target.id === 'gsPracDir') S.settings.gsPracDir = e.target.value; else return; save(); });
 function gsChartsHtml() {
   const ev = gsEvents(); if (!ev.length) return '';
   const series = gsSeries(ev), total = series.reduce((a, x) => a + x.n, 0);
@@ -407,7 +498,7 @@ function gsChartsHtml() {
 function gsAllHtml() {
   const d0 = deckById(view.deckId), types = GS_TYPES();
   const all = types.map(gsGame), played = all.filter(g => g.plays || g.tries || g.last).sort((a, b) => b.last - a.last), never = all.filter(g => !played.includes(g));
-  const plays = gsEvents().reduce((a, e) => a + e.n, 0),   /* counted the same way as the pie */ time = all.reduce((a, g) => a + g.time, 0), weak = all.reduce((a, g) => a + g.weak, 0);
+  const plays = gsEvents().reduce((a, e) => a + e.n, 0),   /* counted the same way as the pie */ time = all.reduce((a, g) => a + g.time, 0), words = gsWords(), weak = words.filter(x => x.v === 'weak').length;
   const scores = all.flatMap(g => g.scores), acc = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
   const tile = (v, label, c) => `<div class="stat"><div class="n" style="${c ? `color:${c}` : ''}">${v}</div><div class="l">${label}</div></div>`;
   const crumbs = d0 && view.fromDeck ? `<div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d0.id}">${esc(d0.name)}</a> / Stats</div>` : `<div class="crumbs"><a data-act="progress">Progress</a> / Stats</div>`;
@@ -425,9 +516,10 @@ function gsAllHtml() {
   return `${crumbs}<h2 style="margin-bottom:4px">📊 Stats</h2>${gsChips('all')}${gsDeckBar()}
     <p class="muted" style="margin:0 0 14px">Your quizzes, quick reviews and games, the newest first. Each one keeps track of which words you get right and which you keep missing.</p>
     <label class="row small" style="gap:8px;margin:0 0 12px;cursor:pointer;width:fit-content"><input type="checkbox" data-act="gsQuickTog" ${gsUseQuick() ? 'checked' : ''}> Include ⚡ Quick review in these totals and charts</label>
-    <section class="stats ret-stats">${tile(plays, 'Quizzes and games')}${tile(time ? gsTime(time) : '–', 'Time spent')}${tile(acc == null ? '–' : acc + '%', 'Average score', acc == null ? '' : scoreColor(acc))}${tile(weak, '🎯 Words to practice', weak ? 'var(--again)' : '')}</section>
+    <section class="stats ret-stats">${tile(plays, 'Quizzes and games')}${tile(time ? gsTime(time) : '–', 'Time spent')}${tile(acc == null ? '–' : acc + '%', 'Average score', acc == null ? '' : scoreColor(acc))}${weak ? `<button type="button" class="stat gs-tile" data-act="gsToWeak" title="Show these words"><div class="n" style="color:var(--again)">${weak}</div><div class="l">🎯 Words to practice</div></button>` : tile(0, '🎯 Words to practice')}</section>
     ${gsChartsHtml()}
-    ${gsKnowHtml(gsKnowAll(), 'Every word your quizzes and games keep track of, counted once. <b>You know these</b>: right at least 3 times and nearly always. <b>Need practice</b>: missed often, until you get it right 3 times in a row. A word that needs practice anywhere counts as needing practice.')}
+    ${gsWeakHtml(words)}
+    ${gsKnowHtml(words, 'Every word your quizzes and games keep track of, counted once. <b>You know these</b>: right at least 3 times and nearly always. <b>Need practice</b>: missed often, until you get it right 3 times in a row. A word that needs practice anywhere counts as needing practice.')}
     ${played.length ? `<section class="panel gs-list" style="margin-top:16px">${played.map(row).join('')}</section>` : '<div class="panel" style="margin-top:16px"><p class="muted" style="margin:0">Nothing yet. Take a quiz or play a game from one of your decks!</p></div>'}
     ${never.length ? `<p class="muted small" style="margin:12px 4px 0">Not played yet: ${never.map(g => `${gsInfo(g.type).emoji} ${esc(gsInfo(g.type).title)}`).join(' · ')}</p>` : ''}`;
 }
@@ -444,7 +536,12 @@ function gsAllHtml() {
     .gs-charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;margin-top:16px}.gs-charts>.panel{margin:0}
     @media (max-width:760px){.gs-charts{grid-template-columns:minmax(0,1fr)}}
     .gs-pie{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:8px}.gs-pie svg{width:150px;height:150px;flex:none}
-    .gs-arc{transition:stroke-width .15s;cursor:default}.gs-arc:hover{stroke-width:22px}
+    .gs-arc{transition:stroke-width .15s;cursor:default}.gs-arc:hover,.gs-arc.on{stroke-width:22px}.gs-arc.go{cursor:pointer}
+    button.gs-tile{font:inherit;color:inherit;cursor:pointer}button.gs-tile:hover{border-color:var(--accent)}
+    .gs-legend li.go{display:block}.gs-leg{display:grid;grid-template-columns:12px 1fr auto 38px 14px;gap:8px;align-items:center;width:100%;font:inherit;color:inherit;text-align:left;background:none;border:1px solid transparent;border-radius:10px;padding:7px 8px;cursor:pointer}
+    .gs-leg:hover,.gs-leg.on{background:var(--surface2)}.gs-leg.on{border-color:var(--border)}.gs-leg>span.muted{text-align:right}.gs-chev{color:var(--muted);font-size:12px}
+    #gsWeak{scroll-margin-top:76px}.gs-group{margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--border);border-left:4px solid var(--gs-c)}
+    .gs-prac{gap:10px;flex-wrap:wrap;margin-bottom:8px;align-items:center}.gs-prac label{display:flex;gap:6px;align-items:center}.gs-prac .inp{margin:0;width:auto}.gs-from{display:block;margin:2px 5px 0}
     .gs-pie-n{font-size:22px;font-weight:800;fill:var(--text)}.gs-pie-l{font-size:10px;fill:var(--muted)}
     .gs-legend{list-style:none;margin:0;padding:0;display:grid;gap:5px;flex:1;min-width:170px;font-size:14px}
     .gs-legend li{display:grid;grid-template-columns:12px 1fr auto 38px;gap:8px;align-items:center}.gs-legend i{width:12px;height:12px;border-radius:3px}.gs-legend li>span:last-child{text-align:right}

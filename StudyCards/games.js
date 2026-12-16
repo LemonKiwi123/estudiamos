@@ -42,6 +42,20 @@ function pickOptions(correct, pool, n) {
 function sentenceItems(d) {
   return cardsOf(d.id).map(c => { const b = c.example && findBlank(c.example, c.front, d.frontLang); return b ? { card: c, blank: b } : null; }).filter(Boolean);
 }
+/* the other way round: the blank goes in the sentence's translation, where the card's meaning is (any one of its meanings) */
+function sentenceItemsBack(d) {
+  return cardsOf(d.id).map(c => {
+    if (!c.example || !c.exampleTr) return null;
+    for (const m of [c.back, ...String(c.back || '').replace(/\([^)]*\)/g, ' ').split(/[\/;,\n]/)]) { const b = String(m || '').trim() && findBlank(c.exampleTr, m, d.backLang); if (b) return { card: c, blank: b, back: true }; }
+    return null;
+  }).filter(Boolean);
+}
+const SN_DIRS = ['fb', 'bf', 'mixed'], snDir = () => SN_DIRS.includes(S.settings.snDir) ? S.settings.snDir : 'fb';
+/* the sentences for the order picked; "Both" takes one side of each card at random */
+function snItems(d, dir = snDir()) {
+  if (dir === 'fb') return sentenceItems(d); const back = sentenceItemsBack(d); if (dir === 'bf') return back;
+  const by = new Map(); for (const x of shuffle([...sentenceItems(d), ...back])) if (!by.has(x.card.id)) by.set(x.card.id, x); return [...by.values()];
+}
 function listenItems(d) {
   if (NOSPACE(d.frontLang)) return [];
   const out = [];
@@ -107,6 +121,7 @@ function gameOrder(list, av) {
 }
 function startGame(type, deckId, direct) {
   if (type === 'match' && !direct) { go({ name: 'matchSetup', deckId }); return; }   // 🧩 its start page: rounds, pictures, stats
+  if (type === 'sentence' && !direct) { go({ name: 'sentenceSetup', deckId }); return; }   // ✏️ its start page: which side has the blank
   (S.gameLast ||= {})[type] = Date.now(); save();
   if (type === 'builder') { typeof startSentenceBuilder === 'function' ? startSentenceBuilder(deckId) : startBuilder(deckId); return; }
   if (type === 'runner') { startRunner(deckId); return; }
@@ -131,11 +146,12 @@ function startGame(type, deckId, direct) {
     mtBegin(deckId, shuffle(picked));
   } else {
     // ✏️ words you keep missing come first (up to 4 of 10). 🎯 practice: only the cards asked for
-    const every = shuffle(sentenceItems(d)), again = new Set(spOften(mtLang(d), 4, 'sentence')), only = direct?.cards && new Set(direct.cards);
+    let pool0 = snItems(d); if (direct?.cards && !pool0.some(x => direct.cards.includes(x.card.id))) pool0 = sentenceItems(d);
+    const every = shuffle(pool0), again = new Set(spOften(mtLang(d), 4, 'sentence')), only = direct?.cards && new Set(direct.cards);
     const items = (only ? every.filter(x => only.has(x.card.id)) : [...every.filter(x => again.has(x.card.id)), ...every.filter(x => !again.has(x.card.id))]).slice(0, 10);
     if (!items.length) { toast(only ? 'Those cards have no example sentences any more' : 'Add example sentences to your cards first'); return; }
     items.forEach(it => {
-      const pool = all.filter(c => c.id !== it.card.id).map(c => coreOf(c.front).join(' ').toLocaleLowerCase()).filter(Boolean);
+      const pool = all.filter(c => c.id !== it.card.id).map(c => coreOf(it.back ? String(c.back || '').replace(/\([^)]*\)/g, ' ').split(/[\/;,\n]/)[0] : c.front).join(' ').toLocaleLowerCase()).filter(Boolean);
       it.options = pickOptions(it.blank.word.toLocaleLowerCase(), pool, 4);
     });
     game = { type, deckId, items: shuffle(items), i: 0, start: Date.now(), practice: !!only };
@@ -225,6 +241,26 @@ document.addEventListener('change', e => {
   else return;
   save(); render();
 });
+views.sentenceSetup = () => {
+  const d = deckById(view.deckId); if (!d) { view = { name: 'home' }; return views.home(); }
+  const n = Object.fromEntries(SN_DIRS.map(k => [k, snItems(d, k).length])), dir = snDir(), have = n[dir], name = (l, side) => l ? langName(l) : side;
+  const ex = snItems(d, dir).slice(0, 1).map(x => `<p class="muted small" style="margin:0">Example: <span class="keep-en" dir="auto">${esc(x.blank.before)}<b>____</b>${esc(x.blank.after)}</span></p>`).join('');
+  const same = d.frontLang && d.frontLang === d.backLang, f = same ? 'Front' : name(d.frontLang, 'Front'), b = same ? 'Back' : name(d.backLang, 'Back');
+  const radio = (v, label) => `<label><input type="radio" name="snDir" value="${v}" ${dir === v ? 'checked' : ''}><span>${esc(label)}</span></label>`;
+  const stats = spLangs('sentence').includes(mtLang(d));
+  return `<div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d.id}">${esc(d.name)}</a> / <a data-act="games" data-id="${d.id}">Games</a> / Finish the sentence</div>
+    <h2 style="margin-bottom:4px">✏️ Finish the sentence</h2>
+    <p class="muted" style="margin:0 0 14px">Pick the word that is missing from the sentence.</p>
+    <div class="panel stack">
+      <div><b>Missing word in</b><div class="seg" id="snDirs" style="margin-top:6px">${radio('fb', f)}${radio('bf', b)}${radio('mixed', 'Both')}</div></div>
+      ${ex}
+      <p class="muted small" style="margin:0"><span>${have} sentence${have === 1 ? '' : 's'} ready</span>${dir !== 'fb' && have < n.fb ? '. <span>Cards whose meaning isn’t in the translated sentence are left out.</span>' : ''}</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end">
+        ${stats ? `<button type="button" class="btn" data-act="spOpen" data-kind="sentence" data-id="${d.id}">📊 Strengths and weaknesses</button>` : ''}
+        <button type="button" class="btn primary big" data-act="startGame" data-type="sentence" data-id="${d.id}" data-direct="1" ${have ? '' : 'disabled'}>Start ✏️</button></div>
+    </div>`;
+};
+document.addEventListener('change', e => { if (view.name === 'sentenceSetup' && e.target.name === 'snDir') { S.settings.snDir = e.target.value; save(); render(); } });
 function setupBoard() {
   const bd = game.boards[game.b];
   game.left = shuffle(bd.map(c => c.id)); game.right = shuffle(bd.map(c => c.id)); game.sel = null;
@@ -265,7 +301,7 @@ function matchPick(side, id, el) {
 function gameAnswer(result) {
   const it = gItem(); if (!it || it.result) return;
   it.result = result; if (game.type === 'listen' && typeof lsRecord === 'function') lsRecord(it);   // 📊 which words were caught
-  if (game.type === 'sentence') { gsSave('sentence', mtLang(deckById(game.deckId)), it.card.id, it.blank.word, result === 'ok', it.given); save(); }   // 📊 found the missing word?
+  if (game.type === 'sentence') { gsSave('sentence', mtLang(deckById(game.deckId)), it.card.id, it.back ? mtWord(it.card) : it.blank.word, result === 'ok', it.back ? '' : it.given); save(); }   // 📊 found the missing word?
   render();
   const d = deckById(game.deckId), wait = result === 'ok' && typeof rightSound === 'function' ? rightSound() : 0;   // 🎺 then read it out
   const say = (t, l) => setTimeout(() => { if (gItem() === it) speak(t, l); }, wait);
@@ -358,12 +394,12 @@ views.game = () => {
     }).join('')}</div>`;
 
   if (game.type === 'sentence') {
-    const b = it.blank, sent = plainSent(it.card.example);
+    const b = it.blank, sent = plainSent(it.card.example), hint = it.back ? sent : it.card.exampleTr;
     return `${top}
       <div class="flash" style="min-height:230px">
         <div class="prompt-label">${g.emoji} Choose the missing word</div>
         <div class="sentence">${esc(b.before)}<span class="blank">${it.result ? esc(b.word) : '&nbsp;'}</span>${esc(b.after)}</div>
-        ${it.card.exampleTr ? `<div class="muted">${esc(it.card.exampleTr)}</div>` : `<div class="muted small">Hint: ${esc(it.card.back)}</div>`}
+        ${hint ? `<div class="muted keep-en" dir="auto">${esc(hint)}</div>` : `<div class="muted small">Hint: ${esc(it.card.back)}</div>`}
         ${it.result ? speakBtn(sent, d.frontLang, true) : ''}
       </div>
       ${options(it.options, b.word)}
@@ -421,7 +457,7 @@ views.gameResults = () => {
       <div class="row" style="justify-content:center;margin-top:8px">
         <button type="button" class="btn primary" data-act="${game.type === 'listen' ? 'lsStart' : 'startGame'}" data-type="${game.type}" data-id="${d.id}" data-direct="1">Play again</button>
         ${game.type === 'match' ? `<button type="button" class="btn" data-act="mtOpen" data-id="${d.id}">🧩 Change rounds</button><button type="button" class="btn" data-act="spOpen" data-kind="matching" data-id="${d.id}">📊 Strengths and weaknesses</button>` : ''}
-        ${game.type === 'sentence' ? `<button type="button" class="btn" data-act="spOpen" data-kind="sentence" data-id="${d.id}">📊 Strengths and weaknesses</button>` : ''}
+        ${game.type === 'sentence' ? `<button type="button" class="btn" data-act="startGame" data-type="sentence" data-id="${d.id}">✏️ Change the order</button><button type="button" class="btn" data-act="spOpen" data-kind="sentence" data-id="${d.id}">📊 Strengths and weaknesses</button>` : ''}
         ${game.type === 'listen' ? `<button type="button" class="btn" data-act="lsOpen" data-id="${d.id}">🎧 Change what to hear</button><button type="button" class="btn" data-act="spOpen" data-kind="hearing" data-id="${d.id}">📊 Strengths and weaknesses</button>` : ''}
         <button type="button" class="btn" data-act="games" data-id="${d.id}">Other games</button>
         <button type="button" class="btn" data-act="openDeck" data-id="${d.id}">Back to deck</button>

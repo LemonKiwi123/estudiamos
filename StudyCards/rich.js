@@ -153,7 +153,7 @@ function sideHtml(card, side, deck, { full = false } = {}) {
 function currentDeckId() {
   const n = view.name;
   if (n === 'study') return study?.deckId;
-  if (n === 'quiz' || n === 'quizResults') return quiz?.deckId;
+  if (n === 'quiz' || n === 'quizResults') return quiz?.deckId || (typeof curQ === 'function' && curQ()?.deckId);   // 🎯 Words to practice: the deck of this question
   if (n === 'game' || n === 'gameResults') return game?.deckId;
   if (n === 'runner') return run?.deckId;
   if (n === 'tower') return tower?.deckId;

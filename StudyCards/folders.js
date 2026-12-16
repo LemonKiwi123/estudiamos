@@ -208,10 +208,12 @@ function ordShow(kind, id) {   // a short glow, so you can see where it went
   const el = document.querySelector(kind === 'folder' ? `.folder-head[data-folder="${id}"]` : `article.deck[data-deck="${id}"]`); if (!el) return;
   el.scrollIntoView({ block: 'nearest' }); el.classList.add('ord-moved'); setTimeout(() => el.classList.remove('ord-moved'), 1200);
 }
+/* drawn, not typed: phones turn the up-and-down arrow character into an emoji */
+const ORD_ICON = '<span class="pm-i"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px" aria-hidden="true"><path d="M12 3v18M8 6.5L12 3l4 3.5M8 17.5l4 3.5 4-3.5"/></svg></span>';
 function ordMenu(kind, x) {   // the order lines of a ⋯ menu
   const sibs = ordSibs(kind, x), i = sibs.indexOf(x), a = `data-kind="${kind}" data-id="${x.id}"`; if (i < 0 || sibs.length < 2) return [];
   return [...(i > 0 ? [['<span class="pm-i">↑</span> Move up', 'ordMove', `${a} data-step="-1"`]] : []), ...(i < sibs.length - 1 ? [['<span class="pm-i">↓</span> Move down', 'ordMove', `${a} data-step="1"`]] : []),
-    [kind === 'folder' ? '<span class="pm-i">↕</span> Reorder folders…' : '<span class="pm-i">↕</span> Reorder decks…', 'ordOpen', a]];
+    [kind === 'folder' ? `${ORD_ICON} Reorder folders…` : `${ORD_ICON} Reorder decks…`, 'ordOpen', a]];
 }
 /* The Reorder window: drag the handle (finger or mouse), use the arrows, or sort A to Z. Nothing changes until Save. */
 function ordDialog(kind, list, where) {

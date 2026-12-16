@@ -3087,7 +3087,7 @@ function speakQuiz() {
 }
 function answerQuiz(given, ok, typo) {
   const q = curQ(); if (!q || q.result) return;
-  q.given = given; q.result = ok ? (typo ? 'typo' : 'ok') : 'bad';
+  q.given = given; q.result = ok ? (typo ? 'typo' : 'ok') : 'bad'; quizKeep();
   if (quizAtEnd()) {   // no right or wrong yet: show the answer was saved, then go on
     quiz.autoAt = 0; quiz.advancing = true; render();
     setTimeout(() => { if (!quiz) return; quiz.advancing = false; quizNext(); }, 450);
@@ -3126,23 +3126,32 @@ setInterval(() => {
 function quizNext() {
   if (!quiz) return;
   quiz.autoAt = 0;
-  if (quiz.i < quiz.questions.length - 1) { quiz.i++; render(); speakQuiz(); }
+  if (quiz.i < quiz.questions.length - 1) { quiz.i++; quizKeep(); render(); speakQuiz(); }
   else { recordQuiz(); go({ name: 'quizResults' }); }
 }
-/* 💾 Save for later: one saved quiz per deck (S.savedQuizzes[deckId]), with its answers so far and the time left on its clock.
-   It continues from the deck's Quiz page; saving another quiz for the same deck replaces it. */
-function quizSaveForLater() {
-  if (!quiz) return;
+/* 💾 Save for later: one saved quiz per deck (S.savedQuizzes[deckId]; '@words' for 🎯 Words to practice), with its answers so far and the
+   time left on its clock. You save it once: from then on it is kept up to date after every answer, until the quiz is finished or you
+   delete it. It continues from the deck's Quiz page; saving another quiz for the same deck replaces it. */
+const quizKey = () => quiz.deckId || '@words';
+function quizKeep(first) {
+  if (!quiz || !first && !(quiz.saved && S.savedQuizzes?.[quizKey()])) return;
+  quiz.saved = true;
   const now = Date.now(), { autoAt, advancing, ...rest } = quiz;
-  (S.savedQuizzes ||= {})[quiz.deckId] = { ...rest, savedAt: now, used: now - quiz.start, left: quiz.deadline ? Math.max(1000, quiz.deadline - now) : 0, deadline: 0 };
-  const id = quiz.deckId; quiz = null; save();
-  toast('💾 Quiz saved. Continue it from this deck’s Quiz button.'); go({ name: 'deck', deckId: id });
+  (S.savedQuizzes ||= {})[quizKey()] = { ...JSON.parse(JSON.stringify(rest)), savedAt: now, used: now - quiz.start, left: quiz.deadline ? Math.max(1000, quiz.deadline - now) : 0, deadline: 0 };
+  save();
 }
-function quizResume(deckId) {
-  const sv = S.savedQuizzes?.[deckId]; if (!sv) return;
-  const now = Date.now(), { savedAt, used, left, ...rest } = sv;
-  quiz = { ...rest, start: now - (used || 0), deadline: left ? now + left : 0, autoAt: 0 };
-  delete S.savedQuizzes[deckId]; save();
+/* the quiz is finished: its save goes (recordQuiz, progress.js) */
+function quizKeepDone() { if (quiz?.saved && S.savedQuizzes) delete S.savedQuizzes[quizKey()]; }
+const quizLeave = () => { const id = quiz.deckId, words = quiz.words; quiz = null; go(words ? { name: 'speakstats', kind: 'all' } : { name: 'deck', deckId: id }); };
+function quizSaveForLater() {
+  if (!quiz) return; const again = quiz.saved, words = quiz.words;
+  quizKeep(!again || !!S.savedQuizzes?.[quizKey()]);
+  toast(again ? '💾 Your place is saved' : words ? '💾 Quiz saved. Continue it from Words to practice.' : '💾 Quiz saved. Continue it from this deck’s Quiz button.'); quizLeave();
+}
+function quizResume(key) {
+  const sv = S.savedQuizzes?.[key]; if (!sv) return;
+  const now = Date.now(), { savedAt, used, left, ...rest } = JSON.parse(JSON.stringify(sv));
+  quiz = { ...rest, saved: true, start: now - (used || 0), deadline: left ? now + left : 0, autoAt: 0 };
   go({ name: 'quiz' }); speakQuiz();
 }
 function savedQuizHtml(d) {
@@ -3415,7 +3424,7 @@ views.quizSetup = () => {
 views.quiz = () => {
   const q = curQ(); if (!q) { view = { name: 'home' }; return views.home(); }
   const total = quiz.questions.length, pct = Math.round((quiz.i + (q.result ? 1 : 0)) / total * 100);
-  const label = { mc: 'Choose the correct answer', type: 'Type the answer', listen: 'Listen and choose the meaning' }[q.mode];
+  const label = q.hear ? 'Listen and choose the word' : { mc: 'Choose the correct answer', type: 'Type the answer', listen: 'Listen and choose the meaning' }[q.mode];
   const end = quizAtEnd(), hidePrompt = q.mode === 'listen' && (!q.result || end);
   let answerArea = '';
   if (q.mode === 'type') {
@@ -3443,7 +3452,7 @@ views.quiz = () => {
   return `
     <div class="study-top">
       <button type="button" class="btn ghost" data-act="quitQuiz">← Quit</button>
-      <button type="button" class="btn ghost" data-act="saveQuiz" title="Stop here and finish this quiz later">💾 <span class="qs-l">Save for later</span></button>
+      <button type="button" class="btn ghost" data-act="saveQuiz" title="${quiz.saved ? 'Saved after every answer. Stop here and continue any time.' : 'Stop here and finish this quiz later'}">💾 <span class="qs-l">${quiz.saved ? 'Saved' : 'Save for later'}</span></button>
       <div class="progress"><div style="width:${pct}%"></div></div>
       <span class="muted small" style="font-variant-numeric:tabular-nums">${quiz.i + 1} / ${total}</span>
       ${end ? '<span class="pill" title="You’ll see right and wrong at the end">🏁 Answers at the end</span>' : ''}
@@ -3467,7 +3476,7 @@ views.quizResults = () => {
   const pct = Math.round(right / qs.length * 100);
   const msg = pct === 100 ? 'Perfect score! 🌟' : pct >= 80 ? 'Great job!' : pct >= 50 ? 'Good effort. Keep practicing!' : 'Keep going. Practice makes progress.';
   return `
-    <div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d.id}">${esc(d.name)}</a> / Quiz results</div>
+    <div class="crumbs"><a data-act="home">Decks</a> / ${d ? `<a data-act="openDeck" data-id="${d.id}">${esc(d.name)}</a>` : '<a data-act="statsOpen">Stats</a>'} / Quiz results</div>
     <div class="flash" style="min-height:0">
       ${mascot(100, pct >= 80 ? 'party' : 'happy')}
       <div class="score">${pct}%</div>
@@ -3477,8 +3486,8 @@ views.quizResults = () => {
       ${typeof friendTip === 'function' ? friendTip('owl', 'quiz', { pct }, { compact: true }) : ''}
       <div class="row" style="justify-content:center;margin-top:8px">
         ${missed.length ? `<button type="button" class="btn primary" data-act="retryMissed">Retry the ${missed.length} I missed</button>` : ''}
-        ${quizLockResultsHtml(d, missed)}
-        <button type="button" class="btn" data-act="quizAgain">New quiz</button>
+        ${d ? `${quizLockResultsHtml(d, missed)}
+        <button type="button" class="btn" data-act="quizAgain">New quiz</button>` : '<button type="button" class="btn" data-act="statsOpen">🎯 Words to practice</button>'}
         <button type="button" class="btn" data-act="home">Back to decks</button>
       </div>
     </div>
@@ -3650,7 +3659,8 @@ const actions = {
   giveUp: () => answerQuiz(null, false),
   quizNext: () => quizNext(),
   quizStay: () => { if (quiz) { quiz.autoAt = 0; render(); } },
-  quitQuiz: () => { const id = quiz.deckId; confirmDlg('Quit quiz?', 'Your progress in this quiz will be lost. To finish it another time, use 💾 Save for later instead.', 'Quit', () => go({ name: 'deck', deckId: id })); },
+  quitQuiz: () => { const id = quiz.deckId; if (quiz.saved && S.savedQuizzes?.[quizKey()]) return quizSaveForLater();   // nothing to lose
+    if (quiz.words) return confirmDlg('Quit quiz?', 'Your progress in this quiz will be lost. To finish it another time, use 💾 Save for later instead.', 'Quit', () => go({ name: 'speakstats', kind: 'all' })); confirmDlg('Quit quiz?', 'Your progress in this quiz will be lost. To finish it another time, use 💾 Save for later instead.', 'Quit', () => go({ name: 'deck', deckId: id })); },
   saveQuiz: () => quizSaveForLater(),
   resumeQuiz: el => quizResume(el.dataset.id),
   dropSavedQuiz: el => { const id = el.dataset.id, old = S.savedQuizzes?.[id]; if (!old) return; delete S.savedQuizzes[id]; save(); render();
@@ -3662,7 +3672,7 @@ const actions = {
     d.quizLock = (d.quizLock || []).filter(id => !right.has(id)); save(); render(); toast(`🔓 Unlocked ${before - d.quizLock.length} word${before - d.quizLock.length === 1 ? '' : 's'} you got right`); },
   quizUnlockAll: el => { const d = deckById(el?.dataset?.id || quiz?.deckId || view.deckId); if (!d) return; const was = d.quizLock || []; d.quizLock = []; save(); render();
     undoToast('🔓 Lock off: quizzes pick new words again', () => { d.quizLock = was; save(); render(); toast('Lock is back on'); }); },
-  retryMissed: () => startQuiz(quiz.deckId, quiz.prefs, quiz.questions.filter(q => q.result === 'bad').map(q => q.cardId)),
+  retryMissed: () => quiz.words ? gsPractice((ks => gsWords().filter(x => ks.has(x.key)))(new Set(quiz.questions.filter(q => q.result === 'bad').map(q => q.wk))), gsWords()) : startQuiz(quiz.deckId, quiz.prefs, quiz.questions.filter(q => q.result === 'bad').map(q => q.cardId)),
   quizAgain: () => go({ name: 'quizSetup', deckId: quiz.deckId }),
   testVoice: el => {
     const samples = { en: 'Hello! This is how I sound.', es: '¡Hola! Así es como sueno.', fr: 'Bonjour ! Voici ma voix.', de: 'Hallo! So klinge ich.', it: 'Ciao! Questa è la mia voce.', pt: 'Olá! Esta é a minha voz.', ja: 'こんにちは。これが私の声です。', ko: '안녕하세요. 제 목소리입니다.', zh: '你好！这是我的声音。', ru: 'Привет! Вот так звучит мой голос.', nl: 'Hallo! Zo klink ik.', ar: 'مرحبا! هذا هو صوتي.', hi: 'नमस्ते! यह मेरी आवाज़ है।', tr: 'Merhaba! Sesim böyle.', pl: 'Cześć! Tak brzmi mój głos.' };

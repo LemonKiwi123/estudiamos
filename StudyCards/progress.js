@@ -18,9 +18,9 @@ function addHistory(entry) {
   save();
 }
 function recordQuiz() {
-  if (!quiz) return;
+  if (!quiz) return; quizKeepDone();
   const qs = quiz.questions, right = qs.filter(q => q.result === 'ok' || q.result === 'typo').length;
-  addHistory({ type: 'quiz', deckId: quiz.deckId, deckName: deckById(quiz.deckId)?.name, detail: QUIZ_MODE_NAMES[quiz.prefs.mode],
+  addHistory({ type: 'quiz', deckId: quiz.deckId, deckName: quiz.words ? 'Words to practice' : deckById(quiz.deckId)?.name, detail: QUIZ_MODE_NAMES[quiz.prefs.mode],
     correct: right, total: qs.length, score: Math.round(right / qs.length * 100), timeMs: Date.now() - (quiz.start || Date.now()),
     items: qs.map(q => ({ cardId: q.cardId, q: q.prompt, a: q.answer, given: q.given ?? null, ok: q.result !== 'bad' })) });
 }

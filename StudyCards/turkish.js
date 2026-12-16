@@ -52,7 +52,7 @@ if (typeof checkTyped === 'function') {
     add(ans); add(noParen(ans)); for (const p of String(ans).split(/[\/;,]/)) { add(p); add(noParen(p)); } return [...set]; };
   checkTyped = function (input, ans) {
     // a Turkish answer: Turkish letters in it, or a quiz on a deck with Turkish on one side
-    let deckTr = false; try { const d = typeof quiz !== 'undefined' && quiz?.deckId && deckById(quiz.deckId); deckTr = !!d && [d.frontLang, d.backLang].some(l => /^tr(-|$)/i.test(l || '')); } catch {}
+    let deckTr = false; try { const d = typeof quiz !== 'undefined' && quiz && deckById(quiz.deckId || curQ()?.deckId); deckTr = !!d && [d.frontLang, d.backLang].some(l => /^tr(-|$)/i.test(l || '')); } catch {}
     if (!deckTr && !trIsTr(String(ans || '')) && !trIsTr(String(input || ''))) return prevTyped(input, ans);
     const n = N(input); if (!n) return { ok: false };
     const vs = parts(ans);
