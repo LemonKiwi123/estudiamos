@@ -10,6 +10,7 @@ const SYNC = {
   needsRender: false, timer: null, mtimer: null, minflight: false, local: false, migrateNonce: null,
 };
 const SYNC_FILE = location.protocol === 'file:';
+const SYNC_APP = !!window.IosApp;   // the iPhone app: the pages are inside the app, and the PC's address is kept in SYNC.meta.pc
 const syncUrl = p => SYNC.base + p;
 const kvGet = k => idbDo('kv', 'readonly', st => st.get(k));
 const kvPut = (k, v) => idbDo('kv', 'readwrite', st => st.put(v, k));
@@ -18,10 +19,20 @@ function syncHeaders(json) { const h = {}; if (json) h['Content-Type'] = 'applic
 async function syncFetch(path, opts = {}, timeout = 15000) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), timeout);
   try {
-    const r = await fetch(syncUrl(path), { cache: 'no-store', ...opts, signal: ctl.signal });
+    const r = SYNC_APP ? await syncAppFetch(path, opts, timeout, ctl.signal) : await fetch(syncUrl(path), { cache: 'no-store', ...opts, signal: ctl.signal });
     if (!r.ok) { let msg = r.status; try { msg = (await r.json()).error || msg; } catch {} const e = new Error(msg); e.status = r.status; throw e; }
     return r;
   } finally { clearTimeout(t); }
+}
+/* The iPhone app asks the PC through the app itself (PCLink.swift): a page inside the app may not read from another address.
+   Pictures travel as base64 text. */
+async function syncAppFetch(path, { method = 'GET', headers = {}, body, patient } = {}, timeout, signal) {
+  const ask = { do: 'fetch', base: SYNC.base, path, method, headers, seconds: timeout / 1000, patient: !!patient };
+  if (body instanceof Blob) ask.data = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(',')[1] || ''); f.onerror = () => no(f.error); f.readAsDataURL(body); });
+  else if (body !== undefined) ask.text = String(body);
+  const r = await Promise.race([webkit.messageHandlers.pc.postMessage(ask),
+    new Promise((_, no) => signal.addEventListener('abort', () => no(Object.assign(new Error('The PC didn’t answer in time.'), { name: 'AbortError' }))))]);
+  return new Response(r.text ?? Uint8Array.from(atob(r.data || ''), c => c.charCodeAt(0)), { status: r.status, headers: { 'Content-Type': r.type || 'application/octet-stream' } });
 }
 const syncPost = (path, body) => syncFetch(path, { method: 'POST', headers: syncHeaders(true), body: JSON.stringify(body) }).then(r => r.json());
 const syncGetJson = path => syncFetch(path, { headers: syncHeaders() }).then(r => r.json());
@@ -55,14 +66,15 @@ if (!(window.crypto && crypto.subtle)) window.hashPin = async (pin, salt) => sha
 /* ---------- Start-up (called from boot() before profiles load) ---------- */
 async function syncBoot() {
   if (SYNC_FILE) { SYNC.migrateNonce = new URLSearchParams(location.search).get('migrate'); return; }
-  SYNC.base = location.origin;
+  SYNC.base = SYNC_APP ? '' : location.origin;
   SYNC.meta = (await kvGet('sync:meta')) || { token: null, deviceName: '', seq: 0, mseq: 0, joined: false };
   SYNC.baseMap = (await kvGet('sync:base')) || {};
   SYNC.pts = (await kvGet('sync:pts')) || {};
   SYNC.mbase = (await kvGet('sync:mbase')) || {};
   SYNC.mhash = (await kvGet('sync:mhash')) || {};
+  if (SYNC_APP) { SYNC.base = SYNC.meta.pc || ''; if (!SYNC.base || !SYNC.meta.token) return; }   // not connected to a PC
   let ping = null;
-  try { ping = await syncGetJson('/api/ping'); } catch {}
+  try { ping = await syncFetch('/api/ping', { headers: syncHeaders() }, SYNC_APP && SYNC.meta.joined ? 3000 : 15000).then(r => r.json()); } catch {}   // away from the PC the iPhone app should still open quickly
   if (ping && ping.app !== 'estudiar') ping = null;
   if (!ping && !SYNC.meta.token && !SYNC.meta.joined) return;   // not served by the Estudiamos server: no sync
   SYNC.local = !!ping?.local;
@@ -71,6 +83,7 @@ async function syncBoot() {
   if (linkCode) try { history.replaceState(null, '', location.pathname + location.search); } catch {}
   if (ping && !ping.paired) {
     SYNC.meta.token = null;
+    if (SYNC_APP) { await syncSaveMeta(); SYNC.lost = true; return; }   // removed on the PC: the app goes on without it
     let ok = false;
     if (linkCode) try { await syncPairWith(linkCode, syncDeviceGuess()); ok = true; } catch (e) { SYNC.linkError = e.message; }
     if (!ok && !(await syncPairDialog(linkCode))) return;
@@ -119,7 +132,9 @@ function syncAfterBoot() {
         document.body.prepend(bar); } }
     return;
   }
+  if (SYNC.lost) setTimeout(() => toast('This device was disconnected on your PC. Connect again in Settings → Phone & sync.'), 800);
   if (!SYNC.enabled) return;
+  if (SYNC_APP) try { if (sessionStorage.getItem('estudiar.connected')) { sessionStorage.removeItem('estudiar.connected'); setTimeout(() => toast('Connected to your PC! 🎉'), 600); } } catch {}
   syncListen();
   setInterval(() => syncNow(), 20000);
   setInterval(() => { if (SYNC.needsRender && syncSafeToRender()) { SYNC.needsRender = false; render(); } }, 1500);
@@ -132,15 +147,79 @@ function syncSaveMeta() { return kvPut('sync:meta', SYNC.meta); }
 async function syncSaveAll() { await kvPut('sync:meta', SYNC.meta); await kvPut('sync:base', SYNC.baseMap); await kvPut('sync:pts', SYNC.pts); }
 
 /* ---------- Pairing (phones and tablets) ---------- */
+/* The iPhone app: which PC? Takes an address like 192.168.1.5:5178, or the whole link in the PC's QR code (which has the code in it).
+   Only addresses at home, in your Tailscale network or on this device: a connect code never goes to a website. */
+function syncPcAddress(text) {
+  const t = String(text || '').trim(), code = (t.match(/[#&]pair=(\d{6})/) || [])[1] || '';
+  let u; try { u = new URL(/^https?:\/\//i.test(t) ? t : 'http://' + t); } catch { return null; }
+  const h = u.hostname.toLowerCase();
+  if (/\.ts\.net$/.test(h)) return { base: 'https://' + h + (u.port && u.port !== '5178' ? ':' + u.port : ''), code };
+  const n = /^\d+\.\d+\.\d+\.\d+$/.test(h) ? h.split('.').map(Number) : null;
+  const near = n ? n[0] === 10 || n[0] === 127 || (n[0] === 192 && n[1] === 168) || (n[0] === 172 && n[1] >= 16 && n[1] <= 31) || (n[0] === 100 && n[1] >= 64 && n[1] <= 127) || (n[0] === 169 && n[1] === 254)
+    : h === 'localhost' || /^[a-z0-9-]+(\.local)?$/.test(h);
+  return near ? { base: `http://${h}:${u.port || 5178}`, code } : null;
+}
+const SYNC_NO_PC = 'Your PC didn’t answer. Check that Estudiamos is open there, and that this device is on the same Wi-Fi. If iPhone asked about devices on your network, it has to be allowed (iPhone Settings → Apps → Estudiamos → Local Network).';
+async function syncAppPing(base) {
+  const was = SYNC.base; SYNC.base = base;
+  try {
+    const p = await syncFetch('/api/ping', { headers: syncHeaders(), patient: true }, 30000).then(r => r.json()).catch(() => null);
+    if (p?.app !== 'estudiar') throw new Error(SYNC_NO_PC);
+    return p;
+  } finally { SYNC.base = was; }
+}
+// secret: the 6-digit code or the connect password
+async function syncAppLink(base, secret, name) {
+  const ping = await syncAppPing(base), was = SYNC.base; SYNC.base = base;
+  try {
+    if (/^\d{6}$/.test(secret)) try { await syncPairWith(secret, name); } catch (e) { if (!ping.pw) throw e; await syncPairWithPassword(secret, name); }
+    else if (ping.pw) await syncPairWithPassword(secret, name);
+    else throw new Error('Type the 6-digit code from your PC.');
+    SYNC.meta.pc = base; await syncSaveMeta();
+  } catch (e) { SYNC.base = was; throw e; }
+}
+function syncAppConnect() {
+  let busy = false;
+  const open = text => {   // a scanned link or typed values -> connect, then start over so the PC's cards are copied
+    const dlg = $('#dlg'), msg = dlg.querySelector('#pcMsg'), btns = dlg.querySelectorAll('button:not([data-dlg=cancel])'), a = syncPcAddress(text);
+    const secret = (a?.code || dlg.querySelector('[name=secret]').value).trim(), name = dlg.querySelector('[name=dname]').value.trim() || syncDeviceGuess();
+    if (!a) { msg.textContent = 'That isn’t an address of a PC at home. It looks like 192.168.1.5:5178; your PC shows it.'; return; }
+    if (!secret) { msg.textContent = 'Type the code your PC shows, too.'; return; }
+    if (busy) return; busy = true; btns.forEach(b => { b.disabled = true; }); msg.textContent = 'Connecting…';
+    syncAppLink(a.base, secret, name).then(async () => {
+      if (idbTimer) { clearTimeout(idbTimer); writeState(); } await kvGet('sync:meta');   // what was just changed is saved first
+      try { sessionStorage.setItem('estudiar.connected', '1'); } catch {}
+      location.reload();
+    }).catch(e => { busy = false; btns.forEach(b => { b.disabled = false; }); msg.textContent = e.message || 'Could not connect'; });
+  };
+  openDialog({
+    title: '📱 Connect to Estudiamos on your PC', ok: 'Connect',
+    body: `<p style="margin:0">On your PC open Estudiamos, go to <b>Settings → Phone & sync</b> and click <b>Connect a phone or tablet</b>. This device has to be on the same Wi-Fi.</p>
+      <button type="button" class="btn primary" id="pcScan">📷 Scan the QR code</button>
+      <div class="muted small">Or type what your PC shows:</div>
+      <label class="field">Address of the PC<input name="pc" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="192.168.1.5:5178" value="${esc((SYNC.meta?.pc || '').replace(/^http:\/\//, ''))}"></label>
+      <label class="field">6-digit code, or your connect password<input name="secret" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="200"></label>
+      <label class="field">Name for this device<input name="dname" maxlength="40" value="${esc(SYNC.meta?.deviceName || syncDeviceGuess())}"></label>
+      <div class="small" id="pcMsg" role="status" style="color:var(--again)"></div>
+      <p class="muted small" style="margin:0">Your decks and progress are copied both ways and kept in sync. If you already study on this device, its profile shows up on your PC next to the one there.</p>`,
+    onOpen: dlg => { dlg.querySelector('#pcScan').onclick = async () => {
+      let t = null; try { t = await webkit.messageHandlers.pc.postMessage({ do: 'scan' }); } catch (e) { dlg.querySelector('#pcMsg').textContent = e.message || String(e); return; }
+      if (!t) return;
+      if (!syncPcAddress(t)?.code) { dlg.querySelector('#pcMsg').textContent = 'That QR code isn’t from Estudiamos. Use the one under “Connect a phone or tablet” on your PC.'; return; }
+      open(t);
+    }; },
+    onOk: f => { open(f.pc.value); return false; },
+  });
+}
 async function syncPairWith(code, name) {
   const r = await syncFetch('/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name }) }).then(r => r.json());
   SYNC.meta.token = r.token; SYNC.meta.deviceName = name; await syncSaveMeta();
-  setTimeout(() => toast('Connected to your PC! 🎉'), 600);
+  if (!SYNC_APP) setTimeout(() => toast('Connected to your PC! 🎉'), 600);
 }
 async function syncPairWithPassword(password, name) {
   const r = await syncFetch('/api/pair-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password, name }) }).then(r => r.json());
   SYNC.meta.token = r.token; SYNC.meta.deviceName = name; await syncSaveMeta();
-  setTimeout(() => toast('Connected to your PC! 🎉'), 600);
+  if (!SYNC_APP) setTimeout(() => toast('Connected to your PC! 🎉'), 600);
 }
 async function syncPairDialog(prefill = '') {
   let pwOn = false, mailOn = false;
@@ -437,6 +516,11 @@ async function syncMediaNow(quiet) {
 
 /* ---------- Instant updates from the PC ---------- */
 function syncListen() {
+  if (SYNC_APP) {   // the app has no open line to the PC: it asks often while it's on the screen
+    if (SYNC.poll || !SYNC.enabled) return;
+    let n = 0; SYNC.poll = setInterval(() => { if (!SYNC.enabled || document.visibilityState !== 'visible') return; syncNow(); if (++n % 6 === 0) syncMediaNow(true); }, 10000);
+    return;
+  }
   if (!window.EventSource || !SYNC.enabled) return;
   try { SYNC.es?.close(); } catch {}
   const es = new EventSource(syncUrl('/api/events') + (SYNC.meta.token ? '?token=' + encodeURIComponent(SYNC.meta.token) : ''));
@@ -479,7 +563,7 @@ function renderSyncChip() {
 
 /* ---------- Settings → Phone & sync ---------- */
 function syncSettingsHtml() {
-  return `<section class="panel" id="syncPanel"><div class="row-between"><h3 style="margin:0">📱 Phone & sync</h3><button type="button" class="btn sm" data-act="phoneGuide" title="Step-by-step: connect your phone at home or anywhere with Tailscale">📖 Setup guide</button></div><div id="syncPanelBody"><p class="muted small">Loading…</p></div></section>`;
+  return `<section class="panel" id="syncPanel"><div class="row-between"><h3 style="margin:0">📱 Phone & sync</h3>${SYNC_APP ? '' : '<button type="button" class="btn sm" data-act="phoneGuide" title="Step-by-step: connect your phone at home or anywhere with Tailscale">📖 Setup guide</button>'}</div><div id="syncPanelBody"><p class="muted small">Loading…</p></div></section>`;
 }
 let syncInfoCache = null;
 async function syncFillPanel() {
@@ -489,14 +573,16 @@ async function syncFillPanel() {
 }
 async function syncFillPanelInner(box) {
   if (SYNC_FILE) { box.innerHTML = `<p class="muted small" style="margin:0">This window was opened straight from the app file, so syncing is off. Start Estudiamos with the <b>desktop shortcut</b> to use it on your phone too.</p>`; return; }
+  if (SYNC_APP && !SYNC.enabled) { box.innerHTML = `<p class="muted small" style="margin:0 0 10px">Do you use Estudiamos on a PC? Connect it to have the same decks and progress on both. Without a PC, everything stays on this device.</p><button type="button" class="btn primary" data-act="syncPair">Connect to my PC</button>`; return; }
   if (!SYNC.enabled) { box.innerHTML = `<p class="muted small" style="margin:0">Sync is off on this device.</p>${SYNC.base ? '<button type="button" class="btn" data-act="syncPair">Connect to my PC</button>' : ''}`; return; }
   const offlineOk = window.isSecureContext && 'serviceWorker' in navigator;
   const status = `<div class="set-row"><div><b>Status</b><div class="muted small" id="syncStatusLine">${syncStatusText()}</div></div><div class="ctl"><button type="button" class="btn" data-act="syncNowBtn">🔄 Sync now</button></div></div>`;
   if (!SYNC.local) {
     box.innerHTML = `${status}
       <div class="set-row"><div><b>This device</b><div class="muted small">${esc(SYNC.meta.deviceName || syncDeviceGuess())} · connected to your PC</div></div><div class="ctl"><button type="button" class="btn ghost" style="color:var(--again)" data-act="syncForget">Disconnect</button></div></div>
-      <p class="muted small" style="margin:6px 0 0">${offlineOk ? '✈️ Works offline: open it any time, and changes sync when your PC is reachable again.' : '💡 Your data is kept on this device, but the app itself only opens while your PC is reachable. For full offline use, open Estudiamos with your PC’s Tailscale <b>https://</b> address (see Settings on the PC).'}</p>
-      <p class="muted small" style="margin:4px 0 0">Tip: in Safari tap <b>Share → Add to Home Screen</b> to get an Estudiamos app icon.</p>`;
+      ${SYNC_APP ? `<div class="set-row"><div><b>Address of your PC</b><div class="muted small">${esc(SYNC.base.replace(/^http:\/\//, ''))}</div></div><div class="ctl"><button type="button" class="btn" data-act="syncPcMove">Change</button></div></div>
+      <p class="muted small" style="margin:6px 0 0">✈️ Works offline: changes sync when your PC is on and this device is on the same Wi-Fi. To sync away from home too, use Tailscale on both and change the address to your PC’s Tailscale one (your PC shows it in Settings → Phone & sync).</p>` : `      <p class="muted small" style="margin:6px 0 0">${offlineOk ? '✈️ Works offline: open it any time, and changes sync when your PC is reachable again.' : '💡 Your data is kept on this device, but the app itself only opens while your PC is reachable. For full offline use, open Estudiamos with your PC’s Tailscale <b>https://</b> address (see Settings on the PC).'}</p>
+      <p class="muted small" style="margin:4px 0 0">Tip: in Safari tap <b>Share → Add to Home Screen</b> to get an Estudiamos app icon.</p>`}`;
     return;
   }
   try { syncInfoCache = await syncGetJson('/api/info'); } catch (e) { box.innerHTML = `${status}<p class="muted small">Couldn’t reach the sync server.</p>`; return; }
@@ -654,7 +740,22 @@ Object.assign(actions, {
   syncRestore: el => confirmDlg(`Go back to ${el.dataset.day}?`, 'All your devices will go back to how your decks, cards and progress were on that day. Changes made after it are replaced. (A copy of how things are now is saved first.)', 'Restore', async () => {
     await syncPost('/api/restore', { name: el.dataset.name }); await syncNow(); toast('Restored ✓'); syncRepaint(); render();
   }),
-  syncPair: async () => { if (await syncPairDialog()) { SYNC.enabled = true; syncSetStatus('syncing'); await syncNow(); syncListen(); syncMediaNow(); syncRepaint(); } },
+  syncPcMove: () => openDialog({
+    title: 'Address of your PC', ok: 'Save',
+    body: `<p style="margin:0">Your PC can get a new address, for example after a new router. It shows the current one in <b>Settings → Phone & sync → Connect a phone or tablet</b>.</p>
+      <label class="field">Address<input name="pc" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(SYNC.base.replace(/^http:\/\//, ''))}"></label><div class="small" id="pcMsg" role="status" style="color:var(--again)"></div>`,
+    onOk: f => {
+      const a = syncPcAddress(f.pc.value), msg = $('#pcMsg'), btn = $('#dlg button[type=submit]');
+      if (!a) { msg.textContent = 'That isn’t an address of a PC at home. It looks like 192.168.1.5:5178.'; return false; }
+      btn.disabled = true; msg.textContent = 'Looking for your PC…';
+      syncAppPing(a.base).then(async p => {
+        if (!p.paired) throw new Error('That PC doesn’t know this device. Disconnect first, then connect with a new code.');
+        SYNC.base = SYNC.meta.pc = a.base; await syncSaveMeta(); $('#dlg').close(); await syncNow(); syncRepaint(); toast('Address changed ✓');
+      }).catch(e => { btn.disabled = false; msg.textContent = e.message; });
+      return false;
+    },
+  }),
+  syncPair: async () => { if (SYNC_APP) return syncAppConnect(); if (await syncPairDialog()) { SYNC.enabled = true; syncSetStatus('syncing'); await syncNow(); syncListen(); syncMediaNow(); syncRepaint(); } },
   syncForget: () => confirmDlg('Disconnect this device?', 'It stops syncing with your PC. Everything stays on this device, and you can connect again later with a new code.', 'Disconnect', async () => {
     SYNC.meta.token = null; SYNC.enabled = false; try { SYNC.es?.close(); } catch {} await syncSaveMeta(); renderSyncChip(); syncRepaint();
   }),

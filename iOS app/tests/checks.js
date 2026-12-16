@@ -8,6 +8,7 @@ const check = async (name, fn, limit = 20000) => {
 await wait(3000);
 const need = ['startup', 'saving', 'sentences file', 'text scanner', 'anki engine', 'say it bridge', 'sound', 'read aloud'];
 await check('startup', async () => typeof S === 'object' && S.decks.length > 0 && `${S.decks.length} deck, ${S.cards.length} cards, version ${APP_VERSION}`);
+await check('opens in', async () => { const n = performance.getEntriesByType('navigation')[0]; return n ? Math.round(n.domContentLoadedEventEnd) + ' ms' : 'not measured'; });
 await check('saving', async () => { await kvPut('iosCheck', 'ok'); return (await kvGet('iosCheck')) === 'ok' && 'ok'; });
 await check('sentences file', async () => (await (await fetch('data/real-es.json')).json()).items.length);
 await check('text scanner', async () => {

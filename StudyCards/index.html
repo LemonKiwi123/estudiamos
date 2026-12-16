@@ -1186,7 +1186,7 @@ button,a,.opt,label,[data-act]{touch-action:manipulation}
   table.cards td.txt{word-break:normal;overflow-wrap:anywhere}
   table.cards td,table.cards th{padding-left:6px;padding-right:6px}
 }
-@media (hover:none){ .muted.small:has(kbd),.small.muted:has(kbd){display:none} }
+@media (hover:none){ .muted.small:has(kbd),.small.muted:has(kbd),.btn>kbd,.shortcuts{display:none!important} }   /* no keyboard, no key hints */
 #main{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 /* ---------- Color handheld skin (original design; pick the shell color in each game's menu) ---------- */
 .tr-console[data-shell=gold]{--s1:#f6d36b;--s2:#b8860b;--ink:#4a3505;--lab:#fff6d6}   /* 🌟 secret: unlocked with the old cheat code (saga-part12.js) */

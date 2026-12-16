@@ -137,6 +137,7 @@ function profileDialog(p, { setup = false } = {}) {
     title: setup ? 'Set up your profile' : isNew ? 'New profile' : 'Edit profile', ok: setup ? 'Save profile' : isNew ? 'Create profile' : 'Save',
     body: `
       ${setup ? mascotSays('Welcome to <b>Estudiamos</b>! Your decks are safe. Choose a username and picture for your profile. You can add profiles for other people on ' + HERE + ' later.', 'happy', 80) : ''}
+      ${setup && window.IosApp ? '<button type="button" class="btn" data-act="syncPair">💻 I already use Estudiamos on a PC</button>' : ''}
       <div class="row" style="gap:16px;align-items:center;flex-wrap:nowrap">
         <div id="pfPreview">${avatarHtml(prof, 96)}</div>
         <div class="stack" style="flex:1">

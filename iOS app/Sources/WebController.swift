@@ -7,6 +7,7 @@ final class WebController: UIViewController, WKNavigationDelegate, WKUIDelegate,
     private var web: WKWebView!
     private var barIsDark = false
     private var saved: [ObjectIdentifier: URL] = [:]
+    private let pc = PCLink()
     private lazy var listener = Listener { [weak self] function, value in self?.tell(function, value) }
 
     /* Runs before the page. Say it! already knows how to talk to the Android app's recognizer, so the iPhone's answers to
@@ -29,17 +30,21 @@ final class WebController: UIViewController, WKNavigationDelegate, WKUIDelegate,
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = UIColor(named: "Paper")      // the app's own background until the page is there, not a white flash
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(AppFiles(), forURLScheme: AppFiles.scheme)
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.addUserScript(WKUserScript(source: WebController.bridge, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.userContentController.add(self, name: "ios")
+        pc.host = self
+        config.userContentController.addScriptMessageHandler(pc, contentWorld: .page, name: "pc")
         web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
         web.uiDelegate = self
         web.allowsLinkPreview = false
+        web.isOpaque = false
+        web.backgroundColor = .clear
         web.scrollView.contentInsetAdjustmentBehavior = .never      // the page leaves room for the home bar itself
         web.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(web)

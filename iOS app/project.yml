@@ -25,13 +25,16 @@ targets:
         CFBundleDisplayName: Estudiamos
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        UILaunchScreen: {}
+        UILaunchScreen: { UIColorName: Paper }
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
         NSMicrophoneUsageDescription: Estudiamos listens when you play Say it! or use the instrument tuner.
         NSSpeechRecognitionUsageDescription: Say it! turns what you say into text to check your answer.
-        NSCameraUsageDescription: Take a picture for a card, or scan text from a page into a card.
+        NSCameraUsageDescription: Take a picture for a card, scan text from a page into a card, or scan the code that connects your PC.
+        NSLocalNetworkUsageDescription: Estudiamos uses your Wi-Fi to sync your cards with Estudiamos on your own PC.
+        NSAppTransportSecurity:            # the PC at home answers on plain http; websites still need https
+          NSAllowsLocalNetworking: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.lemonkiwi.estudiamos
