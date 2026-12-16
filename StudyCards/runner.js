@@ -106,7 +106,7 @@ function endRunner() {
   const box = $('#runOver'); if (!box) return;
   box.innerHTML = `<div class="run-card">
       ${mascot(96, run.score > prev ? 'party' : 'happy')}
-      <div class="word sm">${run.score > prev && prev > 0 ? 'New best score!' : 'Game over'}</div>
+      <div class="word sm ui">${run.score > prev && prev > 0 ? 'New best score!' : 'Game over'}</div>
       <div><span class="score" style="font-size:44px">${run.score}</span> <span class="muted">jump${run.score === 1 ? '' : 's'} · best ${best}</span></div>
       ${friendTip('monkey', 'result', { pct: run.results.length ? right / run.results.length * 100 : 0 }, { compact: true, size: 48 })}
       ${missed.length ? `<div class="muted small" style="max-width:420px">Missed: ${missed.map(m => `<b>${esc(m.q)}</b> = ${esc(m.a)}`).join(' · ')}</div>` : '<div class="muted small">No mistakes. Amazing!</div>'}
@@ -375,7 +375,7 @@ function drawBanner(ctx) {
   ctx.font = '700 20px "Segoe UI", "Segoe UI Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const w = ctx.measureText(run.banner.text).width + 40;
   ctx.fillStyle = 'rgba(255,255,255,.92)'; roundRect(ctx, RW / 2 - w / 2, 46, w, 38, 19); ctx.fill();
-  ctx.fillStyle = '#1c1b19'; ctx.fillText(run.banner.text, RW / 2, 66);
+  ctx.fillStyle = '#1c1b19'; ctx.fillText(uiSay(run.banner.text), RW / 2, 66);
   ctx.globalAlpha = 1;
 }
 function runDraw() {
@@ -422,7 +422,7 @@ function runDraw() {
   // HUD
   for (let i = 0; i < 3; i++) drawHeart(ctx, 26 + i * 28, 24, 11, i < run.hearts, dark);
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.font = '700 18px "Segoe UI", sans-serif'; ctx.fillStyle = dark ? '#fff' : '#1c1b19';
-  ctx.fillText(`${run.score}  ·  best ${Math.max(run.score, (S.runnerBest || {})[run.deckId] || 0)}`, RW - 16, 24);
+  ctx.fillText(uiSay(`${run.score} · best ${Math.max(run.score, (S.runnerBest || {})[run.deckId] || 0)}`), RW - 16, 24);
 }
 
 /* ---------- View ---------- */
@@ -437,7 +437,7 @@ views.runner = () => {
     <div class="runner-wrap">
       <canvas id="runCanvas" aria-label="Elephant run game"></canvas>
       <div class="run-over" id="runOver" hidden></div>
-      <div class="run-over" id="runPause" hidden><div class="run-card"><div class="word sm">Paused</div><button type="button" class="btn primary" data-act="runPause">Continue <kbd style="background:transparent;color:inherit;border-color:currentColor;opacity:.7">P</kbd></button></div></div>
+      <div class="run-over" id="runPause" hidden><div class="run-card"><div class="word sm ui">Paused</div><button type="button" class="btn primary" data-act="runPause">Continue <kbd style="background:transparent;color:inherit;border-color:currentColor;opacity:.7">P</kbd></button></div></div>
     </div>
     <div class="run-q" id="runQ"></div>
     <div class="options run-opts" id="runOpts"></div>

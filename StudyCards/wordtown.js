@@ -7,7 +7,7 @@ const WT_GROUPS = {
   brown: '#8d5b3e', sky: '#5bc0eb', pink: '#e86fa0', orange: '#f08c2e', red: '#e0473c', yellow: '#f2c14e', green: '#2fa36b', navy: '#3646a8',
 };
 const WT_SPACES = [
-  { t: 'start', name: 'Start', icon: '🏁' },
+  { t: 'start', name: 'Start\u2060', icon: '🏁' },
   { t: 'prop', name: 'Alphabet Alley', g: 'brown', price: 60 },
   { t: 'chance', name: 'Word Chance', icon: '❓' },
   { t: 'prop', name: 'Accent Avenue', g: 'brown', price: 80 },
@@ -253,7 +253,7 @@ views.townSetup = () => {
   const row = (p, k) => `<div class="feat wt-setup-player ${k >= pr.n ? 'dim' : ''}" data-k="${k}">
       <div class="row-between"><h4 style="margin:0">Player ${k + 1}</h4>
         <div class="seg" style="margin:0"><label><input type="radio" name="cpu${k}" value="0" ${!p.cpu ? 'checked' : ''}>🙂 Person</label><label><input type="radio" name="cpu${k}" value="1" ${p.cpu ? 'checked' : ''}>🤖 Computer</label></div></div>
-      <label class="field">Name<input name="name${k}" maxlength="20" value="${esc(p.name)}"></label>
+      <label class="field">Name<input name="name${k}" maxlength="20" value="${esc(uiSay(p.name))}"></label>
       <div class="wt-pieces">${WT_PIECES.map(([id, label]) => `<label class="wt-piece" title="${label}"><input type="radio" name="piece${k}" value="${id}" ${p.piece === id ? 'checked' : ''}><span>${wtPiece({ piece: id, color: p.color }, 40)}</span><small>${label}</small></label>`).join('')}</div>
       <div class="row" style="gap:6px;margin-top:6px">${TW_COLORS.map(c => `<label class="swatch" style="background:${c}"><input type="radio" name="color${k}" value="${c}" ${c === p.color ? 'checked' : ''}></label>`).join('')}</div>
     </div>`;
@@ -286,7 +286,7 @@ views.wordTown = () => {
   // centre panel
   let action = '';
   if (wt.phase === 'over') {
-    action = `<div class="wt-over">${mascot(80, 'party')}<div class="word">${esc(wt.ranked[0].p.name)} wins Word Town! 🏆</div>
+    action = `<div class="wt-over">${mascot(80, 'party')}<div class="word ui">${esc(wt.ranked[0].p.name)} wins Word Town! 🏆</div>
       <ol class="wt-rank">${wt.ranked.map((x, k) => `<li style="--pc:${x.p.color}">${wtPiece(x.p, 24)} <b>${esc(x.p.name)}</b> <span>${x.worth < 0 ? 'out' : `🪙 ${x.worth.toLocaleString()}`}</span></li>`).join('')}</ol>
       ${wt.real ? `<div class="reward">🥜 +${wt.real} real peanuts for the shop!</div>` : ''}
       <div class="row" style="justify-content:center"><button type="button" class="btn primary" data-act="wtAgain">Play again</button><button type="button" class="btn" data-act="games" data-id="${wt.deckId}">Other games</button></div></div>`;

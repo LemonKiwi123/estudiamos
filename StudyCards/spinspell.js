@@ -151,7 +151,7 @@ views.spinSpell = () => {
   let body;
   if (ss.phase === 'over') {
     const [a, b] = ss.players, tie = b && a.total === b.total, W = b ? (a.total >= b.total ? a : b) : a;
-    body = `<div class="panel tw-over">${mascot(100, 'party')}<div class="word" style="color:${tie ? 'inherit' : W.color}">${b ? (tie ? 'It’s a tie! 🤝' : `${esc(W.name)} wins! 🏆`) : `You banked ${a.total.toLocaleString()}! 🎉`}</div>
+    body = `<div class="panel tw-over">${mascot(100, 'party')}<div class="word ui" style="color:${tie ? 'inherit' : W.color}">${b ? (tie ? 'It’s a tie! 🤝' : `${esc(W.name)} wins! 🏆`) : `You banked ${a.total.toLocaleString()}! 🎉`}</div>
       <p class="muted" style="margin:0">${ss.players.map(p => `${esc(p.name)} ${p.total.toLocaleString()}`).join(' · ')}</p>
       ${ss.real ? `<div class="reward">🥜 +${ss.real} real peanuts for the shop!</div>` : ''}
       <div class="row" style="justify-content:center"><button type="button" class="btn primary" data-act="ssAgain">Play again</button><button type="button" class="btn" data-act="games" data-id="${ss.deckId}">Other games</button></div></div>`;

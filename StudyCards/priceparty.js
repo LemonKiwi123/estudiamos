@@ -62,7 +62,7 @@ function ppDrawBoard(ball, trail) {
   // drop zone arrows
   ctx.fillStyle = dark ? '#c9c2ff' : '#7a5a1a'; ctx.font = '700 13px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (let c = 0; c < cols; c++) ctx.fillText('▼', gap * c + gap / 2, 30);
-  ctx.fillText('Click a ▼ to drop a chip', PP_W / 2, 12);
+  ctx.fillText(uiSay('Click a ▼ to drop a chip'), PP_W / 2, 12);
   // pegs
   ctx.fillStyle = dark ? '#8b7bff' : '#c9973a';
   for (let r = 0; r < PP_ROWS; r++) { const off = r % 2 ? gap / 2 : 0; for (let c = 0; c <= cols; c++) { const x = c * gap + off; if (x < 6 || x > PP_W - 6) continue; ctx.beginPath(); ctx.arc(x, top + r * rowH + rowH / 2, 5, 0, 7); ctx.fill(); } }
@@ -118,7 +118,7 @@ function twoPlayerFields(prefs, allowSolo) {
   return `${allowSolo ? `<div><b>Players</b><div class="seg"><label><input type="radio" name="players" value="1" ${prefs.players === 1 ? 'checked' : ''}>👤 1 player</label><label><input type="radio" name="players" value="2" ${prefs.players !== 1 ? 'checked' : ''}>👥 2 players</label></div></div>` : ''}
     <div class="grid2">
       <div class="feat"><h4>Player 1</h4><label class="field">Name<input name="p1" maxlength="24" value="${esc(prefs.p1)}" required></label>${sw('c1', prefs.c1)}</div>
-      <div class="feat p2box"><h4>Player 2</h4><label class="field">Name<input name="p2" maxlength="24" value="${esc(prefs.p2)}" list="gpProfiles"></label>
+      <div class="feat p2box"><h4>Player 2</h4><label class="field">Name<input name="p2" maxlength="24" value="${esc(uiSay(prefs.p2))}" list="gpProfiles"></label>
         ${others.length ? `<datalist id="gpProfiles">${others.map(o => `<option value="${esc(o.name)}">`).join('')}</datalist>` : ''}${sw('c2', prefs.c2)}</div>
     </div>`;
 }
@@ -146,7 +146,7 @@ views.priceParty = () => {
   const P = pp.players[pp.turn];
   const scores = `<div class="tw-players" style="${pp.players.length === 1 ? 'grid-template-columns:1fr' : ''}">${pp.players.map((p, i) => `<div class="tw-player ${i === pp.turn && pp.phase !== 'over' ? 'active' : ''}" style="--pc:${p.color}"><span class="tw-dot"></span><b>${esc(p.name)}</b><span class="sd-score">${p.score.toLocaleString()}</span></div>`).join('')}</div>`;
   let body = '';
-  if (pp.phase === 'intro') body = `<div class="panel tw-over"><div class="pp-round">Round ${pp.round} of ${pp.rounds}</div><div class="word">${esc(P.name)}, come on down! 🎉</div>
+  if (pp.phase === 'intro') body = `<div class="panel tw-over"><div class="pp-round">Round ${pp.round} of ${pp.rounds}</div><div class="word ui">${esc(P.name)}, come on down! 🎉</div>
       <button type="button" class="btn primary big" data-act="ppGo">See the products</button></div>`;
   else if (pp.phase === 'ask') {
     const it = pp.items[pp.i], pic = /<img /.test(it.card.frontHtml || '') ? sideHtml(it.card, 'front', pp.d) : '';
@@ -162,12 +162,12 @@ views.priceParty = () => {
     body = `<div class="pp-board-wrap"><div class="pp-info" id="ppInfo">${ppDropInfo()}</div>
       <canvas id="ppCanvas" class="pp-canvas" data-act="ppBoard"></canvas>
       ${pp.phase === 'dropped' ? `<div class="row" style="justify-content:center;margin-top:10px"><button type="button" class="btn primary big" data-act="ppEnd">${pp.round === pp.rounds && pp.turn === pp.players.length - 1 ? 'See the results' : 'Next turn'}</button></div>` : ''}</div>`;
-  } else if (pp.phase === 'nochips') body = `<div class="panel tw-over"><div class="word">No chips this time 😅</div><p class="muted" style="margin:0">Name the products right to earn chips next turn!</p>
+  } else if (pp.phase === 'nochips') body = `<div class="panel tw-over"><div class="word ui">No chips this time 😅</div><p class="muted" style="margin:0">Name the products right to earn chips next turn!</p>
       <button type="button" class="btn primary" data-act="ppEnd">Next turn</button></div>`;
   else if (pp.phase === 'bwIntro' || pp.phase === 'bw' || pp.phase === 'bwDone') body = bwView();
   else if (pp.phase === 'over') {
     const [a, b] = pp.players, tie = b && a.score === b.score, W = b ? (a.score >= b.score ? a : b) : a;
-    body = `<div class="panel tw-over">${mascot(100, 'party')}<div class="word" style="color:${tie ? 'inherit' : W.color}">${b ? (tie ? 'It’s a tie! 🤝' : `${esc(W.name)} wins the Price Party! 🏆`) : `You scored ${a.score.toLocaleString()}! 🎉`}</div>
+    body = `<div class="panel tw-over">${mascot(100, 'party')}<div class="word ui" style="color:${tie ? 'inherit' : W.color}">${b ? (tie ? 'It’s a tie! 🤝' : `${esc(W.name)} wins the Price Party! 🏆`) : `You scored ${a.score.toLocaleString()}! 🎉`}</div>
       <p class="muted" style="margin:0">${pp.players.map(p => `${esc(p.name)} ${p.score.toLocaleString()}`).join(' · ')}</p>
       ${pp.real ? `<div class="reward">🥜 +${pp.real} real peanuts for the shop!</div>` : ''}
       <div class="row" style="justify-content:center"><button type="button" class="btn primary" data-act="ppAgain">Play again</button><button type="button" class="btn" data-act="games" data-id="${pp.deckId}">Other games</button></div></div>`;
@@ -251,7 +251,7 @@ function bwFinish() {
 }
 function bwView() {
   const b = pp.bw, i = b.p, P = pp.players[i], mine = b.spins[i], t = bwTotal(i);
-  if (pp.phase === 'bwIntro') return `<div class="panel tw-over"><div class="pp-round">Final round</div><div class="word">🎡 The Big Wheel!</div>
+  if (pp.phase === 'bwIntro') return `<div class="panel tw-over"><div class="pp-round">Final round</div><div class="word ui">🎡 The Big Wheel!</div>
       <p class="muted" style="margin:0;max-width:560px">Spin once, then stay or spin again. Your second spin is earned by naming a word! Get as close to <b>100</b> as you can <b>without going over</b>:
         your total × 10 is added to your score. Hit exactly <b>100</b> for a <b>5,000 bonus</b>! Over 100 is a bust.</p>
       <button type="button" class="btn primary big" data-act="bwGo">Let’s spin!</button></div>`;
@@ -264,7 +264,7 @@ function bwView() {
         ${pp.phase === 'bwDone' ? `<span class="bw-bonus">+${(b.bonus[k] || 0).toLocaleString()}</span>` : ''}</div>`; }).join('')}</div>`;
   let side;
   if (pp.phase === 'bwDone') {
-    side = `<div class="word sm">Final round results</div>${table}
+    side = `<div class="word sm ui">Final round results</div>${table}
       <p class="muted small" style="margin:0">${pp.players.map((p, k) => { const tt = bwTotal(k); return `${esc(p.name)}: ${tt > 100 ? 'bust, no bonus' : tt === 100 ? 'a perfect 100! 🎉' : `${tt} × 10`}`; }).join(' · ')}</p>
       <button type="button" class="btn primary big" data-act="bwResults">See the winner</button>`;
   } else {
@@ -279,7 +279,7 @@ function bwView() {
     else if (b.earned) action = `<div class="feedback ok"><b class="ok">Correct! Spin again if you dare…</b><div class="row"><button type="button" class="btn" data-act="bwStay">✋ Stay at ${t}</button><button type="button" class="btn primary" data-act="bwSpin">🎡 Spin again</button></div></div>`;
     else action = `<p style="margin:0">You have <b>${t}</b>. Stay, or try for a second spin?</p>
         <div class="row"><button type="button" class="btn big" data-act="bwStay">✋ Stay at ${t}</button><button type="button" class="btn primary big" data-act="bwEarn">🎯 Earn a second spin</button></div>`;
-    side = `<div class="word sm" style="color:${P.color}">${esc(P.name)}’s turn</div>${table}${action}`;
+    side = `<div class="word sm ui" style="color:${P.color}">${esc(P.name)}’s turn</div>${table}${action}`;
   }
   return `<div class="bw-layout"><div class="bw-left">${drum}</div><div class="bw-right">${side}</div></div>`;
 }

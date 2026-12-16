@@ -139,7 +139,7 @@ views.millionaire = () => {
   else if (pm.phase === 'right') footer = `<div class="pm-msg ok">✅ Correct! You now have 🥜 ${fmtNuts(PM_LADDER[pm.level - 1])}${PM_SAFE.includes(pm.level - 1) ? ' (safe! You’ll keep this even if you miss later)' : ''}</div>
       <div class="row" style="justify-content:center"><button type="button" class="btn primary big" id="pmNextBtn" data-act="pmNext">Next question (${pm.level + 1}/15) <kbd style="background:transparent;color:inherit;border-color:currentColor;opacity:.7">Enter</kbd></button></div>`;
   const results = done ? `<div class="panel tw-over">${mascot(100, pm.phase === 'wrong' && !pm.kept ? 'sleepy' : 'party')}
-      <div class="word">${pm.phase === 'won' ? '🎉 You’re a PEANUT MILLIONAIRE! 🎉' : pm.phase === 'walked' ? 'Smart move!' : 'Oh no!'}</div>
+      <div class="word ui">${pm.phase === 'won' ? '🎉 You’re a PEANUT MILLIONAIRE! 🎉' : pm.phase === 'walked' ? 'Smart move!' : 'Oh no!'}</div>
       <p class="muted" style="margin:0">${pm.phase === 'wrong' ? `The answer was <b>${esc(q.answer)}</b> (${esc(q.card.front)} = ${esc(q.card.back)}). ` : ''}You won <b>🥜 ${fmtNuts(pm.prize)}</b> pretend peanuts.</p>
       ${pm.real ? `<div class="reward">🥜 +${pm.real} real peanuts added to your rewards!</div>` : ''}
       ${friendTip('monkey', 'result', { pct: pm.level / 15 * 100 }, { compact: true })}

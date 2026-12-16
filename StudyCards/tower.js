@@ -121,7 +121,7 @@ views.towerSetup = () => {
         <b>Pick the wrong block and the tower crashes</b>, and the other player wins!</p>
       <div class="grid2">
         <div class="feat"><h4>Player 1</h4><label class="field">Name<input name="p1" maxlength="24" value="${esc(p.p1)}" required></label>${swatches('c1', p.c1)}</div>
-        <div class="feat"><h4>Player 2</h4><label class="field">Name<input name="p2" id="twP2" maxlength="24" value="${esc(p.p2)}" required list="twProfiles"></label>
+        <div class="feat"><h4>Player 2</h4><label class="field">Name<input name="p2" id="twP2" maxlength="24" value="${esc(uiSay(p.p2))}" required list="twProfiles"></label>
           ${others.length ? `<datalist id="twProfiles">${others.map(o => `<option value="${esc(o.name)}">`).join('')}</datalist><div class="muted small" style="margin-top:4px">Tip: start typing to pick another profile’s name.</div>` : ''}
           ${swatches('c2', p.c2)}</div>
       </div>
@@ -163,12 +163,12 @@ views.tower = () => {
     <div class="tw-players">${playerCard(0)}${playerCard(1)}</div>
     ${over ? `<div class="panel tw-over">
         ${mascot(96, 'party')}
-        <div class="word sm" style="color:${winner ? p.c2 : p.c1}">${esc(towerName(winner))} wins! 🏆</div>
+        <div class="word sm ui" style="color:${winner ? p.c2 : p.c1}">${esc(towerName(winner))} wins! 🏆</div>
         <p class="muted" style="margin:0">💥 Crash! ${esc(t.why)}.${lastWrong && !lastWrong.ok ? ` The right answer for <b>${esc(lastWrong.q)}</b> was <b>${esc(lastWrong.a)}</b>.` : ''}</p>
         <p class="muted small" style="margin:0">${esc(towerName(0))} pulled ${t.pulls[0]} · ${esc(towerName(1))} pulled ${t.pulls[1]} · ${t.rows.length} levels high</p>
         <div class="row" style="justify-content:center"><button type="button" class="btn primary" data-act="towerAgain">Rematch</button>
           <button type="button" class="btn" data-act="towerSetup" data-id="${t.deckId}">Change players</button><button type="button" class="btn" data-act="games" data-id="${t.deckId}">Other games</button></div></div>`
-      : t.phase === 'draw' ? `<div class="panel tw-over"><div class="word sm">No more blocks can be pulled. It’s a tie! 🤝</div><button type="button" class="btn primary" data-act="towerAgain">Play again</button></div>`
+      : t.phase === 'draw' ? `<div class="panel tw-over"><div class="word sm ui">No more blocks can be pulled. It’s a tie! 🤝</div><button type="button" class="btn primary" data-act="towerAgain">Play again</button></div>`
       : `<div class="tw-prompt" style="--pc:${t.turn ? p.c2 : p.c1}"><span class="muted small">${esc(towerName(t.turn))}, find the meaning of</span>
           <div class="row" style="justify-content:center;gap:8px"><span class="tw-word" lang="${esc(lang)}">${esc(t.prompt.text)}</span>${speakBtn(t.prompt.text, lang)}</div>
           ${p.timer ? `<div class="tw-timer"><div id="twTimer" style="width:100%"></div></div>` : ''}</div>`}

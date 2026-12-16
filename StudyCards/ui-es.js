@@ -1923,7 +1923,7 @@ You’re doing great! => ¡Lo haces genial!
   [/^(Front|Back) \((.+)\) (sentence|translation)$/, (m, s, l, k) => `${k === 'sentence' ? 'Frase' : 'Traducción'} del ${s === 'Front' ? 'anverso' : 'reverso'} (${uiLow(l)})`],
   [/^(.+) \((lightest|lighter|light|dark|darker|darkest)\)$/, (m, c, t) => { const x = uiFind(c); return x && `${x} (${{ lightest: 'clarísimo', lighter: 'más claro', light: 'claro', dark: 'oscuro', darker: 'más oscuro', darkest: 'oscurísimo' }[t]})`; }],
   [/^Could not save: (.+)$/, 'No se pudo guardar: $1'], [/^Export failed: (.+)$/, 'No se pudo exportar: $1'],
-  [/^(.+) basics$/, (m, x) => { const l = uiFind(x); return l && l.replace(/^([^ (]+)/, '$1 básico'); }],
+  [/^([^·]+) basics$/, (m, x) => { const l = uiFind(x); return l && l.replace(/^([^ (]+)/, '$1 básico'); }],
   [/^.+$/, m => uiLangEs(m)]
 ] };
 // names of languages: "Spanish (Mexico)", "Chinese (Mandarin, Taiwan) (zh-TW)"

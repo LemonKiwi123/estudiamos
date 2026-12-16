@@ -27,8 +27,8 @@ function showLook(pro, acc) {
   document.body?.classList.toggle('look-pro', pro);
   const now = pro ? 'pro ' + acc : 'fun'; if (lookShown === now) return; lookShown = now;
   const logo = document.querySelector('.brand .logo'); if (logo) logo.innerHTML = pro ? proLogo(acc) : mascot(38);
-  const icon = document.querySelector('link[rel=icon][type="image/svg+xml"]');
-  if (icon) icon.href = 'data:image/svg+xml,' + encodeURIComponent(pro ? proLogo(acc).replace('width="34" height="34" ', 'xmlns="http://www.w3.org/2000/svg" ') : mascot(64).replace('<svg class="mascot"', '<svg'));
+  const icon = document.querySelector('link[rel=icon]');
+  if (icon) icon.type = 'image/svg+xml', icon.href = 'data:image/svg+xml,' + encodeURIComponent(pro ? proLogo(acc).replace('width="34" height="34" ', 'xmlns="http://www.w3.org/2000/svg" ') : mascot(64).replace('<svg class="mascot"', '<svg'));
 }
 function toggleLook() {
   const p = currentProfile(); if (!p) return;

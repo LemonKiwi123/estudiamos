@@ -52,9 +52,10 @@ function mascot(size = 64, mood = 'happy', opts = {}) {
 }
 // Header logo + browser/taskbar icon
 (() => {
-  const logo = document.querySelector('.brand .logo'); if (logo && !logo.innerHTML && !window.bootLook?.pro) logo.innerHTML = mascot(38);
-  const link = document.createElement('link'); link.rel = 'icon'; link.type = 'image/svg+xml';
-  link.href = 'data:image/svg+xml,' + encodeURIComponent(mascot(64).replace('<svg class="mascot"', '<svg'));
+  const logo = document.querySelector('.brand .logo'); const fun = window.bootLook && !window.bootLook.pro;   // the elephant only when last time's look was Fun; until we know, no elephant
+  if (logo && !logo.innerHTML && fun) logo.innerHTML = mascot(38);
+  const link = document.createElement('link'); link.rel = 'icon'; link.type = fun ? 'image/svg+xml' : 'image/png';
+  link.href = !fun ? 'icon-192.png' : 'data:image/svg+xml,' + encodeURIComponent(mascot(64).replace('<svg class="mascot"', '<svg'));
   document.head.appendChild(link);
 })();
 /* ---------- Elephant trumpet, synthesised with the Web Audio API (no sound files) ---------- */

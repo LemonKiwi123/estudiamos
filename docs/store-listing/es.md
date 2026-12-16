@@ -27,20 +27,18 @@ PARA CUALQUIER MATERIA
 Inglés, francés, japonés, portugués, biología, historia… Si cabe en una tarjeta, puedes estudiarlo.
 
 IMPORTANTE
-Los menús están en español. La mayoría de los juegos siguen en inglés al empezar a jugar. Los mazos y las frases de otros idiomas (no el inglés) vienen con su significado en inglés. ¡Dilo! necesita conexión a internet.
+Los menús y los juegos están en español. Los mazos y las frases de otros idiomas (no el inglés) vienen con su significado en inglés. ¡Dilo! necesita conexión a internet.
 
 ## Descripción corta
 
-Tarjetas, pruebas y juegos para aprender idiomas con tus propias palabras. Gratis, sin anuncios y sin cuenta. Con menús en español.
+Tarjetas, pruebas y juegos para aprender idiomas con tus propias palabras. Gratis, sin anuncios y sin cuenta. Con menús y juegos en español.
 
 ## Novedades de esta versión
 
-• La app ya está en español: menús, botones y mensajes.
-• Al empezar, eliges tu idioma y qué quieres aprender.
-• Aprende inglés desde el español: un mazo ya hecho, unas 4,500 frases reales y sobres de cartas en inglés.
-• Nuevo ajuste: Lo que estás aprendiendo.
-
-La mayoría de los juegos siguen en inglés al empezar a jugar.
+• Todos los juegos ya están en español: reglas, mensajes y resultados.
+• Lexicon Saga y Wordling Trails empiezan en el idioma de los menús.
+• Al abrir la app, el nombre junto al logo dice «estudiamos» en todos los idiomas de la app.
+• Arreglos en el aspecto profesional al abrir la app.
 
 ## Características (una por línea)
 
@@ -72,5 +70,5 @@ fichas
 4. 04-games.png: Más de una docena de juegos con tus palabras
 5. 05-quiz.png: Pruebas rápidas para comprobar lo que sabes
 6. 06-builder.png: Ordena frases reales palabra por palabra
-7. 07-elephant.png: Aprende jugando con Elephant run
+7. 07-sayit.png: Practica la pronunciación en voz alta con ¡Dilo!
 8. 08-dark.png: Modo oscuro para estudiar de noche

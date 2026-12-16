@@ -29,7 +29,7 @@ function uiFind(t, deep = true) {   // the translation of one clean piece of tex
   if (t.includes(' → ')) { const p = t.split(' → ').map(x => uiFind(x, false)); if (p.every(x => x != null)) return p.join(' → '); }
   if (!deep) return null;
   if (/[:.…]$/.test(t)) { const r = uiFind(t.slice(0, -1), false); if (r != null) return r + t.slice(-1); }
-  if (t.includes(' · ')) { let hit = false; const r = t.split(' · ').map(x => { const y = uiIsMine(x, true) ? null : uiFind(x, false); if (y != null) hit = true; return y ?? x; }); if (hit) return r.join(' · '); }
+  if (t.includes(' · ')) { let hit = false; const r = t.split(' · ').map(x => { const e = x.match(/^(?:\p{Extended_Pictographic}\uFE0F?\s*)+(?=\p{L})/u)?.[0] || '', z = uiIsMine(x, true) ? null : uiFind(x, false) ?? (e && !uiIsMine(x.slice(e.length), true) ? uiFind(x.slice(e.length), false) : null), y = z != null && e && !z.startsWith(e) ? e + z : z; if (y != null) hit = true; return y ?? x; }); if (hit) return r.join(' · '); }
   return null;
 }
 function uiCore(one) {   // keeps the emoji, arrows and marks around the words
@@ -105,7 +105,7 @@ if (typeof views !== 'undefined' && typeof views.settings === 'function') {
   const base = views.settings, mark = '<div class="set-row"><div><b>Background theme and theme color</b>';
   views.settings = function () {
     const k = S.settings.uiLang || '';
-    return base.apply(this, arguments).replace(mark, () => `<div class="set-row"><div><b>App language</b><div class="muted small">The language of the menus, buttons and messages. Your cards stay as you wrote them. Some screens and games are still in English.</div></div>
+    return base.apply(this, arguments).replace(mark, () => `<div class="set-row"><div><b>App language</b><div class="muted small">The language of the menus, games and messages. Your cards stay as you wrote them.</div></div>
       <div class="ctl"><select class="inp" id="setUiLang" aria-label="App language" style="margin:0;min-width:120px"><option value="">Same as this device</option>${Object.entries(UI_LANGS).map(([v, n]) => `<option class="keep-en" value="${v}" ${k === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>` + mark);
   };
   document.addEventListener('change', e => { if (e.target.id !== 'setUiLang') return; if (e.target.value) S.settings.uiLang = e.target.value; else delete S.settings.uiLang; save(); render(); });

@@ -134,7 +134,7 @@ views.showdownSetup = () => {
         Get it wrong and your opponent can <b>steal</b>! Find the hidden ⭐ <b>Double Down</b> tile to bet your points. Highest score at the end wins.</p>
       <div class="grid2">
         <div class="feat"><h4>Player 1</h4><label class="field">Name<input name="p1" maxlength="24" value="${esc(p.p1)}" required></label>${sw('c1', p.c1)}</div>
-        <div class="feat"><h4>Player 2</h4><label class="field">Name<input name="p2" maxlength="24" value="${esc(p.p2)}" required list="sdProfiles"></label>
+        <div class="feat"><h4>Player 2</h4><label class="field">Name<input name="p2" maxlength="24" value="${esc(uiSay(p.p2))}" required list="sdProfiles"></label>
           ${others.length ? `<datalist id="sdProfiles">${others.map(o => `<option value="${esc(o.name)}">`).join('')}</datalist>` : ''}${sw('c2', p.c2)}</div>
       </div>
       <div><b>Categories</b>
@@ -190,7 +190,7 @@ views.showdown = () => {
       ${answer}</div>`;
   } else if (s.phase === 'over') {
     const tie = A.score === B.score, W = A.score > B.score ? A : B;
-    panel = `<div class="panel tw-over">${mascot(100, 'party')}<div class="word sm" style="color:${tie ? 'inherit' : W.color}">${tie ? 'It’s a tie! 🤝' : `${esc(W.name)} wins the showdown! 🏆`}</div>
+    panel = `<div class="panel tw-over">${mascot(100, 'party')}<div class="word sm ui" style="color:${tie ? 'inherit' : W.color}">${tie ? 'It’s a tie! 🤝' : `${esc(W.name)} wins the showdown! 🏆`}</div>
       <p class="muted" style="margin:0">${esc(A.name)} ${A.score} · ${esc(B.name)} ${B.score}</p>
       ${friendTip('monkey', 'result', { pct: 90 }, { compact: true })}
       <div class="row" style="justify-content:center"><button type="button" class="btn primary" data-act="sdAgain">Rematch</button>

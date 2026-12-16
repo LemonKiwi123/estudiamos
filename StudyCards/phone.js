@@ -210,7 +210,7 @@ document.head.insertAdjacentHTML('beforeend', '<style>#phBar,#phSheet:not([open]
 const phStyle = document.createElement('style'); phStyle.media = PHONE_MQ;   // phBar() makes it count everywhere when the computer layout is Simple
 { const st = phStyle; st.textContent = `
   header.top nav,header.top .trophy-chip{display:none!important}
-  header .inner{padding-bottom:8px;flex-wrap:nowrap} header .brand{min-width:0;overflow:hidden;padding:8px 0 8px 8px;margin:-8px auto -8px -8px} header .inner>:not(.brand,.pmenu){flex:none}
+  header .inner{padding-bottom:8px;flex-wrap:nowrap} header .brand{min-width:0;overflow:clip visible;padding:8px 0 8px 8px;margin:-8px auto -8px -8px} header .inner>:not(.brand,.pmenu){flex:none}
   @media (max-width:359px){ header .inner{gap:2px} header .brand{font-size:16px} }
   .phm-head{display:flex;align-items:baseline;gap:10px;margin:0 0 10px} .phm-head h2{margin:0;font-size:26px;flex:none} .phm-head .muted{font-size:14px;margin-left:auto;text-align:right}
   .phm-dhead,#phSheet .phm-head{align-items:center} .phm-dhead h2,#phSheet h2{flex:1;font-size:22px}
