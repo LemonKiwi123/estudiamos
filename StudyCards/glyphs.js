@@ -211,7 +211,7 @@ const GL_SKIP_VIEWS = new Set(['game', 'runner', 'sagaTitle', 'saga', 'trailsTit
 // the simple layout has no emoji in its menus either, so there only the games being played (and the picture cards) keep theirs
 const GL_PLAY_VIEWS = new Set(['game', 'runner', 'saga', 'trails', 'wordTown', 'tower', 'showdown', 'spinSpell', 'priceParty', 'millionaire', 'chess', 'packOpen', 'gallery']);
 const glSkipView = () => (phoneCalm() ? GL_PLAY_VIEWS : GL_SKIP_VIEWS).has(typeof view !== 'undefined' ? view?.name : '');
-const GL_SKIP = '.gl,.rich,.word,.notes,.de-word,.rem-text,[contenteditable],input,textarea,select,option,script,style,svg,canvas,pre,code,.keep-emoji';
+const GL_SKIP = '.gl,.wcard,.rich,.word,.notes,.de-word,.rem-text,[contenteditable],input,textarea,select,option,script,style,svg,canvas,pre,code,.keep-emoji';
 const GL_RE = /\p{Extended_Pictographic}️?(?:‍\p{Extended_Pictographic}️?)*/gu;
 const glName = e => GL_OF[e] || GL_OF[e.replace(/️/g, '')];   // ▶ ↔ ↕ ↪ are plain text without the emoji mark: left as they are
 
