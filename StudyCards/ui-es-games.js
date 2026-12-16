@@ -316,6 +316,8 @@ Every word you keep missing in your quizzes, games and Study, the most missed fi
 Word → meaning => Palabra → significado
 Meaning → word => Significado → palabra
 Ask => Preguntar
+Show the words => Mostrar las palabras
+Hide the words => Ocultar las palabras
 Practice these words => Practicar estas palabras
 Show all # words => Mostrar las # palabras
 Listen and choose the word => Escucha y elige la palabra

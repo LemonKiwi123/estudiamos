@@ -427,17 +427,17 @@ const gsPracN = () => GS_PRAC_N.includes(S.settings.gsPracN) ? S.settings.gsPrac
 const gsWeakLangs = weak => [...new Set(weak.map(x => x.lang))];
 const gsWeakShown = weak => { const ls = gsWeakLangs(weak); return ls.length > 1 && ls.includes(view.gsWLang) ? weak.filter(x => x.lang === view.gsWLang) : weak; };
 function gsWeakHtml(words) {
-  const weak = words.filter(x => x.v === 'weak'), langs = gsWeakLangs(weak), mine = gsWeakShown(weak), shown = view.gsWAll ? mine : mine.slice(0, GS_SHOW), opt = (v, l, cur) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`;
+  const shut = !!S.settings.gsWeakShut, weak = words.filter(x => x.v === 'weak'), langs = gsWeakLangs(weak), mine = gsWeakShown(weak), shown = view.gsWAll ? mine : mine.slice(0, GS_SHOW), opt = (v, l, cur) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`;
   const chip = (k, name, n) => `<button type="button" class="btn sm ret-chip ${(mine.length === weak.length ? '' : view.gsWLang) === k ? 'on' : ''}" data-act="gsWLang" data-k="${esc(k)}"><span>${esc(name)}</span> <span>${n}</span></button>`;
   const from = x => x.kinds.map(k => k === 'study' ? '<span>🗂️ Study</span>' : `<span>${SP_TEXT[k].emoji} ${esc(SP_TEXT[k].game)}</span>`).join(' · ');
-  return `<section class="panel" id="gsWeak" style="margin-top:16px"><h3>🎯 Words to practice</h3>${savedQuizHtml({ id: '@words' })}
+  return `<section class="panel" id="gsWeak" style="margin-top:16px">${weak.length ? `<button type="button" class="gs-fold" data-act="gsWeakFold" aria-expanded="${!shut}" title="${shut ? 'Show the words' : 'Hide the words'}"><h3>🎯 Words to practice</h3><span class="gs-chev" aria-hidden="true">${shut ? '▾' : '▴'}</span></button>` : '<h3>🎯 Words to practice</h3>'}${savedQuizHtml({ id: '@words' })}
     ${!weak.length ? '<p class="muted" style="margin:6px 0 0">Nothing to practice right now 🎉</p>' : `<p class="muted small" style="margin:4px 0 10px">Every word you keep missing in your quizzes, games and Study, the most missed first. Get a word right 3 times in a row and it leaves the list. Tap one to hear it.</p>
     ${langs.length > 1 ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${chip('', 'All languages', weak.length)}${langs.map(l => chip(l, retLangName(l), weak.filter(x => x.lang === l).length)).join('')}</div>` : ''}
     <div class="row gs-prac"><label class="small">Words <select class="inp" id="gsPracN">${GS_PRAC_N.map(n => opt(n, n === 'all' ? `All (${mine.length})` : n, gsPracN())).join('')}</select></label>
       <label class="small">Ask <select class="inp" id="gsPracDir">${opt('fb', 'Word → meaning', gsPracDir())}${opt('bf', 'Meaning → word', gsPracDir())}${opt('mixed', 'Both', gsPracDir())}</select></label>
       <button type="button" class="btn primary" data-act="gsPracAll">🎯 Practice these words</button></div>
-    <div class="sp-list">${shown.map(x => `<div class="sp-item"><div class="row-between" style="gap:10px;align-items:flex-start"><span style="min-width:0">${gsWordBtn(x, 'a:')}${x.tr ? ` <span class="muted keep-en" dir="auto">${esc(x.tr)}</span>` : ''}<span class="muted small gs-from">${from(x)}</span></span><span class="muted small" style="white-space:nowrap">${x.tries ? `missed ${x.miss} of ${x.tries}` : ''}</span></div>${gsWordOpen([x], 'a:')}</div>`).join('')}</div>
-    ${mine.length > GS_SHOW ? `<div style="margin-top:10px"><button type="button" class="btn sm" data-act="gsWAll">${view.gsWAll ? 'Show fewer' : `Show all ${mine.length} words`}</button></div>` : ''}`}</section>`;
+    ${shut ? '' : `<div class="sp-list">${shown.map(x => `<div class="sp-item"><div class="row-between" style="gap:10px;align-items:flex-start"><span style="min-width:0">${gsWordBtn(x, 'a:')}${x.tr ? ` <span class="muted keep-en" dir="auto">${esc(x.tr)}</span>` : ''}<span class="muted small gs-from">${from(x)}</span></span><span class="muted small" style="white-space:nowrap">${x.tries ? `missed ${x.miss} of ${x.tries}` : ''}</span></div>${gsWordOpen([x], 'a:')}</div>`).join('')}</div>
+    ${mine.length > GS_SHOW ? `<div style="margin-top:10px"><button type="button" class="btn sm" data-act="gsWAll">${view.gsWAll ? 'Show fewer' : `Show all ${mine.length} words`}</button></div>` : ''}`}`}</section>`;
 }
 /* one quiz on words from any of your decks. A word with no card (from Say it!, Numbers & ABC…) is played, and you pick the word you heard */
 function gsPractice(list, all) {
@@ -473,7 +473,8 @@ Object.assign(actions, {
   gsWord: el => { view.spWord = view.spWord === el.dataset.k ? null : el.dataset.k; render(); if (view.spWord) spSay(el.dataset.w, 1, el.dataset.l); },
   gsWAll: () => { view.gsWAll = !view.gsWAll; render(); },
   gsWLang: el => { view.gsWLang = el.dataset.k; view.gsWAll = false; render(); },
-  gsToWeak: () => document.getElementById('gsWeak')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+  gsWeakFold: () => { S.settings.gsWeakShut = !S.settings.gsWeakShut; save(); render(); },   // the heading: only the words close, the practice button stays
+  gsToWeak: () => { if (S.settings.gsWeakShut) { S.settings.gsWeakShut = false; save(); render(); } document.getElementById('gsWeak')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   gsPracAll: () => { const all = gsWords(), list = gsWeakShown(all.filter(x => x.v === 'weak')); gsPractice(gsPracN() === 'all' ? list : list.slice(0, +gsPracN()), all); },
 });
 document.addEventListener('change', e => { if (e.target.id === 'gsPracN') S.settings.gsPracN = e.target.value; else if (e.target.id === 'gsPracDir') S.settings.gsPracDir = e.target.value; else return; save(); });
@@ -540,8 +541,9 @@ function gsAllHtml() {
     button.gs-tile{font:inherit;color:inherit;cursor:pointer}button.gs-tile:hover{border-color:var(--accent)}
     .gs-legend li.go{display:block}.gs-leg{display:grid;grid-template-columns:12px 1fr auto 38px 14px;gap:8px;align-items:center;width:100%;font:inherit;color:inherit;text-align:left;background:none;border:1px solid transparent;border-radius:10px;padding:7px 8px;cursor:pointer}
     .gs-leg:hover,.gs-leg.on{background:var(--surface2)}.gs-leg.on{border-color:var(--border)}.gs-leg>span.muted{text-align:right}.gs-chev{color:var(--muted);font-size:12px}
-    #gsWeak{scroll-margin-top:76px}.gs-group{margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--border);border-left:4px solid var(--gs-c)}
-    .gs-prac{gap:10px;flex-wrap:wrap;margin-bottom:8px;align-items:center}.gs-prac label{display:flex;gap:6px;align-items:center}.gs-prac .inp{margin:0;width:auto}.gs-from{display:block;margin:2px 5px 0}
+    #gsWeak{scroll-margin-top:76px}.gs-fold{display:flex;justify-content:space-between;align-items:center;gap:10px;width:calc(100% + 16px);margin:-8px;padding:8px;border:0;border-radius:10px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}.gs-fold:hover{background:var(--surface2)}.gs-fold h3{margin:0}.gs-fold .gs-chev{font-size:16px}.gs-group{margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--border);border-left:4px solid var(--gs-c)}
+    .gs-prac{gap:10px;flex-wrap:wrap;margin-bottom:8px;align-items:center}.gs-prac label{display:flex;gap:6px;align-items:center}.gs-prac .inp{margin:0;width:auto}
+    @media (max-width:520px){.gs-prac label{flex:1 1 0;min-width:0;flex-direction:column;align-items:stretch;gap:3px}.gs-prac label+label{flex-grow:2}.gs-prac .inp{width:100%}.gs-prac .btn{width:100%}}.gs-from{display:block;margin:2px 5px 0}
     .gs-pie-n{font-size:22px;font-weight:800;fill:var(--text)}.gs-pie-l{font-size:10px;fill:var(--muted)}
     .gs-legend{list-style:none;margin:0;padding:0;display:grid;gap:5px;flex:1;min-width:170px;font-size:14px}
     .gs-legend li{display:grid;grid-template-columns:12px 1fr auto 38px;gap:8px;align-items:center}.gs-legend i{width:12px;height:12px;border-radius:3px}.gs-legend li>span:last-child{text-align:right}
