@@ -13,32 +13,34 @@ QUÉ PUEDES HACER
 • Repasar con repetición espaciada: la app decide qué toca hoy.
 • Hacer pruebas de opción múltiple, de escribir o de escuchar, y ver tus errores al final.
 • Jugar con tus tarjetas: más de una docena de juegos, desde emparejar palabras hasta Lexicon Saga, una aventura de rol.
-• Practicar la pronunciación con Say it!: lees o dices una palabra en voz alta y la app te dice si la ha entendido.
-• Ordenar frases reales, escritas por personas, en más de 20 idiomas con Sentence Builder.
+• Practicar la pronunciación con ¡Dilo!: lees o dices una palabra en voz alta y la app te dice si la ha entendido.
+• Ordenar frases reales, escritas por personas, en más de 20 idiomas con Arma la frase.
 • Ver qué palabras ya dominas y cuáles te cuestan más.
 
 EN TU TELÉFONO TAMBIÉN
 Conecta el teléfono por tu propia red Wi-Fi y sigue donde lo dejaste. Tus mazos y tu progreso se guardan en tus dispositivos, no en nuestros servidores.
 
+APRENDE INGLÉS DESDE EL ESPAÑOL
+Empieza con un mazo ya hecho, arma frases reales en inglés viendo su significado en español y colecciona cartas de palabras en inglés.
+
 PARA CUALQUIER MATERIA
 Inglés, francés, japonés, portugués, biología, historia… Si cabe en una tarjeta, puedes estudiarlo.
 
 IMPORTANTE
-Por ahora, los menús de la app están en inglés. Tus tarjetas pueden estar en español o en cualquier otro idioma. En Sentence Builder, las frases incluidas vienen con su traducción al inglés. Say it! necesita conexión a internet.
+Los menús están en español. La mayoría de los juegos siguen en inglés al empezar a jugar. Los mazos y las frases de otros idiomas (no el inglés) vienen con su significado en inglés. ¡Dilo! necesita conexión a internet.
 
 ## Descripción corta
 
-Tarjetas, pruebas y juegos para aprender idiomas con tus propias palabras. Gratis, sin anuncios y sin cuenta. Por ahora, los menús están en inglés.
+Tarjetas, pruebas y juegos para aprender idiomas con tus propias palabras. Gratis, sin anuncios y sin cuenta. Con menús en español.
 
 ## Novedades de esta versión
 
-• Diseño nuevo y más sencillo, con cuatro secciones: Today, Decks, Games y More.
-• Elige el color de la app: azul, naranja o rojo.
-• Las tarjetas y los botones se leen mejor, también en modo oscuro.
-• Voz más lenta en el teléfono, con su propio ajuste.
-• Varias correcciones.
+• La app ya está en español: menús, botones y mensajes.
+• Al empezar, eliges tu idioma y qué quieres aprender.
+• Aprende inglés desde el español: un mazo ya hecho, unas 4,500 frases reales y sobres de cartas en inglés.
+• Nuevo ajuste: Lo que estás aprendiendo.
 
-Si prefieres el diseño anterior, puedes volver a él en Settings › Computer layout.
+La mayoría de los juegos siguen en inglés al empezar a jugar.
 
 ## Características (una por línea)
 

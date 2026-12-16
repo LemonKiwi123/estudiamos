@@ -35,7 +35,10 @@ async function boot() {
     gcMedia();
   } catch (e) { console.error(e); toast('Browser storage could not be opened. Pictures and profiles are unavailable.'); }
   render();
-  if (profiles.setup && currentProfileId) profileDialog(currentProfile(), { setup: true });
+  if (profiles.setup && currentProfileId) {
+    const setup = () => profileDialog(currentProfile(), { setup: true });
+    typeof learnDialog === 'function' && !S.settings.learnSkip && learnNeeded() ? learnDialog({ first: true, then: setup }) : setup();   // which language first, then the profile
+  }
   if (typeof tourMaybe === 'function') tourMaybe();   // welcome tour for new users (tour.js)
   if (typeof updBoot === 'function') updBoot();       // new version available? (updates.js)
   if (typeof syncAfterBoot === 'function') syncAfterBoot();

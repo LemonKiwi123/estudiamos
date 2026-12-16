@@ -164,7 +164,6 @@ function profileDialog(p, { setup = false } = {}) {
           <label class="field">${prof.pin ? 'New PIN' : 'PIN'}<input name="pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="${prof.pin ? 'Leave empty to keep' : 'No PIN'}"></label>
           <label class="field">Repeat PIN<input name="pin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>
         </div></div>
-      ${isNew ? `<label class="check"><input type="checkbox" name="sample" checked><span>Start with the Spanish sample deck</span></label>` : ''}
       ${!isNew && !setup && profiles.list.length > 1 ? `<div><a style="color:var(--again)" id="pfDelete">Delete this profile…</a></div>` : ''}`,
     onOpen: dlg => {
       $('#pfName').addEventListener('input', preview);
@@ -234,7 +233,7 @@ function profileDialog(p, { setup = false } = {}) {
         else if (pendingAvatar === null) { prof.avatar = false; await idbDo('media', 'readwrite', st => st.delete(avatarKey(prof.id))); mediaURL.delete(avatarKey(prof.id)); }
         if (isNew) {
           prof.created = Date.now(); profiles.list.push(prof);
-          await idbDo('kv', 'readwrite', st => st.put(freshState(f.sample.checked), 'state:' + prof.id));
+          await idbDo('kv', 'readwrite', st => st.put(freshState(true), 'state:' + prof.id));
           await saveProfiles(); await openProfile(prof.id); toast(`Welcome, ${name}!`); if (typeof tourMaybe === 'function') setTimeout(tourMaybe, 600);
         } else { delete profiles.setup; await saveProfiles(); toast('Profile saved'); }
         render();

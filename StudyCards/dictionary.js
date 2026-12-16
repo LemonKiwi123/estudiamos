@@ -16,7 +16,7 @@ function dictEntries() {
     const wc = cardById(+idStr), w = cardWord(wc, lang), L = PACK_LANGS.find(l => l[0] === lang);
     const same = out.find(e => e.kind === 'card' && langBase(e.lang) === lang && norm(e.word) === norm(w.word));
     if (same) { same.collected = { emoji: wc[1], copies }; continue; }
-    out.push({ kind: 'collect', key: `w-${lang}-${idStr}`, word: w.word, reading: w.reading, meaning: wc[2], lang: L[2], mlang: 'en-US', emoji: wc[1],
+    out.push({ kind: 'collect', key: `w-${lang}-${idStr}`, word: w.word, reading: w.reading, meaning: cardMeaning(wc, lang), lang: L[2], mlang: lang === 'en' ? 'es-ES' : 'en-US', emoji: wc[1],
       level: 'collected', collected: { emoji: wc[1], copies }, reps: 0, created: 0, cardId: +idStr });
   }
   return out;

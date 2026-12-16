@@ -9,8 +9,8 @@ const SKS_OK = 0.8;   // this much of a sentence has to be heard
 function skSentSource(d) {
   if (typeof RS_LANGS === 'undefined') return null;
   const f = skLang(d), b = String(d?.backLang || '').split('-')[0].toLowerCase();
-  if (RS_LANGS[f]) return { data: f, flip: false };
-  return f === 'en' && RS_LANGS[b] ? { data: b, flip: true } : null;
+  if (f === 'en') return RS_LANGS[b] && b !== 'en' ? { data: b, flip: true } : null;
+  return RS_LANGS[f] ? { data: f, flip: false } : null;
 }
 const skMode = d => S.settings.skMode === 'sentences' && skSentSource(d) ? 'sentences' : 'words';
 const SK_COUNTS = [5, 10, 15, 20, 30, 50], skCount = () => SK_COUNTS.includes(S.settings.skCount) ? S.settings.skCount : 10;   // how many to say in one game

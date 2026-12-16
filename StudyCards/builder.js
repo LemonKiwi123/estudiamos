@@ -1031,7 +1031,7 @@ const BLD_ORDER = {
 };
 function bldOrderDialog() {
   const O = BLD_ORDER[bld.lang] || BLD_ORDER.es, piece = ([t, l]) => `<span class="bld-op t-${t}${/^\(/.test(l) ? ' bld-opt' : ''}">${esc(l.replace(/[()]/g, ''))}</span>`;
-  openDialog({ title: `❓ Word order in ${BLD_LANGS[bld.lang].name}`, ok: 'Got it', wide: true, onOk: () => {},
+  openDialog({ title: `❓ Word order in ${BLD_LANGS[bld.lang].name}`, ok: 'Got it!', wide: true, onOk: () => {},
     body: `<p class="muted small" style="margin-top:0">Put the parts of speech in this order. Dashed boxes are optional.</p>
       ${O.rows.map(([name, ps]) => `<div class="bld-orow"><div class="small"><b>${esc(name)}</b></div><div class="bld-ops">${ps.map(piece).join('<span class="bld-arr">→</span>')}</div></div>`).join('')}
       <div class="bld-otips">${O.tips.map(([t, s]) => `<div class="t-${t}"><i></i><span>${s}</span></div>`).join('')}</div>` });

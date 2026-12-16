@@ -22,15 +22,20 @@ const STARTERS = {
 };
 function startersHtml() {
   const have = new Set(S.decks.map(d => d.name));
-  const btns = Object.entries(STARTERS).map(([k, s]) => `<button type="button" class="btn sm" data-act="addStarter" data-k="${k}" ${have.has(s.name) ? 'disabled title="Already in your decks"' : ''}>${s.flag} ${esc(s.label)} basics</button>`).join('');
+  const btns = Object.entries(STARTERS).sort((a, b) => { const r = k => learnList().includes(k) ? 0 : uiLang() === 'es' && k === 'en' ? 1 : 2; return r(a[0]) - r(b[0]); }).map(([k, s]) => `<button type="button" class="btn sm" data-act="addStarter" data-k="${k}" ${have.has(s.name) ? 'disabled title="Already in your decks"' : k === 'en' ? 'title="With Spanish translations"' : ''}>${s.flag} ${esc(s.label)} basics</button>`).join('');
   return `<div class="starter-row"><span class="muted small">Or start with a ready-made deck:</span>${btns}</div>`;
+}
+/* make the deck; null when you already have it */
+function starterDeck(k) {
+  const s = STARTERS[k]; if (!s || S.decks.some(d => d.name === s.name)) return null;
+  const d = { id: uid(), name: s.name, frontLang: s.frontLang, backLang: s.backLang, newPerDay: 20, direction: 'front', created: Date.now() };
+  S.decks.push(d);
+  for (const [f, b, n, ex, tr] of s.cards) S.cards.push(newCard(d.id, f, b, n || '', ex || '', tr || ''));
+  return d;
 }
 function addStarter(k) {
   const s = STARTERS[k]; if (!s) return;
-  if (S.decks.some(d => d.name === s.name)) return toast(`“${s.name}” is already in your decks`);
-  const d = { id: uid(), name: s.name, frontLang: s.frontLang, backLang: s.backLang, newPerDay: 20, direction: 'front', created: Date.now() };
-  S.decks.push(d);
-  for (const [f, b, n] of s.cards) S.cards.push(newCard(d.id, f, b, n || ''));
+  const d = starterDeck(k); if (!d) return toast(`“${s.name}” is already in your decks`);
   save(); $('#dlg')?.close();
   toast(`${s.flag} Added “${s.name}” with ${s.cards.length} cards`);
   go({ name: 'deck', deckId: d.id });

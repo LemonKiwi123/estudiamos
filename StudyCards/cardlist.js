@@ -306,7 +306,7 @@ Object.assign(actions, {
   clFreeze: el => { const c = S.cards.find(x => x.id === el.dataset.id); if (c) clToggleFreeze([c], !c.frozen); },
   bulkFreeze: el => { const cs = S.cards.filter(c => bulkSel.has(c.id)); if (cs.length) clToggleFreeze(cs, el.dataset.on === '1'); },
   clHelp: () => openDialog({
-    title: 'Cards in deck', ok: 'Got it',
+    title: 'Cards in deck', ok: 'Got it!',
     body: `<p style="margin:0"><b><i class="lv-dot" style="background:var(--good)"></i> Mastered:</b> you know it well; the next review is ${MASTERED_DAYS}+ days away.</p>
       <p style="margin:0"><b><i class="lv-dot" style="background:var(--accent)"></i> Learning:</b> you have studied it, but it still needs practice.</p>
       <p style="margin:0"><b><i class="lv-dot" style="background:var(--surface2)"></i> Not studied:</b> new cards you haven’t studied yet.</p>

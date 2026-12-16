@@ -1,0 +1,114 @@
+'use strict';
+/* ================= The app's own words in other languages =================
+   Menus, buttons and messages are written in English in the code. When the app is set to another language, each piece of text is
+   looked up as it appears on the screen and swapped for its translation (UI_TR[lang], e.g. ui-es.js). What has no translation stays English.
+   In the lists:  # = a number (#2 = the second one in the English)   % = whatever stood between “ and ” (%2 = the second)
+   Your own words are never translated: cards, decks, folders and names are left alone even when they look like a menu word. */
+var UI_TR = window.UI_TR || (window.UI_TR = {});
+const UI_LANGS = { en: 'English', es: 'Español' };
+const uiDevice = () => { const l = (navigator.languages?.[0] || navigator.language || 'en').slice(0, 2).toLowerCase(); return UI_TR[l] ? l : 'en'; };
+const uiLang = () => { const k = typeof S !== 'undefined' && S?.settings?.uiLang; return k && UI_LANGS[k] ? k : uiDevice(); };
+let uiOn = 'en', uiWatch = null;
+const uiDone = new WeakMap();   // text node → { was, now }, to go back to English
+const UI_SKIP = '.bld-chip .w,.bld-chip .g,.rs-q,b[lang],.wc-word,.wc-en,.sk-prompt,.rich,.word:not(.ui),.notes,.de-word,.rem-text,.keep-en,[contenteditable],script,style,svg,canvas,pre,code,textarea';
+const UI_ATTRS = ['placeholder', 'title', 'aria-label', 'label', 'alt', 'data-placeholder'];
+// where a word is surely the app's own, even if one of your cards says the same
+const UI_SURE = '[data-nav],.subj-tab,#phBar,.phm-sheet,.rate,.dlg-actions', UI_LABEL = 'h1,h2,h3,.btn,.set-row,.field';
+
+const uiList = s => Object.fromEntries(s.trim().split('\n').map(l => l.split(' => ')));
+const uiKey = t => t.replace(/“[^”]*”/g, '“%”').replace(/\d+(?:[.,:]\d+)*/g, '#');
+function uiFill(tr, t) {
+  const quotes = [...t.matchAll(/“([^”]*)”/g)].map(m => m[1]), nums = t.replace(/“[^”]*”/g, '“”').match(/\d+(?:[.,:]\d+)*/g) || []; let q = 0, n = 0;
+  return tr.replace(/([%#])(\d)?/g, (m, k, i) => (k === '%' ? quotes[i ? i - 1 : q++] : nums[i ? i - 1 : n++]) ?? m);
+}
+function uiFind(t, deep = true) {   // the translation of one clean piece of text, or null
+  const L = UI_TR[uiOn], k = uiKey(t); if (!L) return null;
+  if (Object.hasOwn(L.text, k)) return uiFill(L.text[k], t);
+  for (const [re, to] of L.like) { const m = t.match(re); if (!m) continue; const r = typeof to === 'function' ? to(...m) : t.replace(re, to); if (r) return r; }
+  if (t.endsWith(')') && t.split(')').length > t.split('(').length) { const r = uiFind(t.slice(0, -1), false); if (r != null) return r + ')'; }
+  if (t.includes(' → ')) { const p = t.split(' → ').map(x => uiFind(x, false)); if (p.every(x => x != null)) return p.join(' → '); }
+  if (!deep) return null;
+  if (/[:.…]$/.test(t)) { const r = uiFind(t.slice(0, -1), false); if (r != null) return r + t.slice(-1); }
+  if (t.includes(' · ')) { let hit = false; const r = t.split(' · ').map(x => { const y = uiIsMine(x, true) ? null : uiFind(x, false); if (y != null) hit = true; return y ?? x; }); if (hit) return r.join(' · '); }
+  return null;
+}
+function uiCore(one) {   // keeps the emoji, arrows and marks around the words
+  let r = uiFind(one); if (r != null) return r;
+  const m = one.match(/^([^\p{L}\p{N}“¿¡#]*)([\s\S]*?)([^\p{L}\p{N}”?!.)…:%]*)$/u); if (!m || !(m[1] || m[3])) return null;
+  return !uiIsMine(m[2], true) && (r = uiFind(m[2])) != null ? m[1] + r + m[3] : null;
+}
+function uiTr(text) {   // null = nothing to change
+  if (uiOn === 'en' || !/\p{L}/u.test(text)) return null;
+  const all = text.match(/^(\s*)([\s\S]*?)(\s*)$/), one = all[2].replace(/\s+/g, ' ');
+  const r = uiCore(one); if (r != null) return all[1] + r + all[3];
+  const bits = one.split(/(\s*\p{Extended_Pictographic}\uFE0F?\s*)/u);   // “Earn 🥜 points”: each side of the emoji on its own
+  if (bits.length > 1) { const got = bits.map(b => /\p{L}/u.test(b) ? uiCore(b) : b); if (got.every(b => b != null)) return all[1] + got.join('') + all[3]; }
+  if (window.uiMiss) uiMiss.set(uiKey(one), typeof view !== 'undefined' && view?.name || '');
+  return null;
+}
+/* uiSay('…') for text that isn't drawn on the page (canvas, notifications) */
+const uiSay = t => uiTr(t) ?? t;
+
+let uiMine = null, uiNames = null, uiMineAt = '';
+function uiIsMine(t, names) {   // names: only your decks, folders and people, not the cards
+  if (typeof S === 'undefined' || !S?.cards) return false;
+  const at = `${window.currentProfileId}:${S.cards.length}:${S.decks.length}:${Math.floor(Date.now() / 5000)}`;
+  if (!uiMine || (uiMineAt !== at)) {
+    uiMineAt = at; uiMine = new Set(); uiNames = new Set(); const put = (to, x) => { if (typeof x === 'string' && x) for (const l of x.split('\n')) if (l.length < 120) to.add(l.trim().toLowerCase()); }, add = x => put(uiNames, x);
+    for (const d of S.decks) add(d.name); for (const f of S.folders || []) add(f.name); for (const p of (typeof profiles !== 'undefined' && profiles.list) || []) add(p.name);
+    for (const c of S.cards) for (const x of [c.front, c.back, c.example, c.exampleTr]) put(uiMine, x);
+  }
+  const k = t.trim().toLowerCase(); return uiNames.has(k) || (!names && uiMine.has(k));
+}
+function uiText(node) {
+  const el = node.parentElement, t = node.nodeValue; if (!el || !/\p{L}/u.test(t)) return;
+  const d = uiDone.get(node); if (d && d.now === t) return;
+  if (el.closest(UI_SKIP)) return;
+  const r = uiTr(t); if (r == null || r === t) return;
+  if (!el.closest(UI_SURE) && uiIsMine(t, !!el.closest(UI_LABEL) && !el.closest('.opt,.in-game') && el.tagName !== 'OPTION')) return;
+  if (t.trim().length === 1 && !el.closest('.tour-card')) return;   // initials and letters, not the word “A”
+  if (el.tagName === 'OPTION' && !el.hasAttribute('value')) el.value = t.trim();   // the list still answers with the English word
+  uiDone.set(node, { was: t, now: r }); node.nodeValue = r;
+}
+function uiAttrs(el) {
+  const d = uiDone.get(el) || {};
+  for (const a of UI_ATTRS) { const t = el.getAttribute(a); if (!t || d[a]?.now === t) continue; const r = uiTr(t); if (r != null && r !== t) { d[a] = { was: t, now: r }; uiDone.set(el, d); el.setAttribute(a, r); } }
+}
+function uiApply(root) {
+  if (root.nodeType === 3) return uiText(root);
+  if (root.nodeType !== 1) return;
+  const sel = UI_ATTRS.map(a => `[${a}]`).join(); if (root.matches(sel)) uiAttrs(root); root.querySelectorAll(sel).forEach(uiAttrs);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (w.nextNode()) uiText(w.currentNode);
+}
+function uiBack(root) {
+  for (const el of root.querySelectorAll('*')) { const d = uiDone.get(el); if (d) for (const a in d) if (el.getAttribute(a) === d[a].now) el.setAttribute(a, d[a].was); uiDone.delete(el); }
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode, d = uiDone.get(n); if (d && n.nodeValue === d.now) n.nodeValue = d.was; uiDone.delete(n); }
+}
+function uiSync() {
+  const l = uiLang(); if (l === uiOn) return;
+  uiWatch?.disconnect(); uiWatch = null; if (uiOn !== 'en') uiBack(document.body);
+  uiOn = l; document.documentElement.lang = l; if (l === 'en') return;
+  uiApply(document.body);
+  uiWatch = new MutationObserver(list => {
+    const todo = new Set();
+    for (const m of list) if (m.type === 'childList') m.addedNodes.forEach(n => todo.add(n)); else if (m.type === 'characterData') todo.add(m.target); else if (m.target.nodeType === 1) uiAttrs(m.target);
+    for (const n of todo) if (n.isConnected) uiApply(n);
+  });
+  uiWatch.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: UI_ATTRS });
+}
+// dates follow the app's language, not the browser's
+for (const f of ['toLocaleDateString', 'toLocaleTimeString', 'toLocaleString']) {
+  const was = Date.prototype[f];
+  Date.prototype[f] = function (l, o) { return was.call(this, uiOn !== 'en' && (l == null || (Array.isArray(l) && !l.length)) ? (navigator.language || '').startsWith(uiOn) ? navigator.language : uiOn : l, o); };
+}
+if (typeof views !== 'undefined' && typeof views.settings === 'function') {
+  const base = views.settings, mark = '<div class="set-row"><div><b>Background theme and theme color</b>';
+  views.settings = function () {
+    const k = S.settings.uiLang || '';
+    return base.apply(this, arguments).replace(mark, () => `<div class="set-row"><div><b>App language</b><div class="muted small">The language of the menus, buttons and messages. Your cards stay as you wrote them. Some screens and games are still in English.</div></div>
+      <div class="ctl"><select class="inp" id="setUiLang" aria-label="App language" style="margin:0;min-width:120px"><option value="">Same as this device</option>${Object.entries(UI_LANGS).map(([v, n]) => `<option class="keep-en" value="${v}" ${k === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>` + mark);
+  };
+  document.addEventListener('change', e => { if (e.target.id !== 'setUiLang') return; if (e.target.value) S.settings.uiLang = e.target.value; else delete S.settings.uiLang; save(); render(); });
+  const draw = render; render = function () { uiSync(); return draw.apply(this, arguments); };   // the language first, so dates are right
+  uiSync();
+}

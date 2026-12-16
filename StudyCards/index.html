@@ -371,6 +371,11 @@ nav button.dot::after{content:"";position:absolute;top:5px;right:4px;width:8px;h
 .bld-pos-b{--tc:var(--accent);border:2px solid var(--tc);background:transparent;color:var(--tc);border-radius:99px;padding:3px 11px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .bld-pos-b.on{background:var(--tc);color:#fff}
 .t-noun{--tc:#2f6fd6}.t-verb{--tc:#d23b3b}.t-adj{--tc:#1f9a52}.t-pron{--tc:#8a4fd8}.t-det{--tc:#c98a00}.t-prep{--tc:#0f9b8e}.t-conj{--tc:#d6337f}.t-adv{--tc:#5b6b80}.t-part{--tc:#e8590c}
+.learn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:4px 0 10px}
+.learn-opt{display:flex;align-items:center;gap:9px;padding:9px 11px;border:1.5px solid var(--border);border-radius:12px;cursor:pointer;font-weight:600;min-height:46px}
+.learn-opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.learn-opt input{margin:0;flex:none}
+.learn-opt small{display:block;font-weight:400;font-size:12px}
 .starter-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:8px 10px;border:1px dashed var(--border);border-radius:10px}
 .gt-report{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:8px auto 0;text-align:center}
 .gt-lines{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;margin:6px 0 10px;padding:2px}
@@ -2436,13 +2441,14 @@ const SAMPLE_EX = {
   'beber': ['Me gusta beber té.', 'I like to drink tea.'],
   'hablar': ['¿Hablas inglés?', 'Do you speak English?'],
 };
-function seed(s) {
-  const d = { id: uid(), name: SAMPLE_NAME, frontLang: 'es-ES', backLang: 'en-US', newPerDay: 20, direction: 'front', created: Date.now() };
+const SAMPLE_NAME_ES = 'Inglés básico (ejemplo)', SAMPLE_COUNT = 12;   // a Spanish phone or PC starts with the same deck, for learning English
+function seed(s, esUser = /^es\b/i.test(navigator.languages?.[0] || navigator.language || '')) {
+  const d = { id: uid(), name: esUser ? SAMPLE_NAME_ES : SAMPLE_NAME, frontLang: esUser ? 'en-US' : 'es-ES', backLang: esUser ? 'es-ES' : 'en-US', newPerDay: 20, direction: 'front', created: Date.now() };
   s.decks.push(d);
   [['hola','hello'],['gracias','thank you'],['por favor','please'],['buenos días','good morning'],['el perro','the dog'],
    ['el gato','the cat'],['la casa','the house'],['el agua','the water','Feminine noun, but uses "el": el agua fría'],
    ['comer','to eat'],['beber','to drink'],['hablar','to speak'],['¿Dónde está el baño?','Where is the bathroom?']]
-   .forEach(([f, b, n]) => s.cards.push(newCard(d.id, f, b, n || '', ...(SAMPLE_EX[f] || ['', '']))));
+   .forEach(([f, b, n]) => s.cards.push(esUser ? newCard(d.id, b, f, '', ...(SAMPLE_EX[f] || ['', '']).slice().reverse()) : newCard(d.id, f, b, n || '', ...(SAMPLE_EX[f] || ['', '']))));
 }
 function load() {
   try {
@@ -2713,7 +2719,7 @@ function confirmDlg(title, msg, ok, fn) {
 }
 
 function deckDialog(deck) {
-  const d = deck || { name: '', frontLang: 'es-ES', backLang: 'en-US', newPerDay: 20, direction: 'front' };
+  const d = deck || { name: '', ...newDeckLangs(), newPerDay: 20, direction: 'front' };
   openDialog({
     title: deck ? 'Deck settings' : 'New deck', ok: deck ? 'Save' : 'Create deck',
     body: `${!deck && typeof startersHtml === 'function' ? startersHtml() : ''}
@@ -3334,7 +3340,7 @@ views.study = () => {
     if (nextDue) { const mins = Math.round((nextDue - now) / MIN); when = mins < 60 ? `in ${mins} minutes` : mins < 1440 ? `in ${Math.round(mins / 60)} hours` : `in ${Math.round((startOfDay(nextDue) - startOfDay(now)) / DAY)} days`; }
     return `${top}<div class="flash">
       ${mascot(120, study.done ? 'party' : 'sleepy')}
-      <div class="word sm">You’re done for now!</div>
+      <div class="word sm ui">You’re done for now!</div>
       <p class="muted" style="margin:0">You reviewed ${study.done} card${study.done === 1 ? '' : 's'} this session.${when ? ` The next review is due ${when}.` : ''}</p>
       ${typeof friendTip === 'function' ? friendTip('owl', 'studyDone', { n: study.done }, { compact: true }) : ''}
       <div class="row" style="justify-content:center;margin-top:10px">
@@ -3457,7 +3463,7 @@ views.quizResults = () => {
     <div class="flash" style="min-height:0">
       ${mascot(100, pct >= 80 ? 'party' : 'happy')}
       <div class="score">${pct}%</div>
-      <div class="word sm">${msg}</div>
+      <div class="word sm ui">${msg}</div>
       <div class="muted">${right} of ${qs.length} correct</div>
       ${quiz.timedOut ? `<div class="banner" style="margin-top:6px"><span>⏰ Time’s up! You answered ${qs.filter(q => !q.timeout).length} of ${qs.length} questions. The ones you didn’t reach count as missed.</span></div>` : ''}
       ${typeof friendTip === 'function' ? friendTip('owl', 'quiz', { pct }, { compact: true }) : ''}
@@ -3956,8 +3962,13 @@ document.addEventListener('DOMContentLoaded', () => boot());
 <script src="gametr-ar.js"></script>
 <script src="gametr-ar2.js"></script>
 <script src="arabic.js"></script>
+<!-- Learning English: after all the other languages -->
+<script src="english.js"></script>
 <!-- Glyphs: optional line icons instead of the emoji (Settings, Icons) -->
 <script src="phone.js"></script>
+<script src="uilang.js"></script>
+<script src="ui-es.js"></script>
+<script src="learn.js"></script>
 <script src="glyphs.js"></script>
 </body>
 </html>

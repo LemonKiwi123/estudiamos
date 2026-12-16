@@ -77,6 +77,7 @@ function rsInLang(s, lang) {
 }
 /* example sentences from your cards in this language (every deck that is in it) */
 function rsFromCards(deckId, lang) {
+  if (lang === 'en') return enFromCards(RS_DATA.en?.from || 'es');   // english.js
   const out = [];
   out.swapped = [];   // cards whose example sentence and translation are the wrong way round (the view offers a fix)
   for (const d of S.decks) {
@@ -95,18 +96,15 @@ function rsFromCards(deckId, lang) {
 /* the Sentence Builder: only real sentences, written by people (Tatoeba and the like, or your own cards' example sentences),
    in the language you're learning, whichever side of the deck it is on. Nothing is made up. */
 function startSentenceBuilder(deckId) {
-  const d = deckById(deckId), f = langBase(d?.frontLang || ''), k = langBase(d?.backLang || '');
-  if (RS_LANGS[f]) return startRealSentences(deckId, f);
-  if (RS_LANGS[k]) return startRealSentences(deckId, k);
-  return startRealSentences(deckId, 'es');
+  return startRealSentences(deckId, learnLang(deckById(deckId)));   // learn.js
 }
 async function startRealSentences(deckId, lang, focus) {
   const d = deckById(deckId);
-  lang = lang || [langBase(d?.frontLang || ''), langBase(d?.backLang || '')].find(l => RS_LANGS[l]) || 'es';
+  lang = lang || learnLang(d);
   rs = { deckId, lang, level: S.settings.rsLevel || 0, score: 0, streak: 0, loading: true, seen: new Set(), err: '', focus: focus ? new Set(focus) : null,
     weak: new Set(typeof spOften === 'function' ? spOften(lang, 30, 'builder') : []) };   // 📊 words that keep tripping you up come up more
   go({ name: 'realsent', deckId });
-  try { await rsLoad(lang); } catch { rs.err = 'Couldn’t load the sentences. Check your connection to the Estudiamos PC and try again.'; }
+  try { await (lang === 'en' ? enLoad(enKnown(d)) : rsLoad(lang)); } catch { rs.err = 'Couldn’t load the sentences. Check your connection to the Estudiamos PC and try again.'; }
   rs.loading = false; rs.mine = rsFromCards(deckId, lang);
   // words from your deck: sentences that use them come up more often
   rs.pref = new Set(); for (const c of cardsOf(deckId)) for (const side of [c.front, c.back]) for (const w of String(side || '').toLowerCase().split(/[^\p{L}]+/u)) if (w.length > 1) rs.pref.add(w);
@@ -170,7 +168,7 @@ function rsRound() {
   rs.seen.add(s.id);
   // don't give away the first word with its capital letter (but keep names like Tom or María)
   const shown = words.map((w, i) => i === 0 && rs.lang !== 'ja' && D.lower.has(rsLow(w, rs.lang)) ? rsLow(w, rs.lang) : w);
-  const chips = shown.map((w, i) => ({ id: i, w, type: types[i] || null, gloss: typeof rsGloss === 'function' ? rsGloss(words[i], rs.lang) : '', used: false }));
+  const chips = shown.map((w, i) => ({ id: i, w, type: types[i] || null, gloss: typeof rsGloss === 'function' ? rsGloss(words[i], rs.lang, types[i]) : '', used: false }));
   const frame = focus && types.some(t => focus.includes(t)) ? chips.map(c => ({ blank: focus.includes(c.type) })) : null;
   if (frame) chips.push(...rsDecoys(chips.filter((c, i) => frame[i].blank), words));   // 🎯 a few wrong words of the same kind
   const tray = shuffle(frame ? chips.filter((c, i) => i >= frame.length || frame[i].blank) : chips.slice());
@@ -209,7 +207,7 @@ function rsDecoys(blanks, words) {
     const any = list.filter(w => !taken.has(rsKey(w, lang)));
     const from = close.length && Math.random() < 0.7 ? close : any; if (!from.length) continue;
     const w = from[Math.floor(Math.random() * from.length)]; taken.add(rsKey(w, lang));
-    out.push({ w, type: b.type, gloss: typeof rsGloss === 'function' ? rsGloss(w, lang) : '', used: false, decoy: true });
+    out.push({ w, type: b.type, gloss: typeof rsGloss === 'function' ? rsGloss(w, lang, b.type) : '', used: false, decoy: true });
   }
   return out.map((c, i) => Object.assign(c, { id: words.length + i }));
 }
@@ -217,7 +215,7 @@ function rsDecoys(blanks, words) {
 const rsFanfare = () => playFanfare();
 function rsVoice() {
   const d = deckById(rs.deckId);
-  return langBase(d?.frontLang || '') === rs.lang ? d.frontLang : ({ es: 'es-ES', fr: 'fr-FR', ja: 'ja-JP' })[rs.lang] || BLD_LANGS[rs.lang]?.voice;
+  return langBase(d?.frontLang || '') === rs.lang ? d.frontLang : langBase(d?.backLang || '') === rs.lang ? d.backLang : ({ es: 'es-ES', fr: 'fr-FR', ja: 'ja-JP' })[rs.lang] || BLD_LANGS[rs.lang]?.voice;
 }
 /* 🔊 each word is said out loud as it goes into your sentence (🔇 "Say words" turns it off) */
 function rsSayWord(c) {
@@ -270,7 +268,7 @@ function rsCheck() {
 function rsOrderDialog() {
   const O = (typeof BLD_ORDER !== 'undefined' && (BLD_ORDER[rs.lang] || BLD_ORDER.es)); if (!O) return;
   const piece = ([t, l]) => `<span class="bld-op t-${t}${/^\(/.test(l) ? ' bld-opt' : ''}">${esc(l.replace(/[()]/g, ''))}</span>`;
-  openDialog({ title: `❓ Word order in ${RS_LANGS[rs.lang]}`, ok: 'Got it', wide: true, onOk: () => {},
+  openDialog({ title: `❓ Word order in ${RS_LANGS[rs.lang]}`, ok: 'Got it!', wide: true, onOk: () => {},
     body: `<p class="muted small" style="margin-top:0">Most ${esc(RS_LANGS[rs.lang])} sentences put the kinds of words in this order. Dashed boxes are optional.</p>
       ${O.rows.map(([name, ps]) => `<div class="bld-orow"><div class="small"><b>${esc(name)}</b></div><div class="bld-ops">${ps.map(piece).join('<span class="bld-arr">→</span>')}</div></div>`).join('')}
       <div class="bld-otips">${O.tips.map(([t, s]) => `<div class="t-${t}"><i></i><span>${s}</span></div>`).join('')}</div>` });
@@ -307,7 +305,7 @@ views.realsent = () => {
   return top + `
     <div class="flash bld-board" style="min-height:0">
       <div class="muted small">${rs.frame ? `Fill each blank with the right word to say this in ${esc(RS_LANGS[rs.lang])}:` : `Tap or drag the words into order to say this in ${esc(RS_LANGS[rs.lang])}:`}</div>
-      <div class="rs-en">“${esc(s.en)}”${s.mine ? ' <span class="pill">from your card</span>' : ''}</div>
+      <div class="rs-en"><span class="rs-q">“${esc(s.en)}”</span>${s.mine ? ' <span class="pill">from your card</span>' : ''}</div>
       <div class="bld-line ${rs.done ? 'done' : ''}" aria-label="Your sentence"${rtlAttrs(rs.lang)}>${lineHtml ? lineHtml + `<span class="rs-end">${esc(rsEnd(s.text, rs.lang))}</span>` : '<span class="muted">Your sentence goes here…</span>'}</div>
       ${typeof rsHeatHTML === 'function' ? rsHeatHTML(built) : ''}
       ${rs.msg ? `<div class="bld-msg ${rs.done ? 'ok' : 'no'}">${rs.msg}${rs.done ? `<br><b lang="${rs.lang}">${esc(rsPlain(s.text, rs.lang))}</b>` : ''}</div>` : ''}
@@ -329,7 +327,7 @@ views.realsent = () => {
       <label class="row muted small" style="gap:6px;font-weight:400"><input type="checkbox" id="rsMeanings" ${meanings ? 'checked' : ''}> Meanings</label>
       <label class="row muted small" style="gap:6px;font-weight:400" title="Say each word out loud when you put it in your sentence"><input type="checkbox" id="rsSayWords" ${S.settings.rsSayWords !== false ? 'checked' : ''}> 🔊 Say words</label>
       <label class="row muted small" style="gap:6px;font-weight:400"><input type="checkbox" id="rsMeter" ${S.settings.bldMeter !== false ? 'checked' : ''}> Hot/cold meter</label>
-      <label class="row muted small" style="gap:6px;font-weight:400" title="Words the Sentence Builder doesn’t know get their meaning and word type from Wiktionary (only the word is sent)"><input type="checkbox" id="rsLookup" ${S.settings.rsLookup !== false ? 'checked' : ''}> 🌐 Look up missing words</label>
+      ${rs.lang === 'en' ? '' : `<label class="row muted small" style="gap:6px;font-weight:400" title="Words the Sentence Builder doesn’t know get their meaning and word type from Wiktionary (only the word is sent)"><input type="checkbox" id="rsLookup" ${S.settings.rsLookup !== false ? 'checked' : ''}> 🌐 Look up missing words</label>`}
       ${fanfarePicker()}
       <select class="inp" id="rsLevel" style="margin:0;width:auto">${[[0, 'Any level'], [1, '⭐ Easier'], [2, '⭐⭐ Medium'], [3, '⭐⭐⭐ Harder']].map(([v, l]) => `<option value="${v}" ${v === rs.level ? 'selected' : ''}>${l}</option>`).join('')}</select>
       <select class="inp" id="rsLang" style="margin:0;width:auto">${Object.entries(RS_LANGS).map(([k, n]) => `<option value="${k}" ${k === rs.lang ? 'selected' : ''}>Build in ${n}</option>`).join('')}</select>
@@ -342,7 +340,7 @@ views.realsent = () => {
       <span class="muted small">${rs.mine.swapped.length === 1 ? 'One of your cards has' : `${rs.mine.swapped.length} of your cards have`} the example sentence and its translation the wrong way round (the English is in the example). They’re used the right way round here; this swaps them back on the card${rs.mine.swapped.length === 1 ? '' : 's'}.</span></div>` : ''}
     ${rsPosPicker()}
     ${bldReportBtn(rs.lang)}
-    <p class="muted small" style="text-align:center;margin-top:14px">Real sentences from <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> (CC BY 2.0 FR)${rs.lang === 'es' ? ' and the <a href="https://zenodo.org/records/13936988" target="_blank" rel="noopener">Spanish Short Sentences</a> set (CC BY 4.0)' : ''}, plus your own cards’ example sentences.${S.settings.rsLookup !== false ? ' Meanings of words we didn’t know come from <a href="https://en.wiktionary.org" target="_blank" rel="noopener">Wiktionary</a> (CC BY-SA 4.0).' : ''}${ja ? ' Japanese word breaks come from Tatoeba’s word index.' : ''}</p>`;
+    <p class="muted small" style="text-align:center;margin-top:14px">Real sentences from <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> (CC BY 2.0 FR)${rs.lang === 'es' || rs.lang === 'en' && RS_DATA.en.from === 'es' ? ' and the <a href="https://zenodo.org/records/13936988" target="_blank" rel="noopener">Spanish Short Sentences</a> set (CC BY 4.0)' : ''}, plus your own cards’ example sentences.${S.settings.rsLookup !== false && rs.lang !== 'en' ? ' Meanings of words we didn’t know come from <a href="https://en.wiktionary.org" target="_blank" rel="noopener">Wiktionary</a> (CC BY-SA 4.0).' : ''}${ja ? ' Japanese word breaks come from Tatoeba’s word index.' : ''}</p>`;
 };
 const rsAfterPlace = () => { rs.gap = null; rs.msg = null; rs.bad = -1; rs.hint = -1; if (rsComplete()) return rsCheck(); render(); };
 Object.assign(actions, {
@@ -419,7 +417,7 @@ Object.assign(actions, {
 document.addEventListener('change', e => {
   if (view.name !== 'realsent' || !rs) return;
   if (e.target.id === 'rsLevel') { rs.level = S.settings.rsLevel = +e.target.value; save(); rs.seen.clear(); rsRound(); render(); }
-  if (e.target.id === 'rsLang') startRealSentences(rs.deckId, e.target.value);
+  if (e.target.id === 'rsLang') { const d = deckById(rs.deckId); if (d) { d.buildLang = e.target.value; save(); } startRealSentences(rs.deckId, e.target.value); }
   if (e.target.id === 'rsMeanings') { S.settings.bldMeanings = e.target.checked; save(); render(); }
 });
 /* (the old "Build your own" tab is gone: real sentences are the Sentence Builder now) */

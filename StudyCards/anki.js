@@ -278,7 +278,7 @@ function detectCsvSep(text) { const l = text.split(/\r?\n/).find(x => x.trim()) 
 function importSummary(res, fileName, targetDeck) {
   const total = res.decks.reduce((a, d) => a + d.cards.length, 0), anyProgress = res.decks.some(d => d.cards.some(c => c.progress));
   const blanks = res.decks.reduce((a, d) => a + d.cards.filter(c => !String(c.back || '').trim()).length, 0);
-  const last = S.decks.at(-1) || { frontLang: 'es-ES', backLang: 'en-US' };
+  const last = S.decks.at(-1) || newDeckLangs();
   const existing = n => S.decks.find(d => d.name.toLowerCase() === n.toLowerCase());
   openDialog({
     title: `Import “${fileName}”`, ok: `Import ${total} card${total === 1 ? '' : 's'}`, wide: true,

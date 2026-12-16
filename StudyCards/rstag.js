@@ -355,7 +355,7 @@ async function rsWikiLookup(word, lang) {
   const v = type || gloss ? [type, gloss] : 0; st[key] = v; rsWikiSave(); return v;
 }
 async function rsFillMissing() {
-  if (!rsWikiOn() || !rs?.chips) return;
+  if (!rsWikiOn() || !rs?.chips || rs.lang === 'en') return;   // Wiktionary explains in English: no use when that is what you're learning
   const round = rs.s, need = rs.chips.filter(c => !c.gloss || !c.type); if (!need.length) return;
   let changed = false;
   for (const c of need) {

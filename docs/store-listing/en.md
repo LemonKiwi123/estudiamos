@@ -1,4 +1,4 @@
-# Microsoft Store page in English (1.18.0)
+# Microsoft Store page in English (1.19.0)
 
 ## Description
 
@@ -21,7 +21,7 @@ Connect your phone over your own Wi-Fi and pick up where you left off. Your deck
 FOR ANY SUBJECT
 Spanish, French, Japanese, biology, history… If it fits on a card, you can study it.
 
-Menus are in English. Say it! needs an internet connection.
+Menus are in English or Spanish. Most games are in English. Say it! needs an internet connection.
 
 ## Short description
 
@@ -29,13 +29,10 @@ Flashcards, quizzes and games for learning languages with your own words. Free, 
 
 ## What's new in this version
 
-• A new, simpler layout with four sections: Today, Decks, Games and More.
-• Pick the app's color: blue, orange or red.
-• Cards and buttons are easier to read, in dark mode too.
-• A slower voice on phones, with its own setting.
-• Several fixes.
-
-Prefer the old layout? You can switch back in Settings › Computer layout.
+• The menus, buttons and messages now come in Spanish too.
+• New users pick their languages first and start with ready-made decks for them.
+• Learn English from Spanish: a ready-made deck, about 4,500 real sentences and English word card packs.
+• New setting: What you're learning.
 
 ## Features (one per line)
 

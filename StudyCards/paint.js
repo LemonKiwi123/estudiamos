@@ -504,7 +504,7 @@ document.addEventListener('click', async e => {
       const small = document.createElement('canvas'), sc = Math.min(1, 900 / PN_W); small.width = PN_W * sc; small.height = PN_H * sc; small.getContext('2d').drawImage(pn.cv, 0, 0, small.width, small.height);
       const blob = await new Promise(r => small.toBlob(r, 'image/jpeg', 0.88)); let id; try { id = await putMedia(blob); } catch { toast('Pictures can’t be saved here'); return; }
       const [d] = artMakeDeck('My drawings', [[`Drawing ${new Date().toLocaleDateString()} ${Date.now() % 1000}`, title.trim() || 'My drawing', { frontHtml: `<img data-mid="${id}" alt="">` }]]); toast(`📇 Added to “${d.name}”`); return; }
-    case 'help': return openDialog({ title: '❓ Sketchpad tools', ok: 'Got it', wide: true, onOk: () => {}, body: `<ul class="small" style="margin:0;padding-left:18px;line-height:1.7">
+    case 'help': return openDialog({ title: '❓ Sketchpad tools', ok: 'Got it!', wide: true, onOk: () => {}, body: `<ul class="small" style="margin:0;padding-left:18px;line-height:1.7">
       <li><b>Front and back colors:</b> left-click a color for the front color, right-click for the back color. Drawing with the right mouse button uses the back color.</li>
       <li><b>Shapes:</b> drag to draw. Hold <b>Shift</b> for a perfect square or circle. The box under the tools picks outline, outline + fill (with the back color), or fill only, and the line width.</li>
       <li><b>Curve:</b> drag a line, then drag again to bend it. <b>Polygon:</b> click each corner; click the first corner or double-click to finish.</li>

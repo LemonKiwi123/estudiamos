@@ -95,7 +95,7 @@ views.quickStart = () => {
     <div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d.id}">${esc(d.name)}</a> / Quick review</div>
     <div class="flash" style="min-height:0;gap:14px">
       <div style="font-size:40px">⚡</div>
-      <div class="word sm">Quick review</div>
+      <div class="word sm ui">Quick review</div>
       <p class="muted" style="margin:0;max-width:520px">Go through every card and answer <b>Not quite</b> or <b>Got it</b>.
         Cards you don’t know yet come back in new rounds until you’ve got them all. Quick review doesn’t change your study schedule.</p>
       ${friendTip('rabbit', 'quick', null, { compact: true })}
@@ -130,7 +130,7 @@ views.quick = () => {
     const left = qrPool(d.id).filter(x => x.fr === 'nq');
     return `${top}<div class="flash" style="min-height:0">
       <div style="font-size:36px">💪</div>
-      <div class="word sm">Round ${qr.round} done</div>
+      <div class="word sm ui">Round ${qr.round} done</div>
       <p class="muted" style="margin:0">${k.got} of ${k.total} cards are marked Got it. ${left.length} still to learn.</p>
       <button type="button" class="btn primary big" data-act="qrNext">Continue with ${left.length} card${left.length === 1 ? '' : 's'} <kbd style="background:transparent;color:inherit;border-color:currentColor;opacity:.7">Enter</kbd></button>
     </div>
@@ -161,7 +161,7 @@ views.quickDone = () => {
     <div class="crumbs"><a data-act="home">Decks</a> / <a data-act="openDeck" data-id="${d.id}">${esc(d.name)}</a> / Quick review</div>
     <div class="flash" style="min-height:0">
       ${mascot(120, 'party')}
-      <div class="word sm">You’ve got all ${k.total} cards!</div>
+      <div class="word sm ui">You’ve got all ${k.total} cards!</div>
       ${friendTip('rabbit', 'done', null, { compact: true })}
       <p class="muted" style="margin:0">${qr && qr.deckId === d.id ? `Finished in ${qr.rounds} round${qr.rounds === 1 ? '' : 's'}${mins ? ` · about ${mins} min` : ''}.` : 'Every card in this deck is marked Got it.'}</p>
       ${qrBar(k)}

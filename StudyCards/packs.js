@@ -182,8 +182,8 @@ function packState() {
   if (p.charges == null) { p.charges = 1; p.lastCharge = Date.now(); p.meter = PACK_COST; }   // a free first pack to start
   p.collection ||= {}; p.opened ??= 0; p.day ||= { date: dateKey(), count: 0 };
   if (!p.lang) {
-    const counts = {}; S.decks.forEach(d => { const k = (d.frontLang || '').split('-')[0]; if (LANG_COL[k]) counts[k] = (counts[k] || 0) + cardsOf(d.id).length; });
-    p.lang = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'es';
+    const counts = {}; S.decks.forEach(d => { const k = (d.frontLang || '').split('-')[0]; if (LANG_COL[k] && (k !== 'en' || uiLang() !== 'en')) counts[k] = (counts[k] || 0) + cardsOf(d.id).length; });
+    p.lang = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || learnBases().find(l => LANG_COL[l]) || (uiLang() === 'es' ? 'en' : 'es');
   }
   if (p.day.date !== dateKey()) p.day = { date: dateKey(), count: 0 };
   // charge a pack every 12 hours (store up to 2)
@@ -232,7 +232,7 @@ let packOpen = null;
 function wordCardHtml(id, lang, { size = 'md', back = false, missing = false, copies = 0, isNew = false } = {}) {
   const c = cardById(id); if (!c) return '';
   if (back) return `<div class="wcard back ${size}"><div class="wc-back-inner">${mascot(size === 'lg' ? 90 : 56)}<b>Estudiamos</b></div></div>`;
-  const [, emoji, en, theme, rar] = c, R = RARITY[rar], bg = THEME_BG[theme] || THEME_BG.colors, w = cardWord(c, lang);
+  const [, emoji, , theme, rar] = c, en = cardMeaning(c, lang), R = RARITY[rar], bg = THEME_BG[theme] || THEME_BG.colors, w = cardWord(c, lang);
   if (missing) return `<div class="wcard missing ${size}" title="Not collected yet"><div class="wc-num">#${String(id).padStart(3, '0')}</div><div class="wc-art"><span style="filter:brightness(0) opacity(.18)">${emoji}</span></div><div class="wc-word">???</div><div class="wc-stars" style="color:${R.color}">${'★'.repeat(R.stars)}</div></div>`;
   const shiny = copies >= SHINY_AT;
   return `<div class="wcard ${size} r-${rar} ${shiny ? 'shiny' : ''}" style="--rc:${R.color}" data-card="${id}">
@@ -375,12 +375,12 @@ function cardDetail(id, lang) {
 function addCollectionDeck(lang) {
   const L = PACK_LANGS.find(l => l[0] === lang), name = `🎴 Collection: ${L[1]}`;
   let d = S.decks.find(x => x.name === name);
-  if (!d) { d = { id: uid(), name, frontLang: L[2], backLang: 'en-US', newPerDay: 20, direction: 'front', created: Date.now() }; S.decks.push(d); }
+  if (!d) { d = { id: uid(), name, frontLang: L[2], backLang: lang === 'en' ? PACK_LANGS.find(l => l[0] === (LANG_COL[enKnown()] ? enKnown() : 'es'))[2] : 'en-US', newPerDay: 20, direction: 'front', created: Date.now() }; S.decks.push(d); }
   const have = new Set(cardsOf(d.id).map(c => c.front + '\u0000' + c.back));
   let added = 0;
   for (const id of Object.keys(collected(lang)).map(Number)) {
-    const c = cardById(id); if (!c) continue; const w = cardWord(c, lang); if (have.has(w.word + '\u0000' + c[2])) continue;
-    S.cards.push(newCard(d.id, w.word, c[2], `${c[1]}${w.reading ? ' · ' + w.reading : ''}`)); added++;
+    const c = cardById(id); if (!c) continue; const w = cardWord(c, lang), mean = cardMeaning(c, lang); if (have.has(w.word + '\u0000' + mean)) continue;
+    S.cards.push(newCard(d.id, w.word, mean, `${c[1]}${w.reading ? ' · ' + w.reading : ''}`)); added++;
   }
   save(); toast(added ? `Added ${added} word${added === 1 ? '' : 's'} to “${name}”` : 'All your collected words are already in that deck');
   go({ name: 'deck', deckId: d.id });
