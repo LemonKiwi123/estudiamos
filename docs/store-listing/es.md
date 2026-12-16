@@ -1,6 +1,6 @@
 # Ficha de Microsoft Store en español
 
-Partner Center: Store listings › Add/remove languages › Spanish (Spain) y Spanish (Mexico). El mismo texto sirve para los dos.
+Partner Center: Store listings › Add/remove languages › Spanish (sin país: sirve para todos los países).
 
 ## Descripción
 
@@ -60,7 +60,7 @@ aprender inglés
 vocabulario
 flashcards
 repetición espaciada
-Anki
+fichas
 
 ## Capturas, en este orden (docs/screenshots/store-es)
 

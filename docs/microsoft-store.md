@@ -36,7 +36,7 @@ This makes `Releases\Estudiamos-<version>.msix`. Microsoft signs it when you sub
 **Why the app needs `runFullTrust`** (Partner Center asks; paste this):
 > Estudiamos is a desktop app that runs a small local server (bundled Node.js) so the user's phone can sync their own flashcards with their PC over the home network. The launcher starts that server and opens the app window. It needs full trust to run the bundled server and to open the private-network firewall port the user's phone connects to. No data is sent to the developer.
 
-**Store listing:** the text and screenshots for each language are in [store-listing/en.md](store-listing/en.md) (English) and [store-listing/es.md](store-listing/es.md) (Spanish, for Spain and Mexico).
+**Store listing:** the text and screenshots for each language are in [store-listing/en.md](store-listing/en.md) (English) and [store-listing/es.md](store-listing/es.md) (Spanish, for every country).
 
 ## 4. Updates later
 

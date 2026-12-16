@@ -57,7 +57,7 @@ Spanish
 French
 vocabulary
 spaced repetition
-Anki
+study cards
 
 ## Screenshots, in this order (docs/screenshots/store-en)
 
