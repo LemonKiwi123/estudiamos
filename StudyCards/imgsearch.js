@@ -19,7 +19,7 @@ function picHtml() {
     <div class="pic-grid">${PIC.res.map((r, i) => `<button type="button" class="pic-item" data-pic="pick" data-i="${i}" title="${esc(`${r.title || 'Picture'} by ${r.creator || 'unknown'} · ${lic(r)}`)}"><img src="${esc(r.thumbnail)}" alt="${esc(r.title || '')}" loading="lazy"><span>${esc(lic(r))}</span></button>`).join('')}</div>
     ${PIC.busy ? '<p class="muted" style="text-align:center">Searching…</p>' : PIC.err ? `<p class="muted" style="text-align:center">${esc(PIC.err)}</p>` : PIC.q && !PIC.res.length ? '<p class="muted" style="text-align:center">No pictures found. Try a simpler word in English.</p>' : ''}
     ${PIC.more && !PIC.busy ? '<div style="text-align:center"><button type="button" class="btn" data-pic="more">Show more</button></div>' : ''}
-    <p class="muted small" style="margin:8px 0 0">Pictures from <b>Openverse</b> (openverse.org), shared under Creative Commons licenses. The picture’s credit is added to the card’s notes.</p>`;
+    <p class="muted small" style="margin:8px 0 0">Pictures from <b>Openverse</b> (openverse.org), shared under Creative Commons licenses. The picture’s credit is added to the card’s notes. Made using Openverse, but not endorsed or certified by Openverse.</p>`;
 }
 function picDraw() { const d = picDlg(); const y = d.querySelector('.pic-grid')?.scrollTop || 0; d.innerHTML = picHtml(); const g = d.querySelector('.pic-grid'); if (g) g.scrollTop = y; }
 async function picSearch(more) {

@@ -41,7 +41,7 @@ async function skSentPick(d, count = 10, focus, level = focus ? 0 : S.settings.s
     else if (!focus) rest.push(it);
     if (fits.length >= count || (rest.length >= 600 && !words.size)) break;
   }
-  const credit = it => String(it[0]).startsWith('z') ? 'Spanish Short Sentences (Zenodo), CC BY 4.0' : `Tatoeba #${it[0]}, CC BY 2.0 FR`;
+  const credit = it => `Tatoeba #${it[0]}, CC BY 2.0 FR`;
   const real = it => src.flip ? { id: it[0], text: it[2], en: rsPlain(it[1], lang), src: credit(it) } : { id: it[0], text: it[1], en: it[2], src: credit(it) };
   const picked = [...shuffle(mine).slice(0, Math.ceil(count / 2)), ...fits.map(real)].slice(0, count);
   const texts = new Set(picked.map(x => x.text));
@@ -163,7 +163,7 @@ function sksSetup(d) {
       <select class="inp" id="skLevel" aria-label="How hard the sentences are" style="margin:0;width:auto">${[[0, 'Any level'], [1, '⭐ Easier'], [2, '⭐⭐ Medium'], [3, '⭐⭐⭐ Harder']].map(([v, l]) => `<option value="${v}" ${v === lv ? 'selected' : ''}>${l}</option>`).join('')}</select>
       <label class="row" style="gap:6px;font-weight:400"><input type="checkbox" id="skShow" ${skShow() ? 'checked' : ''}> Show me the sentence to read aloud</label></div>
       <p class="muted small" style="margin:4px 0 0">${skShow() ? 'You see the sentence and its meaning, and read it out loud.' : 'You only see the meaning and say the sentence from memory. There is often more than one right way to say it; this game listens for one of them, so use 💡 Hint if you get stuck.'}</p>
-      <p class="muted small" style="margin:0">Real sentences written by people, from <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> (CC BY 2.0 FR)${src.data === 'es' ? ' and <a href="https://zenodo.org/records/13936988" target="_blank" rel="noopener">Spanish Short Sentences</a> (CC BY 4.0)' : ''}${src.flip ? '' : ', plus the example sentences on this deck’s cards. Ones with your deck’s words come first'}.</p>` : ''}`;
+      <p class="muted small" style="margin:0">Real sentences written by people, from <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> (CC BY 2.0 FR)${src.flip ? '' : ', plus the example sentences on this deck’s cards. Ones with your deck’s words come first'}.</p>` : ''}`;
 }
 document.addEventListener('change', e => {
   if (view.name !== 'speakgame' || sk) return;

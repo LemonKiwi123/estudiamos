@@ -73,7 +73,7 @@ document.addEventListener('click', e => {
   if (b.dataset.keys === 'cards') {
     const k = KEY_SHEETS[view.ksheet] ? view.ksheet : ((KEYS_FOR_SUBJ[typeof homeSubj === 'function' ? homeSubj() : ''] || Object.keys(KEY_SHEETS))[0]), [name, , groups] = KEY_SHEETS[k], os = st.os || 'win', dn = `${name.replace(/^\S+\s/, '')} shortcuts`;
     const subj = (typeof homeSubj === 'function' && homeSubj()) || (k === 'excel' ? 'other' : 'coding');
-    let d = S.decks.find(x => x.name === dn); if (!d) { d = { id: uid(), created: Date.now(), name: dn, frontLang: 'en-US', backLang: 'en-US', newPerDay: 20, direction: 'front', subject: subj }; S.decks.push(d); }
+    let d = S.decks.find(x => x.name === dn); if (!d) { deckRoom(); d = { id: uid(), created: Date.now(), name: dn, frontLang: 'en-US', backLang: 'en-US', newPerDay: 20, direction: 'front', subject: subj }; S.decks.push(d); }
     const have = new Set(cardsOf(d.id).map(c => c.front)); let n = 0;
     for (const [, list] of groups) for (const [w, a, m] of list) { const keys = os === 'mac' ? m : os === 'both' ? `${a}  (Mac: ${m})` : a; if (keys === '—' || have.has(w)) continue; S.cards.push({ id: uid(), deckId: d.id, front: w, back: keys, notes: '', example: '', exampleTr: '', state: 'new', due: 0, interval: 0, ease: 2.5, reps: 0, lapses: 0, step: 0, created: Date.now() }); n++; }
     save(); toast(n ? `📇 ${n} cards added to “${dn}”` : 'Those cards are already in the deck'); return go({ name: 'deck', deckId: d.id });

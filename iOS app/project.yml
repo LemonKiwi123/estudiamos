@@ -16,6 +16,8 @@ targets:
     sources:
       - Sources
       - Resources/Assets.xcassets
+      - path: Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
       - path: build/www
         type: folder
         buildPhase: resources

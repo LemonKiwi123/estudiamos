@@ -58,7 +58,7 @@ function glWordDialog(k, x) {
 const glDeckOptions = k => `<option value="">Don’t add to a deck</option>${S.decks.filter(d => deckSubject(d) === k).map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}<option value="@new">＋ A new ${esc(subjName(k))} deck</option>`;
 function glToDeck(k, x, deckId, quiet) {
   let d = deckId === '@new' ? null : deckById(deckId);
-  if (!d) { d = { id: uid(), created: Date.now(), name: `${subjName(k)} words`, frontLang: 'en-US', backLang: 'en-US', newPerDay: 20, direction: 'front', subject: k }; S.decks.push(d); }
+  if (!d) { deckRoom(); d = { id: uid(), created: Date.now(), name: `${subjName(k)} words`, frontLang: 'en-US', backLang: 'en-US', newPerDay: 20, direction: 'front', subject: k }; S.decks.push(d); }
   if (cardsOf(d.id).some(c => norm(c.front) === norm(x.term))) { if (!quiet) toast(`“${x.term}” is already in “${d.name}”`); return d; }
   S.cards.push({ id: uid(), deckId: d.id, front: x.term, back: x.def || '—', notes: x.note || '', example: '', exampleTr: '', state: 'new', due: 0, interval: 0, ease: 2.5, reps: 0, lapses: 0, step: 0, created: Date.now() });
   save(); if (!quiet) toast(`📇 Added to “${d.name}”`); return d;

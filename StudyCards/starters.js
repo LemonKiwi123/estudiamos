@@ -28,6 +28,7 @@ function startersHtml() {
 /* make the deck; null when you already have it */
 function starterDeck(k) {
   const s = STARTERS[k]; if (!s || S.decks.some(d => d.name === s.name)) return null;
+  deckRoom();
   const d = { id: uid(), name: s.name, frontLang: s.frontLang, backLang: s.backLang, newPerDay: 20, direction: 'front', created: Date.now() };
   S.decks.push(d);
   for (const [f, b, n, ex, tr] of s.cards) S.cards.push(newCard(d.id, f, b, n || '', ex || '', tr || ''));

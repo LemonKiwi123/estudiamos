@@ -11,3 +11,7 @@ Nobody needs to own a Mac: `.github/workflows/ios.yml` builds it on one of GitHu
 
 To build: on GitHub open **Actions → iPhone test build → Run workflow**. The screenshots and test results are attached to the finished run.
 This build is for the simulated iPhone only. It isn't signed and can't be installed on a real one.
+
+To send the real app to Apple: **Actions → iPhone upload to Apple → Run workflow** (`.github/workflows/ios-upload.yml`).
+It needs an Apple developer membership, the app created in App Store Connect, and the four secrets listed at the top of that file.
+The text for the App Store page is in `docs/app-store`.

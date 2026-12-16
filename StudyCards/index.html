@@ -2762,7 +2762,7 @@ function deckDialog(deck) {
         if (vals.autoExamples && typeof fillMissingExamples === 'function' && cardsOf(deck.id).some(c => !c.example && c.front)) fillMissingExamples(deck);
         else if (vals.posTags && typeof posFill === 'function' && cardsOf(deck.id).some(c => posNeeds(c, deck).length)) posFill(deck);
       }
-      else { const nd = { id: uid(), created: Date.now(), ...vals }; S.decks.push(nd); save(); go({ name: 'deck', deckId: nd.id }); }
+      else { deckRoom(); const nd = { id: uid(), created: Date.now(), ...vals }; S.decks.push(nd); save(); go({ name: 'deck', deckId: nd.id }); }
     },
   });
 }
@@ -3623,7 +3623,7 @@ function render() {
 const actions = {
   home: () => go({ name: 'home' }),
   settings: () => go({ name: 'settings' }),
-  newDeck: () => deckDialog(null),
+  newDeck: () => { deckRoom(); deckDialog(null); },
   clMore: () => clShowMore(),
   openDeck: el => go({ name: 'deck', deckId: el.dataset.id }),
   deckSettings: el => deckDialog(deckById(el.dataset.id)),
@@ -3988,6 +3988,7 @@ document.addEventListener('DOMContentLoaded', () => boot());
 <script src="ui-es.js"></script>
 <script src="ui-es-games.js"></script>
 <script src="learn.js"></script>
+<script src="iphone.js"></script>
 <script src="montage.js"></script>
 <script src="glyphs.js"></script>
 </body>

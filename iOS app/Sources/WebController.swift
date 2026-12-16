@@ -8,6 +8,7 @@ final class WebController: UIViewController, WKNavigationDelegate, WKUIDelegate,
     private var barIsDark = false
     private var saved: [ObjectIdentifier: URL] = [:]
     private let pc = PCLink()
+    private lazy var store = Store { [weak self] full in self?.tell("__estStore", full) }
     private lazy var listener = Listener { [weak self] function, value in self?.tell(function, value) }
 
     /* Runs before the page. Say it! already knows how to talk to the Android app's recognizer, so the iPhone's answers to
@@ -39,6 +40,7 @@ final class WebController: UIViewController, WKNavigationDelegate, WKUIDelegate,
         config.userContentController.add(self, name: "ios")
         pc.host = self
         config.userContentController.addScriptMessageHandler(pc, contentWorld: .page, name: "pc")
+        config.userContentController.addScriptMessageHandler(store, contentWorld: .page, name: "store")
         web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
         web.uiDelegate = self

@@ -1,0 +1,55 @@
+# Builds the real iPhone app and sends it to App Store Connect (TestFlight). Nothing goes on sale: that is a separate step on Apple's website.
+# Runs only when someone presses "Run workflow". Needs four secrets (Settings > Secrets and variables > Actions):
+#   APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_ISSUER_ID, and APPLE_KEY_P8 (the whole text of the AuthKey_....p8 file)
+name: iPhone upload to Apple
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: ios-upload
+jobs:
+  upload:
+    runs-on: macos-26-intel
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the secrets are there
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          ISSUER: ${{ secrets.APPLE_ISSUER_ID }}
+          P8: ${{ secrets.APPLE_KEY_P8 }}
+        run: |
+          ok=1
+          [ -n "$TEAM" ] || { echo "::error::The secret APPLE_TEAM_ID is missing"; ok=0; }
+          [ -n "$KEY_ID" ] || { echo "::error::The secret APPLE_KEY_ID is missing"; ok=0; }
+          [ -n "$ISSUER" ] || { echo "::error::The secret APPLE_ISSUER_ID is missing"; ok=0; }
+          [ -n "$P8" ] || { echo "::error::The secret APPLE_KEY_P8 is missing"; ok=0; }
+          [ $ok = 1 ]
+      - name: Get the app files ready
+        run: |
+          which xcodegen || brew install xcodegen
+          node "iOS app/prepare.js"
+          cd "iOS app" && xcodegen generate
+      - name: Build
+        working-directory: iOS app
+        run: |
+          xcodebuild -version
+          # signed in the next step, when it is exported: signing here would ask for a registered iPhone
+          if ! xcodebuild -project Estudiamos.xcodeproj -scheme Estudiamos -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -archivePath build/Estudiamos.xcarchive CODE_SIGNING_ALLOWED=NO archive > build/archive.log 2>&1; then
+            grep -E "error:" build/archive.log | sort -u | head -40; tail -30 build/archive.log; exit 1
+          fi
+      - name: Sign and send to Apple
+        working-directory: iOS app
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          ISSUER: ${{ secrets.APPLE_ISSUER_ID }}
+          P8: ${{ secrets.APPLE_KEY_P8 }}
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$KEY"' EXIT
+          (umask 077; printf '%s\n' "$P8" > "$KEY")
+          plutil -replace teamID -string "$TEAM" ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/Estudiamos.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"

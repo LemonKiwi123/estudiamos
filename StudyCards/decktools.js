@@ -19,6 +19,7 @@ function duplicateDeckDialog(d) {
       <p class="muted small" style="margin:0">The original deck isn’t changed. Pictures and sounds are shared, not copied twice.</p>`,
     onOk: f => {
       const name = f.name.value.trim() || `${d.name} (copy)`, keep = f.prog.value === 'keep';
+      deckRoom();
       const copy = { ...dtDeckCopy(d), id: uid(), name, created: Date.now() }; delete copy.merged;
       const cards = cardsOf(d.id).map(c => { const x = { ...dtDeckCopy(c), id: uid(), deckId: copy.id, created: Date.now() }; delete x.mergedFrom; delete x.mergedPath; if (!keep) { Object.assign(x, DT_PROGRESS); delete x.frozen; } return x; });
       S.decks.splice(S.decks.indexOf(d) + 1, 0, copy); S.cards.push(...cards); save();
@@ -126,6 +127,7 @@ function deckFromSelDialog(d) {
       <p class="muted small" style="margin:0">Only the cards you selected are copied. “${esc(d.name)}” isn’t changed.</p>`,
     onOk: f => {
       const name = f.name.value.trim() || `${d.name} · ${label}`, keep = f.prog.value === 'keep';
+      deckRoom();
       const copy = { ...dtDeckCopy(d), id: uid(), name, created: Date.now() }; delete copy.merged;
       const made = cards.map(c => { const x = { ...dtDeckCopy(c), id: uid(), deckId: copy.id, created: Date.now() }; delete x.mergedFrom; delete x.mergedPath; if (!keep) { Object.assign(x, DT_PROGRESS); delete x.frozen; } return x; });
       S.decks.splice(S.decks.indexOf(d) + 1, 0, copy); S.cards.push(...made); bulkSel.clear(); save();

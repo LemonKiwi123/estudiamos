@@ -2,7 +2,8 @@ Estudiamos
 Copyright (c) 2026 LemonKiwi123. All rights reserved.
 
 You may download, install and use the Estudiamos app for free, for your own
-personal learning and in your classroom.
+personal learning and in your classroom. The iPhone and iPad app is free to
+try; its full version is a one-time purchase in the App Store.
 
 You may not copy, modify, redistribute, sell, or reuse the source code or
 artwork, in whole or in part, without written permission from the author.
@@ -32,12 +33,6 @@ Language data shipped with the app
     Used in StudyCards/data/real-*.json. Changes: sentences were selected,
     paired with a translation and given a level. Each one keeps its Tatoeba
     number; its authors are listed at https://tatoeba.org/sentences/show/NUMBER
-  - Spanish Short Sentences, Busto-Castineira et al.
-    (https://zenodo.org/records/13936988),
-    Creative Commons Attribution 4.0 (CC BY 4.0):
-    https://creativecommons.org/licenses/by/4.0/
-    Used in StudyCards/data/real-es.json (items whose number starts with "z").
-    Changes: sentences were selected, and Estudiamos added the English.
 
 Looked up online while you use the app
   - Wiktionary (https://en.wiktionary.org), word types, meanings and

@@ -41,7 +41,7 @@ function learnSave(keys, addDecks) {
   if (addDecks) {
     const seedDeck = first ? learnSeed() : null;
     if (seedDeck && !keys.some(k => STARTERS[k]?.name === seedDeck.name)) { S.cards = S.cards.filter(c => c.deckId !== seedDeck.id); S.decks = S.decks.filter(d => d !== seedDeck); }
-    for (const k of keys) if (STARTERS[k] && !old.includes(k)) { const d = starterDeck(k); if (d) made.push(d); }
+    for (const k of keys) if (STARTERS[k] && !old.includes(k) && deckSpace() > 0) { const d = starterDeck(k); if (d) made.push(d); }
   }
   save(); render();
   return made;

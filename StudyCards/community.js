@@ -63,7 +63,6 @@ views.coffee = () => {
 const CM_CREDITS = [
   ['CC-CEDICT', 'https://cc-cedict.org', 'Chinese pinyin, word list and word meanings (selected and shortened)', 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'],
   ['Tatoeba', 'https://tatoeba.org', 'Real example sentences and their translations, in every language', 'CC BY 2.0 FR', 'https://creativecommons.org/licenses/by/2.0/fr/'],
-  ['Spanish Short Sentences', 'https://zenodo.org/records/13936988', 'Some of the Spanish sentences, by Busto-Castiñeira et al. (English added by Estudiamos)', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['Wiktionary', 'https://en.wiktionary.org', 'Word types, meanings and translations looked up online', 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'],
   ['Openverse', 'https://openverse.org', 'Free pictures for cards; each picture’s own credit is added to the card', 'Creative Commons', 'https://creativecommons.org/licenses/'],
   ['Natural Earth', 'https://www.naturalearthdata.com', 'World map. US states are from the US Census Bureau', 'Public domain', ''],
@@ -81,8 +80,8 @@ views.credits = () => {
     <section class="panel"><details><summary style="cursor:pointer"><b>Full license</b></summary><pre id="cmLicense" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;margin:12px 0 0">Loading…</pre></details></section>`;
 };
 /* the row of links shown at the bottom of Home and Settings */
-function cmLinksHtml() {
-  return `<div class="cm-links"><a data-act="feedback">💬 Feedback</a><span aria-hidden="true">·</span><a data-act="reviews">⭐ Reviews</a><span aria-hidden="true">·</span><a data-act="coffee">☕ Buy me a coffee</a><span aria-hidden="true">·</span><a data-act="credits">📄 Credits</a></div>`;
+function cmLinksHtml() {   // no donation link in the iPhone app: Apple wants tips to go through its own payments
+  return `<div class="cm-links"><a data-act="feedback">💬 Feedback</a><span aria-hidden="true">·</span><a data-act="reviews">⭐ Reviews</a><span aria-hidden="true">·</span>${window.IosApp ? '' : '<a data-act="coffee">☕ Buy me a coffee</a><span aria-hidden="true">·</span>'}<a data-act="credits">📄 Credits</a></div>`;
 }
 Object.assign(actions, {
   feedback: () => go({ name: 'feedback' }),

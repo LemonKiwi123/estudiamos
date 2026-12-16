@@ -48,8 +48,12 @@ export ESTUDIAR_PORT=5199 ESTUDIAR_DATA="$PWD/results/pcdata" ESTUDIAR_SHORTCUTS
 mkdir -p "$ESTUDIAR_DATA" "$ESTUDIAR_SHORTCUTS"
 node StudyCards/server.js > results/pc-server.log 2>&1 &
 SERVER=$!
-sleep 3
-code() { curl -s -X POST -H 'Content-Type: application/json' -d '{}' http://localhost:5199/api/pair/code | python3 -c 'import json, sys; print(json.load(sys.stdin)["code"])'; }
+for _ in $(seq 60); do curl -sf http://localhost:5199/api/ping > /dev/null && break; sleep 1; done      # GitHub's Macs can be slow
+curl -sf http://localhost:5199/api/ping > /dev/null || { echo "The test server didn't start:"; cat results/pc-server.log; }
+code() {
+  local answer; answer=$(curl -s -X POST -H 'Content-Type: application/json' -d '{}' http://localhost:5199/api/pair/code) || true
+  echo "$answer" | python3 -c 'import json, sys; print(json.load(sys.stdin)["code"])' || echo "No pairing code. The server said: $answer" >&2
+}
 part() { run "$2" 90; cp "$DOCS/test.json" "results/pc-$1.json" || echo '{"error":"no answer"}' > "results/pc-$1.json"; echo "pc $1: $(tr -d '\n' < "results/pc-$1.json")"; }
 READY="const wait = ms => new Promise(r => setTimeout(r, ms)), until = async f => { for (let i = 0; i < 120; i++) { if (await f()) return true; await wait(250); } return false; };
   await until(() => !document.documentElement.classList.contains('booting') && window.currentProfileId && window.idbReady);"
@@ -107,7 +111,7 @@ shot 4-quiz "go({ name: 'quizSetup', deckId: S.decks[0].id })"
 shot 5-games "go({ name: 'games', deckId: S.decks[0].id })"
 shot 6-stats "go({ name: 'speakstats', kind: 'all' })"
 shot 7-settings "go({ name: 'settings' })"
-run "const wait = ms => new Promise(r => setTimeout(r, ms)); await wait(5000); document.querySelectorAll('dialog[open]').forEach(d => d.close()); go({ name: 'settings' }); await wait(500); syncAppConnect(); await wait(800); return { ok: true };" 40
+run "const wait = ms => new Promise(r => setTimeout(r, ms)); await wait(5000); document.querySelectorAll('dialog[open]').forEach(d => d.close()); go({ name: 'settings' }); await wait(500); UL.full = true; syncAppConnect(); await wait(800); return { ok: true };" 40
 sleep 1
 xcrun simctl io "$PHONE" screenshot results/7-connect-pc.png
 shot 8-credits "go({ name: 'credits' })"

@@ -301,6 +301,7 @@ function importSummary(res, fileName, targetDeck) {
     onOk: f => {
       const toTr = [];
       let added = 0, dup = 0, decksMade = 0;
+      if (!targetDeck) deckRoom(new Set(res.decks.filter((src, i) => f['deck' + i].checked && !existing(src.name)).map(src => src.name)).size);
       res.decks.forEach((src, i) => {
         if (!f['deck' + i].checked) return;
         let deck = targetDeck || existing(src.name);

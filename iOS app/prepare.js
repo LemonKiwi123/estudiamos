@@ -14,6 +14,18 @@ if (missing.length) { console.error('Listed in sw.js but not found: ' + missing.
 for (const f of new Set([...list, ...walk(path.join(APP, 'lib')).map(f => path.relative(APP, f).split(path.sep).join('/'))])) {
   const to = path.join(WWW, f); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(path.join(APP, f), to);
 }
+// Creative Commons data can't have copy protection, so it isn't put inside the App Store's file: the app downloads it (iphone.js)
+for (const f of fs.readdirSync(path.join(WWW, 'data'))) if (/^(real-|zh-words)/.test(f)) fs.rmSync(path.join(WWW, 'data', f));
+const zh = JSON.parse(fs.readFileSync(path.join(APP, 'data', 'zh-words.json'), 'utf8'));
+const empty = (file, start, end, want) => {
+  const p = path.join(WWW, file), s = fs.readFileSync(p, 'utf8'), a = s.indexOf(start) + start.length, b = s.indexOf(end, a);
+  if (a < start.length || s.slice(a, b).replace(/\r/g, '') !== want) { console.error(`${file} and data/zh-words.json don't have the same words (${start}): update zh-words.json`); process.exit(1); }
+  fs.writeFileSync(p, s.slice(0, a) + s.slice(b));
+};
+empty('zh-pinyin.js', 'ZH_PY_CHAR = new Map("', '"', zh.char);
+empty('zh-pinyin.js', 'ZH_PY_WORD = new Map("', '"', zh.word);
+empty('zh-pinyin.js', 'ZH_VOCAB_LIST = "', '"', zh.vocab);
+empty('rsdict-zh.js', 'RS_DICT_SRC.zh = `', '`', zh.dict);
 fs.writeFileSync(path.join(OUT, 'version.xcconfig'), `MARKETING_VERSION = ${version}\nCURRENT_PROJECT_VERSION = ${process.env.GITHUB_RUN_NUMBER || 1}\n`);
 console.log(`Estudiamos ${version}: ${walk(WWW).length} app files`);
 

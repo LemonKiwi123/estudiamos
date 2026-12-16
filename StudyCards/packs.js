@@ -375,7 +375,7 @@ function cardDetail(id, lang) {
 function addCollectionDeck(lang) {
   const L = PACK_LANGS.find(l => l[0] === lang), name = `🎴 Collection: ${L[1]}`;
   let d = S.decks.find(x => x.name === name);
-  if (!d) { d = { id: uid(), name, frontLang: L[2], backLang: lang === 'en' ? PACK_LANGS.find(l => l[0] === (LANG_COL[enKnown()] ? enKnown() : 'es'))[2] : 'en-US', newPerDay: 20, direction: 'front', created: Date.now() }; S.decks.push(d); }
+  if (!d) { deckRoom(); d = { id: uid(), name, frontLang: L[2], backLang: lang === 'en' ? PACK_LANGS.find(l => l[0] === (LANG_COL[enKnown()] ? enKnown() : 'es'))[2] : 'en-US', newPerDay: 20, direction: 'front', created: Date.now() }; S.decks.push(d); }
   const have = new Set(cardsOf(d.id).map(c => c.front + '\u0000' + c.back));
   let added = 0;
   for (const id of Object.keys(collected(lang)).map(Number)) {

@@ -4,8 +4,6 @@
    You see the English; the words of the real sentence are shuffled below; put them back in order.
    Sentences come first from your own cards (their example sentences), then from the built-in sets in data/real-<lang>.json:
      - Tatoeba (tatoeba.org), CC BY 2.0 FR: real sentences with translations checked by its community
-     - Spanish Short Sentences (Busto-Castiñeira et al., Zenodo record 13936988), CC BY 4.0: only its natural word-order
-       sentences; their English is ours.
    Sentences that use your deck's words come up more often. */
 const RS_LANGS = { es: 'Spanish', fr: 'French', ja: 'Japanese' };
 const RS_DATA = {};   // lang -> { items, lower: Set of words seen in lowercase }
@@ -104,7 +102,7 @@ async function startRealSentences(deckId, lang, focus) {
   rs = { deckId, lang, level: S.settings.rsLevel || 0, score: 0, streak: 0, loading: true, seen: new Set(), err: '', focus: focus ? new Set(focus) : null,
     weak: new Set(typeof spOften === 'function' ? spOften(lang, 30, 'builder') : []) };   // 📊 words that keep tripping you up come up more
   go({ name: 'realsent', deckId });
-  try { await (lang === 'en' ? enLoad(enKnown(d)) : rsLoad(lang)); } catch { rs.err = 'Couldn’t load the sentences. Check your connection to the Estudiamos PC and try again.'; }
+  try { await (lang === 'en' ? enLoad(enKnown(d)) : rsLoad(lang)); } catch { rs.err = window.IosApp ? 'These sentences are downloaded once, the first time you use a language. Connect to the internet and try again.' : 'Couldn’t load the sentences. Check your connection to the Estudiamos PC and try again.'; }
   rs.loading = false; rs.mine = rsFromCards(deckId, lang);
   // words from your deck: sentences that use them come up more often
   rs.pref = new Set(); for (const c of cardsOf(deckId)) for (const side of [c.front, c.back]) for (const w of String(side || '').toLowerCase().split(/[^\p{L}]+/u)) if (w.length > 1) rs.pref.add(w);
@@ -138,7 +136,7 @@ function rsPick() {
   return rsItem(best, D);
 }
 const rsItem = (best, D) => ({ id: best[0], text: best[1], en: best[2], level: best[3],
-  src: String(best[0]).startsWith('z') ? D.credit.zenodo : `Tatoeba #${best[0]} (tatoeba.org, CC BY 2.0 FR)` });
+  src: `Tatoeba #${best[0]} (tatoeba.org, CC BY 2.0 FR)` });
 /* 📊 your first check of a sentence: each word you had to place is right or not. A word you got a 💡 hint for counts as missed */
 function rsRecord(built) {
   if (rs.recorded || typeof gsSave !== 'function') return; rs.recorded = true;
@@ -340,7 +338,7 @@ views.realsent = () => {
       <span class="muted small">${rs.mine.swapped.length === 1 ? 'One of your cards has' : `${rs.mine.swapped.length} of your cards have`} the example sentence and its translation the wrong way round (the English is in the example). They’re used the right way round here; this swaps them back on the card${rs.mine.swapped.length === 1 ? '' : 's'}.</span></div>` : ''}
     ${rsPosPicker()}
     ${bldReportBtn(rs.lang)}
-    <p class="muted small" style="text-align:center;margin-top:14px">Real sentences from <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> (CC BY 2.0 FR)${rs.lang === 'es' || rs.lang === 'en' && RS_DATA.en.from === 'es' ? ' and the <a href="https://zenodo.org/records/13936988" target="_blank" rel="noopener">Spanish Short Sentences</a> set (CC BY 4.0)' : ''}, plus your own cards’ example sentences.${S.settings.rsLookup !== false && rs.lang !== 'en' ? ' Meanings of words we didn’t know come from <a href="https://en.wiktionary.org" target="_blank" rel="noopener">Wiktionary</a> (CC BY-SA 4.0).' : ''}${ja ? ' Japanese word breaks come from Tatoeba’s word index.' : ''}</p>`;
+    <p class="muted small" style="text-align:center;margin-top:14px">Real sentences from <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> (CC BY 2.0 FR), plus your own cards’ example sentences.${S.settings.rsLookup !== false && rs.lang !== 'en' ? ' Meanings of words we didn’t know come from <a href="https://en.wiktionary.org" target="_blank" rel="noopener">Wiktionary</a> (CC BY-SA 4.0).' : ''}${ja ? ' Japanese word breaks come from Tatoeba’s word index.' : ''}</p>`;
 };
 const rsAfterPlace = () => { rs.gap = null; rs.msg = null; rs.bad = -1; rs.hint = -1; if (rsComplete()) return rsCheck(); render(); };
 Object.assign(actions, {

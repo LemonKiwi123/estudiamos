@@ -306,7 +306,7 @@ views.science = () => {
 };
 function sciMakeDeck(name, rows) {
   let d = S.decks.find(x => x.name === name);
-  if (!d) { d = { id: uid(), created: Date.now(), name, frontLang: 'en-US', backLang: 'en-US', newPerDay: 20, direction: 'front', subject: 'science' }; S.decks.push(d); }
+  if (!d) { deckRoom(); d = { id: uid(), created: Date.now(), name, frontLang: 'en-US', backLang: 'en-US', newPerDay: 20, direction: 'front', subject: 'science' }; S.decks.push(d); }
   const have = new Set(cardsOf(d.id).map(c => c.front)); let n = 0;
   for (const [f, b, note] of rows) if (!have.has(f)) { S.cards.push({ id: uid(), deckId: d.id, front: f, back: b, notes: note || '', example: '', exampleTr: '', state: 'new', due: 0, interval: 0, ease: 2.5, reps: 0, lapses: 0, step: 0, created: Date.now() }); n++; }
   save(); toast(n ? `📇 ${n} card${n === 1 ? '' : 's'} added to “${name}”` : 'Those cards are already in the deck'); go({ name: 'deck', deckId: d.id });

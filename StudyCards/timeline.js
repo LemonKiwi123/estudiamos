@@ -135,7 +135,7 @@ function tlEditDialog(t) {
 function tlMakeCards(t) {
   const ev = tlSorted(t), name = `${t.name} (timeline)`;
   let d = S.decks.find(x => x.name === name && x.fromTimeline === t.id);
-  if (!d) { d = { id: uid(), created: Date.now(), name, frontLang: 'en-US', backLang: 'en-US', newPerDay: 20, direction: 'front', subject: t.subject, fromTimeline: t.id }; S.decks.push(d); }
+  if (!d) { deckRoom(); d = { id: uid(), created: Date.now(), name, frontLang: 'en-US', backLang: 'en-US', newPerDay: 20, direction: 'front', subject: t.subject, fromTimeline: t.id }; S.decks.push(d); }
   const have = new Set(cardsOf(d.id).map(c => c.front)); let n = 0;
   for (const e of ev) if (!have.has(e.title)) { S.cards.push({ id: uid(), deckId: d.id, front: e.title, back: tlDate(e), notes: e.note || '', example: '', exampleTr: '', state: 'new', due: 0, interval: 0, ease: 2.5, reps: 0, lapses: 0, step: 0, created: Date.now() }); n++; }
   save(); toast(n ? `📇 ${n} card${n === 1 ? '' : 's'} added to “${d.name}”` : 'Those cards are already in the deck'); go({ name: 'deck', deckId: d.id });

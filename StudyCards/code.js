@@ -250,7 +250,7 @@ document.addEventListener('click', e => {
       if (cq.given === cq.x[3]) { st.right++; st.streak++; st.best = Math.max(st.best, st.streak); if (typeof rightSound === 'function') rightSound(); if (typeof addPoints === 'function') addPoints(cq.x[1]); } else { st.streak = 0; if (typeof sdSound === 'function') sdSound('wrong'); } break; }
     case 'sheet': c.sheet = k; c.sheetQ = ''; break;
     case 'sheetCards': { const key = SHEETS[c.sheet] ? c.sheet : 'js', [name, rows] = SHEETS[key], dn = `${name} cheat sheet`;
-      let d = S.decks.find(x => x.name === dn); if (!d) { d = { id: uid(), created: Date.now(), name: dn, frontLang: 'en-US', backLang: 'en-US', newPerDay: 20, direction: 'front', subject: 'coding' }; S.decks.push(d); }
+      let d = S.decks.find(x => x.name === dn); if (!d) { deckRoom(); d = { id: uid(), created: Date.now(), name: dn, frontLang: 'en-US', backLang: 'en-US', newPerDay: 20, direction: 'front', subject: 'coding' }; S.decks.push(d); }
       const have = new Set(cardsOf(d.id).map(x => x.front)); let added = 0;
       for (const [a, m] of rows) if (!have.has(a)) { S.cards.push({ id: uid(), deckId: d.id, front: a, back: m, notes: '', example: '', exampleTr: '', state: 'new', due: 0, interval: 0, ease: 2.5, reps: 0, lapses: 0, step: 0, created: Date.now() }); added++; }
       save(); toast(added ? `📇 ${added} cards added to “${dn}”` : 'Those cards are already in the deck'); return go({ name: 'deck', deckId: d.id }); }

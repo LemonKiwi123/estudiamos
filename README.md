@@ -85,4 +85,4 @@ Copies of Estudiamos then find the update by themselves. Every release is signed
 ## License
 
 Copyright © 2026 LemonKiwi123. **All rights reserved.** You may download and use the app for free; see [LICENSE](LICENSE) for details.
-Third-party parts (CC-CEDICT, Tatoeba, Spanish Short Sentences, Wiktionary, Natural Earth, flag-icons, Tesseract.js, sql.js, fzstd) keep their own licenses, listed in the same file.
+Third-party parts (CC-CEDICT, Tatoeba, Wiktionary, Natural Earth, flag-icons, Tesseract.js, sql.js, fzstd) keep their own licenses, listed in the same file.

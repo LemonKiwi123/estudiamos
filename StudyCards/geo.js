@@ -61,7 +61,7 @@ function mapSvg({ items, vb, cls = () => '', label = x => x, act = 'c', tiny = 1
 const regionBtns = (extra = '') => `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${WORLD_REGIONS.map(([k, l]) => `<button type="button" class="btn sm ${world().region === k ? 'primary' : ''}" data-wo="region" data-k="${k}">${l}</button>`).join('')}${extra}</div>`;
 function worldMakeDeck(name, rows) {
   let d = S.decks.find(x => x.name === name);
-  if (!d) { d = { id: uid(), created: Date.now(), name, frontLang: 'en-US', backLang: 'en-US', newPerDay: 20, direction: 'front', subject: 'history' }; S.decks.push(d); }
+  if (!d) { deckRoom(); d = { id: uid(), created: Date.now(), name, frontLang: 'en-US', backLang: 'en-US', newPerDay: 20, direction: 'front', subject: 'history' }; S.decks.push(d); }
   const have = new Set(cardsOf(d.id).map(c => c.front)); let n = 0;
   for (const [f, b, extra] of rows) if (!have.has(f)) { S.cards.push({ id: uid(), deckId: d.id, front: f, back: b, notes: '', example: '', exampleTr: '', state: 'new', due: 0, interval: 0, ease: 2.5, reps: 0, lapses: 0, step: 0, created: Date.now(), ...(extra || {}) }); n++; }
   save(); return [d, n];
