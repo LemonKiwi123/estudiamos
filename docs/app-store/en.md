@@ -57,7 +57,7 @@ Menus and games are in English or Spanish.
 - Price: free, with one in-app purchase. Sign-in required: no.
 - In-App Purchase: type Non-Consumable, product ID `com.lemonkiwi.estudiamos.full`, price $9.99.
   - Name (30 at most): Full version
-  - Description (45 at most): Unlimited decks, every game, and PC sync
+  - Description (55 at most): Unlimited decks, every game, and PC sync
   - Review picture: the page "Unlock all of Estudiamos".
 - App Privacy: the app has no accounts, ads, analytics or tracking, and the developer receives nothing. Words you look up go to Tatoeba, Wiktionary, MyMemory and Openverse only to answer that request. Read Apple's definition of "collect" before answering, because the answer is yours to certify.
 - Encryption: only what iOS itself provides (already declared in the app).

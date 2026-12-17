@@ -97,7 +97,8 @@ function applyScene() {
   applyThemeColors(p); document.documentElement.style.setProperty('--fields', darkPage() ? 'dark' : 'light');   // date pickers, number arrows and lists
   if (typeof applyLook === 'function') applyLook();
   const calm = phoneCalm() && scenePreview == null;   // simple phone layout: plain background, unless you're choosing one right now
-  const id = calm || (typeof lookPro === 'function' && lookPro() && scenePreview == null) ? 'plain' : scenePreview ?? p?.scene ?? 'meadow';
+  const own = !calm && scenePreview == null && p?.scene === 'custom' && mediaURL.get(bgKey(p.id));   // your own picture shows in the Professional look too: you chose it
+  const id = own ? 'custom' : calm || (typeof lookPro === 'function' && lookPro() && scenePreview == null) ? 'plain' : scenePreview ?? p?.scene ?? 'meadow';
   if (id === 'custom') {
     const url = scenePreviewUrl || (p && mediaURL.get(bgKey(p.id)));
     if (url) { el.hidden = false; el.classList.add('photo'); document.body.classList.add('has-scene'); el.style.backgroundImage = `url("${url}")`; return; }

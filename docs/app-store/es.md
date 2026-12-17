@@ -49,4 +49,4 @@ Los menús y los juegos están en español o en inglés.
 ## Compra dentro de la app
 
 - Nombre (30 como máximo): Versión completa
-- Descripción (45 como máximo): Mazos sin límite, todos los juegos y PC
+- Descripción (55 como máximo): Mazos sin límite, todos los juegos y sincronía con PC
