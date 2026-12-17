@@ -16,6 +16,11 @@ const UI_ATTRS = ['placeholder', 'title', 'aria-label', 'label', 'alt', 'data-pl
 const UI_SURE = '[data-nav],.subj-tab,#phBar,.phm-sheet,.rate,.dlg-actions', UI_LABEL = 'h1,h2,h3,.btn,.set-row,.field';
 
 const uiList = s => Object.fromEntries(s.trim().split('\n').map(l => l.split(' => ')));
+/* The games' words (ui-es-games.js…). Where a game says a menu word its own way (“Black” is a colour in the menus and
+   the black pieces in chess), that wording goes to .game and is used only on the game screens. */
+const UI_GAME_VIEWS = new Set('games game gameResults matchSetup sentenceSetup runner towerSetup tower showdownSetup showdown millionaire priceSetup priceParty spinSetup spinSpell townSetup wordTown trailsTitle trails sagaTitle saga numgame speakgame speakstats listenSetup builder realsent chess'.split(' '));
+const uiInGame = () => typeof view !== 'undefined' && UI_GAME_VIEWS.has(view?.name);
+function uiGames(L, list) { L.game ||= {}; for (const [k, v] of Object.entries(list)) if (Object.hasOwn(L.text, k) && L.text[k] !== v) L.game[k] = v; else L.text[k] = v; }
 const uiKey = t => t.replace(/“[^”]*”/g, '“%”').replace(/\d+(?:[.,:]\d+)*/g, '#');
 function uiFill(tr, t) {
   const quotes = [...t.matchAll(/“([^”]*)”/g)].map(m => m[1]), nums = t.replace(/“[^”]*”/g, '“”').match(/\d+(?:[.,:]\d+)*/g) || []; let q = 0, n = 0;
@@ -23,6 +28,7 @@ function uiFill(tr, t) {
 }
 function uiFind(t, deep = true) {   // the translation of one clean piece of text, or null
   const L = UI_TR[uiOn], k = uiKey(t); if (!L) return null;
+  if (L.game && Object.hasOwn(L.game, k) && uiInGame()) return uiFill(L.game[k], t);
   if (Object.hasOwn(L.text, k)) return uiFill(L.text[k], t);
   for (const [re, to] of L.like) { const m = t.match(re); if (!m) continue; const r = typeof to === 'function' ? to(...m) : t.replace(re, to); if (r) return r; }
   if (t.endsWith(')') && t.split(')').length > t.split('(').length) { const r = uiFind(t.slice(0, -1), false); if (r != null) return r + ')'; }

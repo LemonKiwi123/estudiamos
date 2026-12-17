@@ -1,6 +1,6 @@
 'use strict';
 /* The games in French (same rules as ui-fr.js: # = a number, % = what is between the quotes). Loaded right after it. */
-Object.assign(UI_TR.fr.text, uiList(`
+uiGames(UI_TR.fr, uiList(`
 Price Party => Fête des prix
 Word Town => Ville des Mots
 Spin & Spell => Tourne et épelle

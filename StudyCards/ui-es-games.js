@@ -1,6 +1,6 @@
 'use strict';
 /* The games in Spanish (same rules as ui-es.js: # = a number, % = what is between the quotes). Loaded right after it. */
-Object.assign(UI_TR.es.text, uiList(`
+uiGames(UI_TR.es, uiList(`
 Price Party => Fiesta de precios
 Word Town => Villa Palabra
 Spin & Spell => Gira y deletrea

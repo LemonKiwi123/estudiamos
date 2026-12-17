@@ -1,6 +1,6 @@
 'use strict';
 /* The games in Italian (same rules as ui-it.js: # = a number, % = what is between the quotes). Loaded right after it. */
-Object.assign(UI_TR.it.text, uiList(`
+uiGames(UI_TR.it, uiList(`
 Price Party => Festa dei prezzi
 Word Town => Città delle Parole
 Spin & Spell => Gira e indovina
