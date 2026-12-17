@@ -10,7 +10,7 @@ const uiDevice = () => { const l = (navigator.languages?.[0] || navigator.langua
 const uiLang = () => { const k = typeof S !== 'undefined' && S?.settings?.uiLang; return k && UI_LANGS[k] ? k : uiDevice(); };
 let uiOn = 'en', uiWatch = null;
 const uiDone = new WeakMap();   // text node → { was, now }, to go back to English
-const UI_SKIP = '.bld-chip .w,.bld-chip .g,.rs-q,b[lang],.wc-word,.wc-en,.sk-prompt,.rich,.word:not(.ui),.notes,.de-word,.rem-text,.keep-en,[contenteditable],script,style,svg,canvas,pre,code,textarea';
+const UI_SKIP = '.bld-chip .w,.bld-chip .g,.rs-q,b[lang],.wc-word,.wc-en,.sk-prompt,.rich,.word:not(.ui),.notes,.de-word,.rem-text,.keep-en,[contenteditable],script,style,svg,canvas,pre,code,textarea,.code-opt';
 const UI_ATTRS = ['placeholder', 'title', 'aria-label', 'label', 'alt', 'data-placeholder'];
 // where a word is surely the app's own, even if one of your cards says the same
 const UI_SURE = '[data-nav],.subj-tab,#phBar,.phm-sheet,.rate,.dlg-actions', UI_LABEL = 'h1,h2,h3,.btn,.set-row,.field';
@@ -97,7 +97,7 @@ function uiIsMine(t, names) {   // names: only your decks, folders and people, n
 function uiText(node) {
   const el = node.parentElement, t = node.nodeValue; if (!el || !/\p{L}/u.test(t)) return;
   const d = uiDone.get(node); if (d && d.now === t) return;
-  if (el.closest(UI_SKIP)) return;
+  if (el.closest(UI_SKIP) && !(el.classList.contains('code-opt') && /^An error/.test(t))) return;   // a code answer stays as printed, “An error” is words
   const r = uiTr(t); if (r == null || r === t) return;
   if (!el.closest(UI_SURE) && uiIsMine(t, !!el.closest(UI_LABEL) && !el.closest('.opt,.in-game') && el.tagName !== 'OPTION')) return;
   if (t.trim().length === 1 && !el.closest('.tour-card')) return;   // initials and letters, not the word “A”
