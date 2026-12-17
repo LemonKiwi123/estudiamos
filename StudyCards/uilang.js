@@ -5,17 +5,44 @@
    In the lists:  # = a number (#2 = the second one in the English)   % = whatever stood between “ and ” (%2 = the second)
    Your own words are never translated: cards, decks, folders and names are left alone even when they look like a menu word. */
 var UI_TR = window.UI_TR || (window.UI_TR = {});
-const UI_LANGS = { en: 'English', es: 'Español' };
+const UI_LANGS = { en: 'English', es: 'Español', pt: 'Português', fr: 'Français', it: 'Italiano' };
 const uiDevice = () => { const l = (navigator.languages?.[0] || navigator.language || 'en').slice(0, 2).toLowerCase(); return UI_TR[l] ? l : 'en'; };
 const uiLang = () => { const k = typeof S !== 'undefined' && S?.settings?.uiLang; return k && UI_LANGS[k] ? k : uiDevice(); };
 let uiOn = 'en', uiWatch = null;
 const uiDone = new WeakMap();   // text node → { was, now }, to go back to English
-const UI_SKIP = '.bld-chip .w,.bld-chip .g,.rs-q,b[lang],.wc-word,.wc-en,.sk-prompt,.rich,.word:not(.ui),.notes,.de-word,.rem-text,.keep-en,[contenteditable],script,style,svg,canvas,pre,code,textarea';
+const UI_SKIP = '.bld-chip .w,.bld-chip .g,.rs-q,b[lang],.wc-word,.wc-en,.sk-prompt,.rich,.word:not(.ui),.notes,.de-word,.rem-text,.keep-en,[contenteditable],script,style,svg,canvas,pre,code,textarea,.code-opt';
 const UI_ATTRS = ['placeholder', 'title', 'aria-label', 'label', 'alt', 'data-placeholder'];
 // where a word is surely the app's own, even if one of your cards says the same
 const UI_SURE = '[data-nav],.subj-tab,#phBar,.phm-sheet,.rate,.dlg-actions', UI_LABEL = 'h1,h2,h3,.btn,.set-row,.field';
 
 const uiList = s => Object.fromEntries(s.trim().split('\n').map(l => l.split(' => ')));
+/* The games' words (ui-es-games.js…). Where a game says a menu word its own way (“Black” is a colour in the menus and
+   the black pieces in chess), that wording goes to .game and is used only on the game screens. */
+const UI_GAME_VIEWS = new Set('games game gameResults matchSetup sentenceSetup runner towerSetup tower showdownSetup showdown millionaire priceSetup priceParty spinSetup spinSpell townSetup wordTown trailsTitle trails sagaTitle saga numgame speakgame speakstats listenSetup builder realsent chess'.split(' '));
+const uiInGame = () => typeof view !== 'undefined' && UI_GAME_VIEWS.has(view?.name);
+/* The subject pages (ui-subj-*.js): one row per line, “English | es | pt | fr | it”; an empty or unchanged one stays English.
+   A subject's own wording of a menu word goes to .scoped and is used only on that subject's pages. */
+const UI_ROW_LANGS = ['es', 'pt', 'fr', 'it'];
+function uiRows(views, s) {
+  const vs = new Set(views.split(' '));
+  for (const line of s.trim().split('\n')) {
+    const [en, ...tr] = line.split(' | ');
+    UI_ROW_LANGS.forEach((l, i) => { const L = UI_TR[l], v = tr[i]?.trim(); if (!L || !v || v === en) return;
+      if (Object.hasOwn(L.text, en) && L.text[en] !== v) ((L.scoped ||= {})[en] ||= []).push([vs, v]); else L.text[en] = v; });
+  }
+}
+/* pattern rules for the subject pages: [regex, { es: 'replacement', pt: …, fr: …, it: … }] (a replacement string can use $1, or be a function) */
+function uiLikeAll(list) { for (const [re, by] of list) UI_ROW_LANGS.forEach(l => { if (UI_TR[l] && by[l]) UI_TR[l].like.unshift([re, by[l]]); }); }
+/* country names from the world map's list, in the app's language */
+let uiGeo = null;
+function uiCountry(t) {
+  if (!window.GEO_COUNTRIES) return null;
+  if (!uiGeo) { uiGeo = {}; for (const [c, v] of Object.entries(GEO_COUNTRIES)) uiGeo[v[0]] = c.toUpperCase(); }
+  const c = uiGeo[t]; if (!c) return null;
+  try { const n = new Intl.DisplayNames([uiOn], { type: 'region', fallback: 'none' }).of(c); return n && n !== c ? n : null; } catch { return null; }
+}
+const UI_MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+function uiGames(L, list) { L.game ||= {}; for (const [k, v] of Object.entries(list)) if (Object.hasOwn(L.text, k) && L.text[k] !== v) L.game[k] = v; else L.text[k] = v; }
 const uiKey = t => t.replace(/“[^”]*”/g, '“%”').replace(/\d+(?:[.,:]\d+)*/g, '#');
 function uiFill(tr, t) {
   const quotes = [...t.matchAll(/“([^”]*)”/g)].map(m => m[1]), nums = t.replace(/“[^”]*”/g, '“”').match(/\d+(?:[.,:]\d+)*/g) || []; let q = 0, n = 0;
@@ -23,8 +50,17 @@ function uiFill(tr, t) {
 }
 function uiFind(t, deep = true) {   // the translation of one clean piece of text, or null
   const L = UI_TR[uiOn], k = uiKey(t); if (!L) return null;
+  if (L.scoped?.[k] && typeof view !== 'undefined') { const hit = L.scoped[k].find(([vs]) => vs.has(view?.name)); if (hit) return uiFill(hit[1], t); }
+  if (L.game && Object.hasOwn(L.game, k) && uiInGame()) return uiFill(L.game[k], t);
   if (Object.hasOwn(L.text, k)) return uiFill(L.text[k], t);
   for (const [re, to] of L.like) { const m = t.match(re); if (!m) continue; const r = typeof to === 'function' ? to(...m) : t.replace(re, to); if (r) return r; }
+  const c = uiCountry(t); if (c) return c;
+  let tm = t.match(/^(.+) \([a-zA-Z]+ tab\)$/);   // “Math (tip tab)” in the report-a-problem strip: the page's name is enough
+  if (tm) { const r = uiFind(tm[1], false); if (r != null) return r; }
+  let em = t.match(/^(\d+) (\p{Lu}\p{Ll}+)$/u);   // “8 Oxygen”
+  if (em) { const r = uiFind(em[2], false); if (r != null) return em[1] + ' ' + r; }
+  em = t.match(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2}), (\d{1,4})$/);   // “Oct 4, 1957”
+  if (em) { const d = new Date(2000, UI_MONTHS.indexOf(em[1]), +em[2]); d.setFullYear(+em[3]); return d.toLocaleDateString(uiOn, { day: 'numeric', month: 'short', year: 'numeric' }); }
   if (t.endsWith(')') && t.split(')').length > t.split('(').length) { const r = uiFind(t.slice(0, -1), false); if (r != null) return r + ')'; }
   if (t.includes(' → ')) { const p = t.split(' → ').map(x => uiFind(x, false)); if (p.every(x => x != null)) return p.join(' → '); }
   if (!deep) return null;
@@ -63,7 +99,7 @@ function uiIsMine(t, names) {   // names: only your decks, folders and people, n
 function uiText(node) {
   const el = node.parentElement, t = node.nodeValue; if (!el || !/\p{L}/u.test(t)) return;
   const d = uiDone.get(node); if (d && d.now === t) return;
-  if (el.closest(UI_SKIP)) return;
+  if (el.closest(UI_SKIP) && !(el.classList.contains('code-opt') && /^An error/.test(t))) return;   // a code answer stays as printed, “An error” is words
   const r = uiTr(t); if (r == null || r === t) return;
   if (!el.closest(UI_SURE) && uiIsMine(t, !!el.closest(UI_LABEL) && !el.closest('.opt,.in-game') && el.tagName !== 'OPTION')) return;
   if (t.trim().length === 1 && !el.closest('.tour-card')) return;   // initials and letters, not the word “A”

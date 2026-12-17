@@ -9,13 +9,16 @@
 if (!STARTERS.es) { const s = { decks: [], cards: [] }; seed(s, false); const d = s.decks[0];
   STARTERS.es = { name: d.name, flag: '🇪🇸', label: 'Spanish', frontLang: d.frontLang, backLang: d.backLang, cards: s.cards.map(c => [c.front, c.back, c.notes, c.example, c.exampleTr]) }; }
 
+/* the voice of each menu language, for the meanings of a new deck */
+const UI_VOICE = { es: 'es-ES', pt: 'pt-BR', fr: 'fr-FR', it: 'it-IT' };
 const learnList = () => Array.isArray(S.settings.learn) ? S.settings.learn : [];
 const learnVoice = k => STARTERS[k]?.frontLang || k;                    // fr → fr-FR
 const learnName = k => STARTERS[k]?.label || langName(k);
 const learnBases = () => learnList().map(k => langBase(learnVoice(k)));
 /* the languages a new deck starts with */
 function newDeckLangs() {
-  const es = uiLang() === 'es', k = learnList()[0], front = k ? learnVoice(k) : es ? 'en-US' : 'es-ES';
+  const ui = uiLang(), es = ui === 'es', mine = UI_VOICE[ui], k = learnList()[0], front = k ? learnVoice(k) : mine ? 'en-US' : 'es-ES';
+  if (mine && !es && langBase(front) !== ui) return { frontLang: front, backLang: mine };   // a Portuguese, French or Italian speaker: meanings in their language
   return { frontLang: front, backLang: langBase(front) === 'en' || es && langBase(front) !== 'es' ? 'es-ES' : 'en-US' };
 }
 /* the language of a deck you're learning: your pick for the deck, then your list, then the one that isn't your menus' language */
@@ -23,7 +26,7 @@ function learnLang(d) {
   if (d?.buildLang && RS_LANGS[d.buildLang]) return d.buildLang;
   const has = [langBase(d?.frontLang || ''), langBase(d?.backLang || '')].filter(l => RS_LANGS[l]), mine = learnBases();
   const both = has.length === 2 && has[0] !== has[1] && has.every(l => mine.includes(l));   // learning both: your menus' language says which
-  return !both && has.find(l => mine.includes(l)) || has.find(l => l !== uiLang()) || has[0] || mine.find(l => RS_LANGS[l]) || (uiLang() === 'es' ? 'en' : 'es');
+  return !both && has.find(l => mine.includes(l)) || has.find(l => l !== uiLang()) || has[0] || mine.find(l => RS_LANGS[l]) || (uiLang() === 'en' ? 'es' : 'en');
 }
 
 /* the deck a new profile gets before the question, while nothing was done with it */
@@ -48,9 +51,9 @@ function learnSave(keys, addDecks) {
 }
 /* the inside of the window; on = the ticked choices, so changing the menus' language keeps them */
 function learnBody(first, on, other, none) {
-  const es = uiLang() === 'es', keys = Object.keys(STARTERS), top = es ? ['en', 'fr', 'it', 'pt-BR', 'de', 'ja'] : ['es', 'fr', 'ja', 'de', 'it', 'ko'];
+  const ui = uiLang(), es = ui === 'es', keys = Object.keys(STARTERS), top = { es: ['en', 'fr', 'it', 'pt-BR', 'de', 'ja'], pt: ['en', 'es', 'fr', 'it', 'de', 'ja'], fr: ['en', 'es', 'it', 'de', 'pt-BR', 'ja'], it: ['en', 'es', 'fr', 'de', 'pt-BR', 'ja'] }[ui] || ['es', 'fr', 'ja', 'de', 'it', 'ko'];
   keys.sort((a, b) => (top.includes(b) - top.includes(a)) || (top.includes(a) ? top.indexOf(a) - top.indexOf(b) : 0));
-  const shown = first ? keys.filter(k => !(es && k === 'es')) : keys, bases = new Set(Object.values(STARTERS).map(s => langBase(s.frontLang)));
+  const shown = first ? keys.filter(k => ui === 'en' || langBase(learnVoice(k)) !== ui) : keys, bases = new Set(Object.values(STARTERS).map(s => langBase(s.frontLang)));
   const others = LANGS.filter(([c]) => !bases.has(langBase(c)));
   return `${first ? `<div class="field"><span class="keep-en">🌐 App language · Idioma de la app</span>
         <div class="seg" style="margin-top:6px">${Object.entries(UI_LANGS).map(([v, n]) => `<label class="keep-en"><input type="radio" name="learnUi" value="${v}" ${uiLang() === v ? 'checked' : ''}>${n}</label>`).join('')}</div></div>
@@ -59,7 +62,7 @@ function learnBody(first, on, other, none) {
       <div class="learn-grid">${shown.map(k => `<label class="learn-opt"><input type="checkbox" name="learn" value="${esc(k)}" ${on.has(k) ? 'checked' : ''}><span aria-hidden="true">${STARTERS[k].flag}</span><span><span>${esc(STARTERS[k].label)}</span>${k === 'en' && !es ? '<small class="muted">with Spanish meanings</small>' : ''}</span></label>`).join('')}
         <label class="learn-opt"><input type="checkbox" name="learnNone" ${none ? 'checked' : ''}><span aria-hidden="true">📚</span><span><span>Something else</span><small class="muted">math, science, history…</small></span></label></div>
       <label class="field">Another language<select name="learnOther"><option value="">No other language</option>${others.map(([c, n]) => `<option value="${c}" ${c === other ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><span class="hint muted">These don’t have a ready-made deck yet, but you can make your own.</span></label>
-      ${es ? '<p class="muted small" style="margin:0">For now, the ready-made decks for languages other than English have their meanings in English.</p>' : ''}
+      ${ui !== 'en' ? '<p class="muted small" style="margin:0">For now, the ready-made decks for languages other than English have their meanings in English.</p>' : ''}
       ${first ? '' : '<label class="check"><input type="checkbox" name="addDecks" checked><span>Add a ready-made deck for each new language</span></label>'}`;
 }
 /* then: what comes after it (the profile window for someone brand new) */
