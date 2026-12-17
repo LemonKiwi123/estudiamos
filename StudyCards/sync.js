@@ -144,7 +144,15 @@ function syncAfterBoot() {
   renderSyncChip();
 }
 function syncSaveMeta() { return kvPut('sync:meta', SYNC.meta); }
-async function syncSaveAll() { await kvPut('sync:meta', SYNC.meta); await kvPut('sync:base', SYNC.baseMap); await kvPut('sync:pts', SYNC.pts); }
+/* What the PC has and the cards it belongs to are saved in one step. Apart, closing the app in between would leave the old cards
+   with the new notes: the next start would take the old cards for changes made here and undo the newer ones on the PC. */
+async function syncSaveAll() {
+  const cards = idbTimer && window.currentProfileId; if (cards) { clearTimeout(idbTimer); idbTimer = null; }
+  await idbDo('kv', 'readwrite', st => {
+    if (cards) st.put(S, 'state:' + currentProfileId);
+    st.put(SYNC.meta, 'sync:meta'); st.put(SYNC.baseMap, 'sync:base'); return st.put(SYNC.pts, 'sync:pts');
+  });
+}
 
 /* ---------- Pairing (phones and tablets) ---------- */
 /* The iPhone app: which PC? Takes an address like 192.168.1.5:5178, or the whole link in the PC's QR code (which has the code in it).

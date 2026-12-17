@@ -54,7 +54,7 @@ code() {
   local answer; answer=$(curl -s -X POST -H 'Content-Type: application/json' -d '{}' http://localhost:5199/api/pair/code) || true
   echo "$answer" | python3 -c 'import json, sys; print(json.load(sys.stdin)["code"])' || echo "No pairing code. The server said: $answer" >&2
 }
-part() { run "$2" 90; cp "$DOCS/test.json" "results/pc-$1.json" || echo '{"error":"no answer"}' > "results/pc-$1.json"; echo "pc $1: $(tr -d '\n' < "results/pc-$1.json")"; }
+part() { run "$2" 180; [ -f "$DOCS/test.json" ] || xcrun simctl io "$PHONE" screenshot "results/pc-$1-stuck.png" || true; cp "$DOCS/test.json" "results/pc-$1.json" || echo '{"error":"no answer"}' > "results/pc-$1.json"; echo "pc $1: $(tr -d '\n' < "results/pc-$1.json")"; }
 READY="const wait = ms => new Promise(r => setTimeout(r, ms)), until = async f => { for (let i = 0; i < 120; i++) { if (await f()) return true; await wait(250); } return false; };
   await until(() => !document.documentElement.classList.contains('booting') && window.currentProfileId && window.idbReady);"
 echo "server at $IP, $(curl -s "http://$IP:5199/api/ping")"
@@ -73,7 +73,7 @@ records = ask({'since': 0, 'now': now, 'changes': []})['records']
 key = next(k for k, r in records.items() if r.get('v') == 'Renamed on the iPhone')
 print('the PC has', len(records), 'records'); ask({'since': 0, 'now': now, 'changes': [{'k': key, 'v': 'Renamed on the PC', 'ts': now}]})
 PY
-part 3-receive "$READY const ok = await until(() => S.decks.some(d => d.name === 'Renamed on the PC')); return { ok, name: S.decks[0].name };"
+part 3-receive "$READY const ok = await until(() => S.decks.some(d => d.name === 'Renamed on the PC')); return { ok, name: S.decks[0].name, status: SYNC.status, ms: Math.round(performance.now()) };"
 # 4: a new iPhone gets everything from the PC
 xcrun simctl uninstall "$PHONE" $ID
 xcrun simctl install "$PHONE" "iOS app/build/dd/Build/Products/Debug-iphonesimulator/Estudiamos.app"
