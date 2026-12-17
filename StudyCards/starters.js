@@ -20,14 +20,15 @@ const STARTERS = {
     ['aller', 'to go'], ['voir', 'to see'], ['lire', 'to read'], ['grand', 'big'], ['petit', 'small'], ['bon', 'good'], ['nouveau', 'new'],
     ["aujourd'hui", 'today'], ['demain', 'tomorrow'], ['Où sont les toilettes ?', 'Where is the bathroom?']] },
 };
+/* a starter you already have, under any of its names */
+const starterHave = s => S.decks.find(d => d.name === s.name || s.names?.includes(d.name));
 function startersHtml() {
-  const have = new Set(S.decks.map(d => d.name));
-  const btns = Object.entries(STARTERS).sort((a, b) => { const r = k => learnList().includes(k) ? 0 : uiLang() === 'es' && k === 'en' ? 1 : 2; return r(a[0]) - r(b[0]); }).map(([k, s]) => `<button type="button" class="btn sm" data-act="addStarter" data-k="${k}" ${have.has(s.name) ? 'disabled title="Already in your decks"' : k === 'en' ? 'title="With Spanish translations"' : ''}>${s.flag} ${esc(s.label)} basics</button>`).join('');
+  const btns = Object.entries(STARTERS).sort((a, b) => { const r = k => learnList().includes(k) ? 0 : uiLang() === 'es' && k === 'en' ? 1 : 2; return r(a[0]) - r(b[0]); }).map(([k, s]) => `<button type="button" class="btn sm" data-act="addStarter" data-k="${k}" ${starterHave(s) ? 'disabled title="Already in your decks"' : k === 'en' ? 'title="With Spanish translations"' : ''}>${s.flag} ${esc(s.label)} basics</button>`).join('');
   return `<div class="starter-row"><span class="muted small">Or start with a ready-made deck:</span>${btns}</div>`;
 }
 /* make the deck; null when you already have it */
 function starterDeck(k) {
-  const s = STARTERS[k]; if (!s || S.decks.some(d => d.name === s.name)) return null;
+  const s = STARTERS[k]; if (!s || starterHave(s)) return null;
   deckRoom();
   const d = { id: uid(), name: s.name, frontLang: s.frontLang, backLang: s.backLang, newPerDay: 20, direction: 'front', created: Date.now() };
   S.decks.push(d);
@@ -36,7 +37,7 @@ function starterDeck(k) {
 }
 function addStarter(k) {
   const s = STARTERS[k]; if (!s) return;
-  const d = starterDeck(k); if (!d) return toast(`“${s.name}” is already in your decks`);
+  const d = starterDeck(k); if (!d) return toast(`“${starterHave(s)?.name || s.name}” is already in your decks`);
   save(); $('#dlg')?.close();
   toast(`${s.flag} Added “${s.name}” with ${s.cards.length} cards`);
   go({ name: 'deck', deckId: d.id });
