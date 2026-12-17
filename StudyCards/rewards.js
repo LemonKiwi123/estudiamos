@@ -156,7 +156,8 @@ function showPopups() {
   popupTimer = null;
   if (!pendingPopups.length) return;
   const playing = PLAYING.includes(view.name) && !(view.name === 'runner' && run?.over);
-  if ($('#dlg').open || playing || view.name === 'profiles') { popupTimer = setTimeout(showPopups, 1500); return; }
+  if ($('#dlg').open || playing || view.name === 'profiles' || (typeof tour !== 'undefined' && tour)) {   // never on top of the tour
+    popupTimer = setTimeout(showPopups, 1500); return; }
   const items = pendingPopups.splice(0);
   const badges = items.filter(x => x.kind === 'badge'), weeks = items.filter(x => x.kind !== 'badge');
   const nuts = items.reduce((a, x) => a + (x.nuts || 0), 0), freezes = items.filter(x => x.gotFreeze).length;

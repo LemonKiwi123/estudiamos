@@ -114,6 +114,7 @@ shot 7-settings "go({ name: 'settings' })"
 run "const wait = ms => new Promise(r => setTimeout(r, ms)); await wait(5000); document.querySelectorAll('dialog[open]').forEach(d => d.close()); go({ name: 'settings' }); await wait(500); UL.full = true; syncAppConnect(); await wait(800); return { ok: true };" 40
 sleep 1
 xcrun simctl io "$PHONE" screenshot results/7-connect-pc.png
+shot 7-unlock "unlockShow('decks')"
 shot 8-credits "go({ name: 'credits' })"
 xcrun simctl ui "$PHONE" appearance dark
 shot 9-today-dark "go({ name: 'home' })"

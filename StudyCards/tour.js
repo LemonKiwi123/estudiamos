@@ -8,6 +8,15 @@
    S.settings.tourDone = true once the tour was finished or skipped; S.settings.tour2 = true once the new tour was offered. */
 const firstDeck = () => S.decks[0] || null;
 const TOUR_CHAPTERS = [
+  { id: 'quick', icon: '🚀', name: 'Quick start', about: 'The basics in one minute', steps: [
+    { view: 'home', sel: 'header.top nav', ph: '#phBar', title: 'Find your way', phText: 'Four tabs take you everywhere. <b>Today</b> is your plan for the day, <b>Decks</b> holds your flashcards, <b>Games</b> plays with them, and <b>More</b> has everything else.', text: 'The menu takes you everywhere: your decks, the dictionary, your progress, rewards and settings.' },
+    { view: 'home', sel: '[data-act="newDeck"]', ph: '#phAdd', phDecks: true, title: 'Make a deck', text: 'A <b>deck</b> is a set of flashcards about one topic, like “Food” or “Verbs”. Make your own, add a ready-made one, or bring in cards from Anki or a spreadsheet.' },
+    { view: 'deck', sel: '.add-card', needDeck: true, title: 'Add cards', text: 'Type the word on the front and its meaning on the back, then press <b>Add card</b>. 🌐 can translate it for you, and 🔎 finds a free picture.' },
+    { view: 'deck', sel: '[data-act="study"]', needDeck: true, title: 'Study a little every day', text: 'See the front of a card, think of the answer, then flip it. Tell the app how well you knew it, and it brings the card back <b>right before you would forget it</b>. <b>Quiz</b> and <b>Quick review</b> are next to it.' },
+    { view: 'deck', sel: '[data-act="games"]', ph: '#phBar [data-k="games"]', needDeck: true, title: 'Play with your words', text: 'Games use the same cards: match words, finish sentences, run with the elephant and more.', iosText: 'Games use the same cards: match words, finish sentences, run with the elephant and more. Three games are free; a 🔒 means the game is part of the full version.' },
+    { view: 'home', sel: '.stats', ph: '#phPlan', title: 'Your plan for today', phText: 'Each day, <b>Today</b> shows what to do: cards to study, a game and words you often miss. Each one gets a tick when it’s done, and your 🔥 streak grows.', text: 'Cards waiting, cards reviewed today, your streak and how many cards you have. Study a little each day to keep your 🔥 streak going.' },
+    { view: 'home', sel: '[data-act="settings"]', ph: '#phMore', title: 'Everything else', phText: '<b>More</b> has the dictionary, your progress, stats with the words you need to practice, rewards and <b>Settings</b>. You can take this tour again from Settings any time.', text: 'Settings has voices, colors, the app’s language and backups. You can take this tour again from there any time, with longer chapters about each part.' },
+  ] },
   { id: 'start', icon: '🏠', name: 'Getting started', about: 'Decks, folders and subjects', steps: [
     { view: 'home', sel: '[data-act="newDeck"]', ph: '#phAdd', phDecks: true, title: 'Make a deck', text: 'A <b>deck</b> is a set of flashcards about one topic, like “Food” or “Verbs”. You pick the language (or subject) for the front and the back of the cards.' },
     { view: 'home', sel: '[data-act="importFile"]', ph: '#phAdd', phDecks: true, title: 'Already have cards?', text: 'Bring them in from Anki, Quizlet-style lists, a spreadsheet (CSV) or a text file. Inside a deck you can also scan a page with your camera.' },
@@ -26,7 +35,7 @@ const TOUR_CHAPTERS = [
     { view: 'deck', sel: '[data-act="study"]', title: 'Study a little every day', text: 'See the front of a card, think of the answer, then flip it. Tell the app how well you knew it, and it brings the card back <b>right before you would forget it</b>.' },
     { view: 'deck', sel: '[data-act="quickStart"]', title: '⚡ Quick review', text: 'Go through every card and answer <b>Got it</b> or <b>Not quite</b>. The “Not quite” cards come back until you know them all. It can follow your card list’s filters and sort order too.' },
     { view: 'deck', sel: '[data-act="quizSetup"]', title: 'Quiz', text: 'Multiple choice, typing and listening questions, with a score at the end. Pick how many questions and which cards.' },
-    { view: 'deck', sel: '[data-act="games"]', title: 'Games', text: 'Lots of games use the same cards, from quick word games to the <b>Lexicon Saga</b> adventure and the <b>Sentence Builder</b>. The 💡 tip box under the games has a new piece of advice every few seconds.' },
+    { view: 'deck', sel: '[data-act="games"]', title: 'Games', text: 'Lots of games use the same cards, from quick word games to the <b>Lexicon Saga</b> adventure and the <b>Sentence Builder</b>.' },
   ] },
   { id: 'cards', icon: '✏️', name: 'Making cards', about: 'Formatting, pictures and examples', needDeck: true, steps: [
     { view: 'deck', sel: '.add-card', title: 'Add cards', text: 'Type the word on the front and its meaning on the back, then press <b>Add card</b>. Add an example sentence and notes if you like.' },
@@ -40,14 +49,14 @@ const TOUR_CHAPTERS = [
     { view: 'deck', sel: '#cardListHead', title: 'All your cards', text: '<b>Search</b>, <b>sort</b> and <b>filter</b> your cards: by word label (noun, verb…), how well you know them, duplicates, and more.' },
     { view: 'deck', sel: '#cardTable td.sel', title: 'Select cards', text: 'Tap the strip beside a card to select it (it turns blue). Then fix many at once: add or remove text, add labels, <b>🌐 translate</b> them all (you check each one first), or <b>⇄ swap front and back</b>.' },
     { view: 'deck', sel: '[data-act="clFreeze"]', title: 'Freeze a card', text: '❄️ pauses a card so it stops coming up for now. ✏️ edits it, 📄 copies it and 🗑️ deletes it.' },
-    { view: 'deck', sel: '[data-act="deckSettings"]', title: 'Deck settings', text: 'Change the deck’s languages, voices, study direction (front first, back first or both), pictures and how many new cards a day.' },
+    { view: 'deck', sel: '[data-act="deckSettings"]', title: 'Deck settings', text: 'Change the deck’s languages, voices, which side you see first, pictures and how many new cards a day.' },
   ] },
   { id: 'explore', icon: '🧭', name: 'Explore', about: 'Dictionary, progress, rewards and settings', steps: [
-    { view: 'home', sel: '[data-act="dictionary"]', ph: '#phMore', title: 'Dictionary', text: 'Every word from your decks in one place. Look one up and add it to a deck in one tap.' },
-    { view: 'home', sel: '[data-act="progress"]', ph: '#phMore', title: 'Progress', text: 'How many words you know, your study calendar and your streak, for each subject.' },
-    { view: 'home', sel: '[data-act="rewards"]', ph: '#phMore', title: 'Rewards and packs', text: 'Studying earns 🥜 points. Spend them in the shop, earn badges, and open <b>Packs</b> to collect picture cards.' },
-    { view: 'home', sel: '[data-act="resources"]', ph: '#phMore', title: 'Free resources', text: 'Hand-picked free websites, videos and tools for every subject.' },
-    { view: 'home', sel: '[data-act="settings"]', ph: '#phMore', title: 'Settings', text: 'Voices, colors and themes, timers, the 📝 pop quiz and backups. <b>Phone & sync</b> shows how to use Estudiamos on your phone too. You can replay this tour from here any time.' },
+    { view: 'home', sel: '[data-act="dictionary"]', ph: '#phMore', title: 'Dictionary', phText: 'Tap <b>More</b> to find the <b>Dictionary</b>: every word from your decks in one place. Look one up and add it to a deck in one tap.', text: 'Every word from your decks in one place. Look one up and add it to a deck in one tap.' },
+    { view: 'home', sel: '[data-act="progress"]', ph: '#phMore', title: 'Progress', phText: 'Also in <b>More</b>: <b>Progress</b> shows how many words you know, your study calendar and your streak, for each subject.', text: 'How many words you know, your study calendar and your streak, for each subject.' },
+    { view: 'home', sel: '[data-act="rewards"]', ph: '#phMore', title: 'Rewards and packs', phText: 'Also in <b>More</b>: studying earns 🥜 points. Spend them in the shop, earn badges, and open <b>Packs</b> to collect picture cards.', text: 'Studying earns 🥜 points. Spend them in the shop, earn badges, and open <b>Packs</b> to collect picture cards.' },
+    { view: 'home', sel: '[data-act="resources"]', ph: '#phMore', title: 'Free resources', phText: 'Also in <b>More</b>: hand-picked free websites, videos and tools for every subject.', text: 'Hand-picked free websites, videos and tools for every subject.' },
+    { view: 'home', sel: '[data-act="settings"]', ph: '#phMore', title: 'Settings', phText: 'Also in <b>More</b>: <b>Settings</b> has voices, colors and themes, timers, the 📝 pop quiz and backups. <b>Phone & sync</b> shows how to use Estudiamos on your phone too. You can replay this tour from there any time.', text: 'Voices, colors and themes, timers, the 📝 pop quiz and backups. <b>Phone & sync</b> shows how to use Estudiamos on your phone too. You can replay this tour from here any time.' },
   ] },
 ];
 let tour = null;
@@ -58,7 +67,7 @@ function tourStart(which) {
   if ($('#dlg').open) $('#dlg').close();
   const again = !!tour;   // moving between the chapter list and a chapter keeps the same tour open
   tour = { i: 0, steps: [], mode: which || 'menu', seen: tour?.seen || new Set() };
-  if (which === 'full') tour.steps = tourChapters().flatMap(tourStepsOf).concat([{ title: 'You’re ready! 🎉', text: 'Start by making a deck, or open one and press <b>Study</b>. A few minutes a day is all it takes. ¡Buena suerte!', mood: 'happy', last: true }]);
+  if (which === 'full') tour.steps = tourChapters().filter(c => c.id !== 'quick').flatMap(tourStepsOf).concat([{ title: 'You’re ready! 🎉', text: 'Start by making a deck, or open one and press <b>Study</b>. A few minutes a day is all it takes. ¡Buena suerte!', mood: 'happy', last: true }]);
   else if (which) { const ch = TOUR_CHAPTERS.find(c => c.id === which); if (!ch) return tourStart(); tour.steps = tourStepsOf(ch); }
   if (!document.getElementById('tour')) document.body.insertAdjacentHTML('beforeend', `<div id="tour" role="dialog" aria-modal="true" aria-labelledby="tourTitle"><i class="tour-dim"></i><i class="tour-dim"></i><i class="tour-dim"></i><i class="tour-dim"></i><div class="tour-hole"></div><div class="tour-card"></div></div>`);
   if (!again) { window.addEventListener('resize', tourPlace); window.addEventListener('scroll', tourPlace, true); document.addEventListener('keydown', tourKey); }
@@ -90,27 +99,27 @@ function tourMenu(justDone) {
   tour.mode = 'menu'; tour.steps = []; tour.i = 0; if (justDone) tour.seen.add(justDone);
   if (view.name !== 'home' || view.folderId || view.favOnly) go({ name: 'home' });
   const box = document.querySelector('#tour .tour-card'), chs = tourChapters();
-  box.innerHTML = `<div class="tour-head">${tourMascot('happy')}<div><div class="muted small">${justDone ? 'Nice! Pick another chapter, or you’re done' : 'About 3 minutes for everything'}</div><h3 id="tourTitle">${justDone ? 'What next?' : '¡Hola! Let me show you around'}</h3></div></div>
-    ${justDone ? '' : '<p>Estudiamos helps you learn with flashcards, quizzes and games. Take the whole tour, or pick the part you want to see.</p>'}
+  box.innerHTML = `<div class="tour-head">${tourMascot('happy')}<div><div class="muted small">${justDone ? 'Nice! Pick another chapter, or you’re done' : 'One minute for the quick start'}</div><h3 id="tourTitle">${justDone ? 'What next?' : '¡Hola! Let me show you around'}</h3></div></div>
+    ${justDone ? '' : '<p>Estudiamos helps you learn with flashcards, quizzes and games. Start with the quick start, or pick the part you want to see.</p>'}
     <div class="tour-chs">${chs.map(c => `<button type="button" class="tour-ch" data-tour-ch="${c.id}"><span class="tour-ch-ic">${tour.seen.has(c.id) ? '✅' : c.icon}</span><span><b>${c.name}</b><span class="muted small">${c.about} · ${tourStepsOf(c).length} steps</span></span></button>`).join('')}</div>
     ${firstDeck() ? '' : '<p class="muted small" style="margin:8px 0 0">Make a deck first to see the chapters about studying and cards.</p>'}
     <div class="tour-btns" style="margin-top:12px"><button type="button" class="btn ghost" data-tour="skip">${justDone ? 'Done' : 'Not now'}</button>
-      ${justDone ? '' : '<button type="button" class="btn primary" data-tour="full">▶ Show me everything</button>'}</div>`;
+      ${justDone ? '' : '<div class="row" style="gap:8px;margin-left:auto"><button type="button" class="btn" data-tour="full">Everything</button><button type="button" class="btn primary" data-tour="quick">▶ Quick start</button></div>'}</div>`;
   box.querySelectorAll('[data-tour-ch]').forEach(b => b.onclick = () => tourStart(b.dataset.tourCh));
-  box.querySelectorAll('[data-tour]').forEach(b => b.onclick = () => b.dataset.tour === 'skip' ? tourEnd() : tourStart('full'));
+  box.querySelectorAll('[data-tour]').forEach(b => b.onclick = () => b.dataset.tour === 'skip' ? tourEnd() : tourStart(b.dataset.tour));
   tourPlace();
-  setTimeout(() => box.querySelector('[data-tour=full], [data-tour-ch]')?.focus({ preventScroll: true }), 30);
+  setTimeout(() => box.querySelector('[data-tour=quick], [data-tour-ch]')?.focus({ preventScroll: true }), 30);
 }
 function tourShow() {
   const s = tour.steps[tour.i], n = tour.steps.length;
   // go to the screen this step is about
   if (s.view === 'deck' && firstDeck() && !(view.name === 'deck' && deckById(view.deckId))) go({ name: 'deck', deckId: firstDeck().id });
   if (s.view === 'home' && (view.name !== 'home' || view.folderId || view.favOnly || (phoneUI() && !!view.decks !== !!s.phDecks))) go(phoneUI() ? { name: 'home', [s.phDecks ? 'decks' : 'today']: true } : { name: 'home' });   // phones: Today and Decks are two pages
-  const box = document.querySelector('#tour .tour-card'), ch = s.ch, chs = tourChapters();
+  const box = document.querySelector('#tour .tour-card'), ch = s.ch, chs = tourChapters().filter(c => c.id !== 'quick');
   const label = ch ? (tour.mode === 'full' ? `${ch.icon} ${ch.name} · ${chs.indexOf(ch) + 1} of ${chs.length}` : `${ch.icon} ${ch.name}`) : '';
   box.innerHTML = `
     <div class="tour-head">${tourMascot(s.mood)}<div><div class="muted small">${label ? label + ' · ' : ''}Step ${tour.i + 1} of ${n}</div><h3 id="tourTitle">${s.title}</h3></div></div>
-    <p>${(phoneUI() && s.phText) || s.text}</p>
+    <p>${(window.IosApp && typeof appFull === 'function' && !appFull() && s.iosText) || (phoneUI() && s.phText) || s.text}</p>
     <div class="tour-dots" aria-hidden="true">${tour.steps.map((x, k) => `<i class="${k === tour.i ? 'on' : ''}${k && x.ch !== tour.steps[k - 1].ch ? ' gap' : ''}"></i>`).join('')}</div>
     <div class="tour-btns">
       ${s.last ? '<span></span>' : `<button type="button" class="btn ghost" data-tour="skip">${tour.mode === 'full' ? 'Skip tour' : '☰ Chapters'}</button>`}

@@ -79,7 +79,7 @@ function updateStreak() {
   if (typeof renderStreakChip === 'function') renderStreakChip();
 }
 function celebrate({ streak, badges, freezeEarned, events, goal = true }) {
-  if ($('#dlg').open) { setTimeout(() => celebrate({ streak, badges, freezeEarned, events, goal }), 1500); return; }
+  if ($('#dlg').open || (typeof tour !== 'undefined' && tour)) { setTimeout(() => celebrate({ streak, badges, freezeEarned, events, goal }), 1500); return; }
   const big = badges.at(-1);
   const pieces = Array.from({ length: 28 }, (_, i) => `<span style="left:${Math.random() * 100}%;animation-delay:${(Math.random() * 0.8).toFixed(2)}s;animation-duration:${(1.6 + Math.random()).toFixed(2)}s">${['🎉', '✨', '⭐', '🔥', '🎊'][i % 5]}</span>`).join('');
   openDialog({
