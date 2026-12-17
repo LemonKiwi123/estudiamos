@@ -39,7 +39,7 @@ Try again | Inténtalo otra vez | Tente de novo | Réessaie | Riprova
 Include territories | Incluir territorios | Incluir territórios | Inclure les territoires | Includi i territori
 Flag → country | Bandera → país | Bandeira → país | Drapeau → pays | Bandiera → paese
 Country → flag | País → bandera | País → bandeira | Pays → drapeau | Paese → bandiera
-See all flags | Ver todas las banderas | Ver todas as bandeiras | Voir tous les drapeaux | Vedi tutte le bandiere
+See all flags | Ver todas | Ver todas | Tout voir | Vedi tutte
 Which country is this? | ¿Qué país es? | Que país é este? | Quel est ce pays ? | Che paese è?
 Flag option | Opción de bandera | Opção de bandeira | Choix de drapeau | Opzione bandiera
 A flag | Una bandera | Uma bandeira | Un drapeau | Una bandiera
@@ -53,7 +53,7 @@ Capital: | Capital: | Capital: | Capitale : | Capitale:
 Search countries and capitals | Buscar países y capitales | Buscar países e capitais | Chercher des pays et des capitales | Cerca paesi e capitali
 Make capital flashcards (Oceania) | Crear tarjetas de capitales (Oceanía) | Criar cartões de capitais (Oceania) | Créer des cartes de capitales (Océanie) | Crea carte delle capitali (Oceania)
 Find the state | Encuentra el estado | Encontre o estado | Trouve l’État | Trova lo stato
-State capitals | Capitales de los estados | Capitais dos estados | Capitales des États | Capitali degli stati
+State capitals | Capitales | Capitais | Capitales | Capitali
 US state capitals | Capitales de los estados de EE. UU. | Capitais dos estados dos EUA | Capitales des États américains | Capitali degli stati USA
 Tap a state to see its capital and abbreviation. | Toca un estado para ver su capital y su abreviatura. | Toque um estado para ver a capital e a sigla. | Touche un État pour voir sa capitale et son abréviation. | Tocca uno stato per vedere capitale e sigla.
 Make state capital flashcards | Crear tarjetas de capitales de estados | Criar cartões de capitais dos estados | Créer des cartes des capitales des États | Crea carte delle capitali degli stati

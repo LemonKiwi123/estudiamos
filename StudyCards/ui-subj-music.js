@@ -452,6 +452,8 @@ Spaces: All Cows Eat Grass. | Espacios: All Cows Eat Grass (A C E G). | Espaços
 (bottom to top): F A C E — they spell “ | (de abajo arriba): F A C E — forman “ | (de baixo para cima): F A C E — formam “ | (de bas en haut) : F A C E — ils forment « | (dal basso in alto): F A C E — formano “
 (bottom to top): G B D F A — “ | (de abajo arriba): G B D F A — “ | (de baixo para cima): G B D F A — “ | (de bas en haut) : G B D F A — « | (dal basso in alto): G B D F A — “
 (bottom to top): A C E G — “ | (de abajo arriba): A C E G — “ | (de baixo para cima): A C E G — “ | (de bas en haut) : A C E G — « | (dal basso in alto): A C E G — “
+Score # / # · streak # · best streak # | Puntos # / # · racha # · mejor racha # | Pontos # / # · sequência # · melhor sequência # | Score # / # · série # · meilleure série # | Punti # / # · serie # · serie migliore #
+streak # | racha # | sequência # | série # | serie #
 `);
 /* music lines built from a note name and a scale, chord, drum or key name */
 { const T = x => uiFind(x, false) ?? x, lo = x => T(x).toLowerCase(), E = e => e || '';
