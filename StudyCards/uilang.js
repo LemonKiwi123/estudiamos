@@ -31,6 +31,8 @@ function uiRows(views, s) {
       if (Object.hasOwn(L.text, en) && L.text[en] !== v) ((L.scoped ||= {})[en] ||= []).push([vs, v]); else L.text[en] = v; });
   }
 }
+/* pattern rules for the subject pages: [regex, { es: 'replacement', pt: …, fr: …, it: … }] (a replacement string can use $1, or be a function) */
+function uiLikeAll(list) { for (const [re, by] of list) UI_ROW_LANGS.forEach(l => { if (UI_TR[l] && by[l]) UI_TR[l].like.unshift([re, by[l]]); }); }
 /* country names from the world map's list, in the app's language */
 let uiGeo = null;
 function uiCountry(t) {
