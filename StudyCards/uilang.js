@@ -20,6 +20,26 @@ const uiList = s => Object.fromEntries(s.trim().split('\n').map(l => l.split(' =
    the black pieces in chess), that wording goes to .game and is used only on the game screens. */
 const UI_GAME_VIEWS = new Set('games game gameResults matchSetup sentenceSetup runner towerSetup tower showdownSetup showdown millionaire priceSetup priceParty spinSetup spinSpell townSetup wordTown trailsTitle trails sagaTitle saga numgame speakgame speakstats listenSetup builder realsent chess'.split(' '));
 const uiInGame = () => typeof view !== 'undefined' && UI_GAME_VIEWS.has(view?.name);
+/* The subject pages (ui-subj-*.js): one row per line, “English | es | pt | fr | it”; an empty or unchanged one stays English.
+   A subject's own wording of a menu word goes to .scoped and is used only on that subject's pages. */
+const UI_ROW_LANGS = ['es', 'pt', 'fr', 'it'];
+function uiRows(views, s) {
+  const vs = new Set(views.split(' '));
+  for (const line of s.trim().split('\n')) {
+    const [en, ...tr] = line.split(' | ');
+    UI_ROW_LANGS.forEach((l, i) => { const L = UI_TR[l], v = tr[i]?.trim(); if (!L || !v || v === en) return;
+      if (Object.hasOwn(L.text, en) && L.text[en] !== v) ((L.scoped ||= {})[en] ||= []).push([vs, v]); else L.text[en] = v; });
+  }
+}
+/* country names from the world map's list, in the app's language */
+let uiGeo = null;
+function uiCountry(t) {
+  if (!window.GEO_COUNTRIES) return null;
+  if (!uiGeo) { uiGeo = {}; for (const [c, v] of Object.entries(GEO_COUNTRIES)) uiGeo[v[0]] = c.toUpperCase(); }
+  const c = uiGeo[t]; if (!c) return null;
+  try { const n = new Intl.DisplayNames([uiOn], { type: 'region', fallback: 'none' }).of(c); return n && n !== c ? n : null; } catch { return null; }
+}
+const UI_MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 function uiGames(L, list) { L.game ||= {}; for (const [k, v] of Object.entries(list)) if (Object.hasOwn(L.text, k) && L.text[k] !== v) L.game[k] = v; else L.text[k] = v; }
 const uiKey = t => t.replace(/“[^”]*”/g, '“%”').replace(/\d+(?:[.,:]\d+)*/g, '#');
 function uiFill(tr, t) {
@@ -28,9 +48,17 @@ function uiFill(tr, t) {
 }
 function uiFind(t, deep = true) {   // the translation of one clean piece of text, or null
   const L = UI_TR[uiOn], k = uiKey(t); if (!L) return null;
+  if (L.scoped?.[k] && typeof view !== 'undefined') { const hit = L.scoped[k].find(([vs]) => vs.has(view?.name)); if (hit) return uiFill(hit[1], t); }
   if (L.game && Object.hasOwn(L.game, k) && uiInGame()) return uiFill(L.game[k], t);
   if (Object.hasOwn(L.text, k)) return uiFill(L.text[k], t);
   for (const [re, to] of L.like) { const m = t.match(re); if (!m) continue; const r = typeof to === 'function' ? to(...m) : t.replace(re, to); if (r) return r; }
+  const c = uiCountry(t); if (c) return c;
+  let tm = t.match(/^(.+) \([a-zA-Z]+ tab\)$/);   // “Math (tip tab)” in the report-a-problem strip: the page's name is enough
+  if (tm) { const r = uiFind(tm[1], false); if (r != null) return r; }
+  let em = t.match(/^(\d+) (\p{Lu}\p{Ll}+)$/u);   // “8 Oxygen”
+  if (em) { const r = uiFind(em[2], false); if (r != null) return em[1] + ' ' + r; }
+  em = t.match(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2}), (\d{1,4})$/);   // “Oct 4, 1957”
+  if (em) { const d = new Date(2000, UI_MONTHS.indexOf(em[1]), +em[2]); d.setFullYear(+em[3]); return d.toLocaleDateString(uiOn, { day: 'numeric', month: 'short', year: 'numeric' }); }
   if (t.endsWith(')') && t.split(')').length > t.split('(').length) { const r = uiFind(t.slice(0, -1), false); if (r != null) return r + ')'; }
   if (t.includes(' → ')) { const p = t.split(' → ').map(x => uiFind(x, false)); if (p.every(x => x != null)) return p.join(' → '); }
   if (!deep) return null;
