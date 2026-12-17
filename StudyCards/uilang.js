@@ -5,7 +5,7 @@
    In the lists:  # = a number (#2 = the second one in the English)   % = whatever stood between “ and ” (%2 = the second)
    Your own words are never translated: cards, decks, folders and names are left alone even when they look like a menu word. */
 var UI_TR = window.UI_TR || (window.UI_TR = {});
-const UI_LANGS = { en: 'English', es: 'Español', pt: 'Português', fr: 'Français' };
+const UI_LANGS = { en: 'English', es: 'Español', pt: 'Português', fr: 'Français', it: 'Italiano' };
 const uiDevice = () => { const l = (navigator.languages?.[0] || navigator.language || 'en').slice(0, 2).toLowerCase(); return UI_TR[l] ? l : 'en'; };
 const uiLang = () => { const k = typeof S !== 'undefined' && S?.settings?.uiLang; return k && UI_LANGS[k] ? k : uiDevice(); };
 let uiOn = 'en', uiWatch = null;
