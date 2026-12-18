@@ -441,3 +441,8 @@ uiLikeAll([
   [/^Use (#[0-9a-f]{6}) in the sketchpad$/i, { es: 'Usar $1 en el bloc de dibujo', pt: 'Usar $1 no bloco de desenho', fr: 'Utiliser $1 dans le carnet de croquis', it: 'Usa $1 nel blocco da disegno', de: '$1 im Skizzenblock nutzen', nl: '$1 gebruiken in het schetsblok' }],
   [/^(#[0-9a-f]{6}) is now your sketchpad color$/i, { es: '$1 es ahora el color del bloc de dibujo', pt: '$1 agora é a cor do bloco de desenho', fr: '$1 est maintenant la couleur du carnet', it: '$1 ora è il colore del blocco da disegno', de: '$1 ist jetzt die Farbe deines Skizzenblocks', nl: '$1 is nu de kleur van je schetsblok' }],
 ]);
+/* the same colour-code lines in Swedish, Norwegian and Danish */
+uiLikeAll([
+  [/^Use (#[0-9a-f]{6}) in the sketchpad$/i, { sv: 'Använd $1 i skissblocket', nb: 'Bruk $1 i skisseblokken', da: 'Brug $1 i skitseblokken' }],
+  [/^(#[0-9a-f]{6}) is now your sketchpad color$/i, { sv: '$1 är nu skissblockets färg', nb: '$1 er nå fargen i skisseblokken', da: '$1 er nu skitseblokkens farve' }],
+]);

@@ -474,3 +474,22 @@ streak # | racha # | sequência # | série # | serie # | Serie # | reeks #
     [/^(\S+ )?(.+) volume$/, { es: (m, e, x) => `${E(e)}Volumen: ${T(x)}`, pt: (m, e, x) => `${E(e)}Volume: ${T(x)}`, fr: (m, e, x) => `${E(e)}Volume : ${T(x)}`, it: (m, e, x) => `${E(e)}Volume: ${T(x)}`, de: (m, e, x) => `${E(e)}Lautstärke: ${T(x)}`, nl: (m, e, x) => `${E(e)}Volume: ${T(x)}` }],
     [/^(.+)’s own sound$/, { es: (m, x) => `${T(x)}: sonido propio`, pt: (m, x) => `${T(x)}: som próprio`, fr: (m, x) => `${T(x)} : son d’origine`, it: (m, x) => `${T(x)}: suono originale`, de: (m, x) => `${T(x)}: eigener Klang`, nl: (m, x) => `${T(x)}: eigen geluid` }],
   ]); }
+/* the same music lines in Swedish, Norwegian and Danish: C-dur, A-moll (Danish A-mol) */
+{ const T = x => uiFind(x, false) ?? x, lo = x => T(x).toLowerCase(), E = e => e || '';
+  const Q = { sv: ['dur', 'moll'], nb: ['dur', 'moll'], da: ['dur', 'mol'] };
+  const K = (L, s) => s.replace(/ (major|minor)$/, (m, q) => '-' + Q[L][q === 'major' ? 0 : 1]);
+  const N = { sv: ['inga', 'kors', 'kors', 'b', 'b'], nb: ['ingen', 'kryss', 'kryss', 'b', 'b-er'], da: ['ingen', 'kryds', 'krydser', 'b', 'b’er'] };
+  const S = (L, n, a) => !n ? N[L][0] : `${n} ${a === '♯' ? N[L][n > 1 ? 2 : 1] : N[L][n > 1 ? 4 : 3]} ${a}`;
+  const ALL = f => ({ sv: f('sv'), nb: f('nb'), da: f('da') });
+  uiLikeAll([
+    [/^(\S+) (major|minor)$/, ALL(L => m => K(L, m))],
+    [/^Chords in (\S+) major$/, { sv: (m, r) => `Ackord i ${r}-dur`, nb: (m, r) => `Akkorder i ${r}-dur`, da: (m, r) => `Akkorder i ${r}-dur` }],
+    [/^(\S+) (.+) scale$/, ALL(L => (m, r, n) => `${r}: ${lo(n)}`)],
+    [/^(\S+) (.+) chord$/, ALL(L => (m, r, n) => `${r}: ${lo(n)}`)],
+    [/^(.+) up from (\S+)$/, { sv: (m, a, r) => `${T(a)} över ${r}`, nb: (m, a, r) => `${T(a)} over ${r}`, da: (m, a, r) => `${T(a)} over ${r}` }],
+    [/^(.+ (?:major|minor)) \/ (.+ (?:major|minor)) — (?:none|(\d+) ([♯♭]))$/, ALL(L => (m, a, b, n, x) => `${K(L, a)} / ${K(L, b)} — ${S(L, +n || 0, x)}`)],
+    [/^Hear (.+)$/, { sv: (m, x) => `Lyssna: ${T(x)}`, nb: (m, x) => `Hør: ${T(x)}`, da: (m, x) => `Hør: ${T(x)}` }],
+    [/^(.+), step (\d+)$/, { sv: (m, x, n) => `${T(x)}, steg ${n}`, nb: (m, x, n) => `${T(x)}, trinn ${n}`, da: (m, x, n) => `${T(x)}, trin ${n}` }],
+    [/^(\S+ )?(.+) volume$/, { sv: (m, e, x) => `${E(e)}Volym: ${T(x)}`, nb: (m, e, x) => `${E(e)}Volum: ${T(x)}`, da: (m, e, x) => `${E(e)}Lydstyrke: ${T(x)}` }],
+    [/^(.+)’s own sound$/, { sv: (m, x) => `${T(x)}: eget ljud`, nb: (m, x) => `${T(x)}: egen lyd`, da: (m, x) => `${T(x)}: egen lyd` }],
+  ]); }

@@ -570,3 +570,10 @@ In which kind of government does a monarch reign but elected leaders run the cou
     [/^(✓ )?(.+) is the capital of (.+)\.$/, { es: (m, p, a, b) => `${P(p)}${a} es la capital de ${C(b)}.`, pt: (m, p, a, b) => `${P(p)}${a} — capital: ${C(b)}.`, fr: (m, p, a, b) => `${P(p)}${a} — capitale : ${C(b)}.`, it: (m, p, a, b) => `${P(p)}${a} — capitale: ${C(b)}.`, de: (m, p, a, b) => `${P(p)}${a} ist die Hauptstadt von ${C(b)}.`, nl: (m, p, a, b) => `${P(p)}${a} is de hoofdstad van ${C(b)}.` }],
     [/^The capital of (.+) is$/, { es: (m, x) => `La capital de ${C(x)} es`, pt: (m, x) => `${C(x)} — a capital é`, fr: (m, x) => `${C(x)} — la capitale est`, it: (m, x) => `${C(x)} — la capitale è`, de: (m, x) => `Die Hauptstadt von ${C(x)} ist`, nl: (m, x) => `De hoofdstad van ${C(x)} is` }],
   ]); }
+/* the same quiz feedback in Swedish, Norwegian and Danish */
+{ const C = x => uiCountry(x) ?? x, P = p => p || '';
+  uiLikeAll([
+    [/^(✓ )?Yes, (.+)!$/, { sv: (m, p, x) => `${P(p)}Ja, ${C(x)}!`, nb: (m, p, x) => `${P(p)}Ja, ${C(x)}!`, da: (m, p, x) => `${P(p)}Ja, ${C(x)}!` }],
+    [/^(✓ )?(.+) is the capital of (.+)\.$/, { sv: (m, p, a, b) => `${P(p)}${a} är huvudstad i ${C(b)}.`, nb: (m, p, a, b) => `${P(p)}${a} er hovedstaden i ${C(b)}.`, da: (m, p, a, b) => `${P(p)}${a} er hovedstad i ${C(b)}.` }],
+    [/^The capital of (.+) is$/, { sv: (m, x) => `Huvudstaden i ${C(x)} är`, nb: (m, x) => `Hovedstaden i ${C(x)} er`, da: (m, x) => `Hovedstaden i ${C(x)} er` }],
+  ]); }

@@ -448,3 +448,7 @@ Phanerozoic: the last # million years | Fanerozoico: los últimos # millones de 
 { const T = x => uiFind(x, false) ?? x;
   const V = (pre, x, s, n, L) => (pre ? (pre.startsWith('.') ? '. ' : T(pre.trim()) + ' ') : '') + ({ es: `${T(x)} (${s}) es el número ${n}.`, pt: `${T(x)} (${s}) é o número ${n}.`, fr: `${T(x)} (${s}) porte le numéro ${n}.`, it: `${T(x)} (${s}) è il numero ${n}.`, de: `${T(x)} (${s}) hat die Ordnungszahl ${n}.`, nl: `${T(x)} (${s}) heeft atoomnummer ${n}.` })[L];
   uiLikeAll([[/^(✓ Right! |\. )?(.+) \((\w+)\) is number (\d+)\.$/, { es: (m, p, x, s, n) => V(p, x, s, n, 'es'), pt: (m, p, x, s, n) => V(p, x, s, n, 'pt'), fr: (m, p, x, s, n) => V(p, x, s, n, 'fr'), it: (m, p, x, s, n) => V(p, x, s, n, 'it'), de: (m, p, x, s, n) => V(p, x, s, n, 'de'), nl: (m, p, x, s, n) => V(p, x, s, n, 'nl') }]]); }
+/* the same element quiz verdict in Swedish, Norwegian and Danish */
+{ const T = x => uiFind(x, false) ?? x;
+  const V = (pre, x, s, n, L) => (pre ? (pre.startsWith('.') ? '. ' : T(pre.trim()) + ' ') : '') + ({ sv: `${T(x)} (${s}) har atomnummer ${n}.`, nb: `${T(x)} (${s}) har atomnummer ${n}.`, da: `${T(x)} (${s}) har atomnummer ${n}.` })[L];
+  uiLikeAll([[/^(✓ Right! |\. )?(.+) \((\w+)\) is number (\d+)\.$/, { sv: (m, p, x, s, n) => V(p, x, s, n, 'sv'), nb: (m, p, x, s, n) => V(p, x, s, n, 'nb'), da: (m, p, x, s, n) => V(p, x, s, n, 'da') }]]); }
