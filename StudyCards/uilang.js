@@ -53,7 +53,8 @@ function uiGames(L, list) { L.game ||= {}; for (const [k, v] of Object.entries(l
 const uiKey = t => t.replace(/“[^”]*”/g, '“%”').replace(/\d+(?:[.,:]\d+)*/g, '#');
 function uiFill(tr, t) {
   const quotes = [...t.matchAll(/“([^”]*)”/g)].map(m => m[1]), nums = t.replace(/“[^”]*”/g, '“”').match(/\d+(?:[.,:]\d+)*/g) || []; let q = 0, n = 0;
-  return tr.replace(/([%#])(\d)?/g, (m, k, i) => (k === '%' ? quotes[i ? i - 1 : q++] : nums[i ? i - 1 : n++]) ?? m);
+  const r = tr.replace(/([%#])(\d)?/g, (m, k, i) => (k === '%' ? quotes[i ? i - 1 : q++] : nums[i ? i - 1 : n++]) ?? m);
+  return UI_TR[uiOn]?.plural?.(r) ?? r;   // a language with {one|few|many} after a number picks the form (ui-ro.js, ui-pl.js)
 }
 function uiFind(t, deep = true) {   // the translation of one clean piece of text, or null
   const L = UI_TR[uiOn], k = uiKey(t); if (!L) return null;
