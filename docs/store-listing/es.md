@@ -27,7 +27,7 @@ PARA CUALQUIER MATERIA
 Inglés, francés, japonés, portugués, biología, historia… Si cabe en una tarjeta, puedes estudiarlo.
 
 IMPORTANTE
-Los menús y los juegos están en español. Los mazos y las frases de otros idiomas (no el inglés) vienen con su significado en inglés. ¡Dilo! necesita conexión a internet.
+Los menús y los juegos están en español (y también en inglés, portugués, francés e italiano). Los mazos y las frases de otros idiomas (no el inglés) vienen con su significado en inglés. ¡Dilo! necesita conexión a internet.
 
 ## Descripción corta
 
@@ -35,10 +35,11 @@ Tarjetas, pruebas y juegos para aprender idiomas con tus propias palabras. Grati
 
 ## Novedades de esta versión
 
-• Todos los juegos ya están en español: reglas, mensajes y resultados.
-• Lexicon Saga y Wordling Trails empiezan en el idioma de los menús.
-• Al abrir la app, el nombre junto al logo dice «estudiamos» en todos los idiomas de la app.
-• Arreglos en el aspecto profesional al abrir la app.
+• Menús, juegos y páginas de materias también en portugués, francés e italiano.
+• Las páginas de materias (ciencias, música, arte, código, estudios sociales y más) ya están en español.
+• Un inicio rápido de un minuto en el recorrido para principiantes.
+• Estadísticas: todas tus palabras para practicar en una lista, y las pruebas guardadas se quedan.
+• Sincronizar con el teléfono ya no deshace cambios más nuevos de la PC.
 
 ## Características (una por línea)
 

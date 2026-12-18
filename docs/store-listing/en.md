@@ -1,4 +1,4 @@
-# Microsoft Store page in English (1.20.0)
+# Microsoft Store page in English (1.21.0)
 
 ## Description
 
@@ -21,7 +21,7 @@ Connect your phone over your own Wi-Fi and pick up where you left off. Your deck
 FOR ANY SUBJECT
 Spanish, French, Japanese, biology, history… If it fits on a card, you can study it.
 
-Menus and games are in English or Spanish. Say it! needs an internet connection.
+Menus and games are in English, Spanish, Portuguese, French or Italian. Say it! needs an internet connection.
 
 ## Short description
 
@@ -29,10 +29,11 @@ Flashcards, quizzes and games for learning languages with your own words. Free, 
 
 ## What's new in this version
 
-• All the games now come in Spanish too, following the menus' language.
-• Lexicon Saga and Wordling Trails start in the same language as the menus.
-• When the app opens, the name next to the logo says "we study" in all the languages Estudiamos teaches.
-• Fixes to how the Professional look opens.
+• Menus, games and every subject page now come in Portuguese, French and Italian.
+• The subject pages (Science lab, Music studio, Art studio, Code lab, Social Studies and more) are now in Spanish too.
+• A one-minute Quick start in the tour for beginners.
+• Stats: all your words to practice in one list, and saved quizzes stay saved.
+• Phone sync no longer undoes newer changes from the PC.
 
 ## Features (one per line)
 
