@@ -2063,6 +2063,12 @@ Back sentence => Propoziția de pe verso
 Freeze (skip when studying) => Îngheață (sari peste la studiu)
 Finish the sentence and Listen & tap use them => Completează propoziția și Ascultă și atinge le folosesc
 #h #m => # h # min
+Switch to the Fun look => Treci la aspectul Distractiv
+Switch to the Professional look => Treci la aspectul Profesional
+Lock => Blochează
+Your profile => Profilul tău
+Your picture and name are at the top of Settings. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Imaginea și numele tău sunt în partea de sus a Setărilor. Acolo îți poți edita profilul, poți trece între aspectul Distractiv și cel Profesional sau poți adăuga un profil pentru altcineva.
+Your picture and name are at the top of Settings, under More. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Imaginea și numele tău sunt în partea de sus a Setărilor, în Mai mult. Acolo îți poți edita profilul, poți trece între aspectul Distractiv și cel Profesional sau poți adăuga un profil pentru altcineva.
 `), like: [
   [/^🎯 A quiz on your hardest (.+) from “(.+)”$/, (m, x, d) => `🎯 Test: cele mai grele ${uiLowRo(uiFind(x) ?? x)} din „${d}”`],
   [/^(\d+) weak words? in (.+)$/, (m, n, g) => `${uiNRo(n, 'cuvânt slab', 'cuvinte slabe')} în ${uiFind(g) ?? g}`],

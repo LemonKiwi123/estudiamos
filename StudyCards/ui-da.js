@@ -2063,6 +2063,12 @@ Back sentence => Bagsidens sætning
 Freeze (skip when studying) => Frys (spring over, når du øver)
 Finish the sentence and Listen & tap use them => Gør sætningen færdig og Lyt & tryk bruger dem
 #h #m => # t # min
+Switch to the Fun look => Skift til det sjove udseende
+Switch to the Professional look => Skift til det professionelle udseende
+Lock => Lås
+Your profile => Din profil
+Your picture and name are at the top of Settings. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Dit billede og dit navn står øverst i Indstillinger. Der kan du redigere din profil, skifte mellem det sjove og det professionelle udseende eller tilføje en profil til en anden.
+Your picture and name are at the top of Settings, under More. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Dit billede og dit navn står øverst i Indstillinger, under Mere. Der kan du redigere din profil, skifte mellem det sjove og det professionelle udseende eller tilføje en profil til en anden.
 `), like: [
   [/^🎯 A quiz on your hardest (.+) from “(.+)”$/, (m, x, d) => `🎯 Quiz: dine sværeste ${uiLow(x)} fra »${d}«`],
   [/^(\d+) weak words? in (.+)$/, (m, n, g) => `${n} ${n === '1' ? 'svagt ord' : 'svage ord'} i ${uiLow(g)}`],

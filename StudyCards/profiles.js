@@ -271,38 +271,30 @@ function profileGreeting() {
   const p = currentProfile(); if (!p) return '';
   return `<div class="greet">${avatarHtml(p, 44)}<div><div class="muted small">Welcome back</div><b style="font-size:18px">${esc(p.name || 'there')}</b></div></div>`;
 }
+/* the header has no profile button any more: your picture and the profile choices are at the top of Settings */
 function renderProfileBtn() {
-  const b = $('#profileBtn'), p = currentProfile(), onPicker = view.name === 'profiles';
-  document.querySelector('header nav').style.visibility = onPicker ? 'hidden' : '';
-  if (!b) return;
-  b.hidden = !p || onPicker;
-  if (p) b.innerHTML = avatarHtml(p, 30);
-  b.title = p ? `${p.name || 'My profile'}: profile menu` : '';
+  document.querySelector('header nav').style.visibility = view.name === 'profiles' ? 'hidden' : '';
 }
-function toggleProfileMenu(force) {
-  const m = $('#pmenu'), open = force ?? m.hidden;
-  if (!open) { m.hidden = true; return; }
-  const p = currentProfile(); if (!p) return;
-  m.innerHTML = `<div class="pm-head">${avatarHtml(p, 40)}<div><b>${esc(p.name || 'My profile')}</b><div class="muted small">${S.cards.length} cards · ${S.decks.length} decks</div></div></div>
-    <button type="button" data-act="editProfile">Edit profile</button>
-    <button type="button" data-act="toggleLook" title="Switch the whole app between the playful and the professional design">${p.look === 'pro' ? '🎈 Switch to the Fun look' : '💼 Switch to the Professional look'}</button>
-    ${profiles.list.length > 1 ? '<button type="button" data-act="switchProfile">Switch profile</button>' : ''}
-    <button type="button" data-act="newProfile">Add a profile</button>
-    ${p.pin ? '<button type="button" data-act="lockApp">Lock 🔒</button>' : ''}`;
-  m.hidden = false;
+function profilePanel() {
+  const p = currentProfile(); if (!p) return '';
+  return `<section class="panel" id="setProfile">
+      <h3>Profile</h3>
+      <div class="pf-row">${avatarHtml(p, 56)}<div><b style="font-size:17px">${esc(p.name || 'My profile')}</b><div class="muted small"><span>${S.cards.length} cards</span> · <span>${S.decks.length} decks</span></div></div></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button type="button" class="btn" data-act="editProfile">Edit profile</button>
+        <button type="button" class="btn" data-act="toggleLook" title="Switch the whole app between the playful and the professional design">${p.look === 'pro' ? '🎈 Switch to the Fun look' : '💼 Switch to the Professional look'}</button>
+        ${profiles.list.length > 1 ? '<button type="button" class="btn" data-act="switchProfile">Switch profile</button>' : ''}
+        <button type="button" class="btn" data-act="newProfile">Add profile</button>
+        ${p.pin ? '<button type="button" class="btn" data-act="lockApp">Lock 🔒</button>' : ''}</div>
+    </section>`;
 }
-document.addEventListener('click', e => {
-  const m = $('#pmenu'); if (!m || m.hidden) return;
-  if (!e.target.closest('#pmenu') && !e.target.closest('#profileBtn')) m.hidden = true;
-  else if (e.target.closest('#pmenu button')) setTimeout(() => { m.hidden = true; }, 0);
-}, true);
-
+{ const base = views.settings;
+  views.settings = function () { return base.apply(this, arguments).replace('<div class="stack">', () => '<div class="stack">' + profilePanel()); }; }
 Object.assign(actions, {
   enterProfile: el => enterProfile(el.dataset.id),
   newProfile: () => profileDialog(null),
   editProfile: () => profileDialog(currentProfile()),
   switchProfile: () => lockApp(),
   lockApp: () => lockApp(),
-  profileMenu: () => toggleProfileMenu(),
   toggleLook: () => toggleLook(),
 });

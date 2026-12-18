@@ -2063,6 +2063,12 @@ Back sentence => Satz der Rückseite
 Freeze (skip when studying) => Einfrieren (beim Lernen überspringen)
 Finish the sentence and Listen & tap use them => Ergänze den Satz und Hör zu & tipp nutzen sie
 #h #m => # Std. # Min.
+Switch to the Fun look => Zum lustigen Look wechseln
+Switch to the Professional look => Zum professionellen Look wechseln
+Lock => Sperren
+Your profile => Dein Profil
+Your picture and name are at the top of Settings. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Dein Bild und dein Name stehen oben in den Einstellungen. Dort kannst du dein Profil bearbeiten, zwischen dem lustigen und dem professionellen Look wechseln oder ein Profil für jemand anderen hinzufügen.
+Your picture and name are at the top of Settings, under More. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Dein Bild und dein Name stehen oben in den Einstellungen (unter Mehr). Dort kannst du dein Profil bearbeiten, zwischen dem lustigen und dem professionellen Look wechseln oder ein Profil für jemand anderen hinzufügen.
 `), like: [
   [/^🎯 A quiz on your hardest (.+) from “(.+)”$/, (m, x, d) => `🎯 Quiz: deine schwersten ${uiFind(x) ?? x} aus „${d}“`],
   [/^(\d+) weak words? in (.+)$/, (m, n, g) => `${n} ${n === '1' ? 'schwaches Wort' : 'schwache Wörter'} in ${uiFind(g) ?? g}`],

@@ -2063,6 +2063,12 @@ Back sentence => Phrase du verso
 Freeze (skip when studying) => Geler (ignorer pendant l’étude)
 Finish the sentence and Listen & tap use them => Utilisées par « Complète la phrase » et « Écoute et touche »
 #h #m => # h # min
+Switch to the Fun look => Passer au style Ludique
+Switch to the Professional look => Passer au style Professionnel
+Lock => Verrouiller
+Your profile => Ton profil
+Your picture and name are at the top of Settings. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Ta photo et ton nom sont en haut des Paramètres. Tu peux y modifier ton profil, passer du style Ludique au style Professionnel, ou ajouter un profil pour quelqu’un d’autre.
+Your picture and name are at the top of Settings, under More. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Ta photo et ton nom sont en haut des Paramètres, dans Plus. Tu peux y modifier ton profil, passer du style Ludique au style Professionnel, ou ajouter un profil pour quelqu’un d’autre.
 `), like: [
   [/^🎯 A quiz on your hardest (.+) from “(.+)”$/, (m, x, d) => `🎯 Quiz : ${uiFind(x) ?? x} les plus difficiles de “${d}”`],
   [/^(\d+) weak words? in (.+)$/, (m, n, g) => `${n} ${n === '1' ? 'mot faible' : 'mots faibles'} dans ${uiFind(g) ?? g}`],

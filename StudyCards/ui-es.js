@@ -2063,6 +2063,12 @@ Back sentence => Frase del reverso
 Freeze (skip when studying) => Congelar (saltar al estudiar)
 Finish the sentence and Listen & tap use them => Las usan «Completa la frase» y «Escucha y toca»
 #h #m => # h # min
+Switch to the Fun look => Cambiar al aspecto Divertido
+Switch to the Professional look => Cambiar al aspecto Profesional
+Lock => Bloquear
+Your profile => Tu perfil
+Your picture and name are at the top of Settings. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Tu imagen y tu nombre están arriba en Ajustes. Ahí puedes editar tu perfil, cambiar entre el aspecto Divertido y el Profesional, o añadir un perfil para otra persona.
+Your picture and name are at the top of Settings, under More. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Tu imagen y tu nombre están arriba en Ajustes, dentro de Más. Ahí puedes editar tu perfil, cambiar entre el aspecto Divertido y el Profesional, o añadir un perfil para otra persona.
 `), like: [
   [/^🎯 A quiz on your hardest (.+) from “(.+)”$/, (m, x, d) => `🎯 Prueba: ${uiFind(x) ?? x} más difíciles de “${d}”`],
   [/^(\d+) weak words? in (.+)$/, (m, n, g) => `${n} ${n === '1' ? 'palabra débil' : 'palabras débiles'} en ${uiFind(g) ?? g}`],

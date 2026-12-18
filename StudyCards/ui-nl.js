@@ -2063,6 +2063,12 @@ Back sentence => Zin op de achterkant
 Freeze (skip when studying) => Bevriezen (overslaan bij het leren)
 Finish the sentence and Listen & tap use them => Maak de zin af en Luister & tik gebruiken ze
 #h #m => # u # min
+Switch to the Fun look => Naar de speelse look
+Switch to the Professional look => Naar de professionele look
+Lock => Vergrendelen
+Your profile => Je profiel
+Your picture and name are at the top of Settings. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Je foto en naam staan bovenaan in Instellingen. Daar kun je je profiel bewerken, wisselen tussen de speelse en de professionele look, of een profiel voor iemand anders toevoegen.
+Your picture and name are at the top of Settings, under More. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Je foto en naam staan bovenaan in Instellingen, onder Meer. Daar kun je je profiel bewerken, wisselen tussen de speelse en de professionele look, of een profiel voor iemand anders toevoegen.
 `), like: [
   [/^🎯 A quiz on your hardest (.+) from “(.+)”$/, (m, x, d) => `🎯 Quiz: je moeilijkste ${uiFind(x) ?? x} uit ‘${d}’`],
   [/^(\d+) weak words? in (.+)$/, (m, n, g) => `${n} ${n === '1' ? 'zwak woord' : 'zwakke woorden'} in ${uiFind(g) ?? g}`],

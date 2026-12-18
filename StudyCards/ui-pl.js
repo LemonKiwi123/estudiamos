@@ -2063,6 +2063,12 @@ Back sentence => Zdanie z tyłu
 Freeze (skip when studying) => Zamroź (pomijaj w nauce)
 Finish the sentence and Listen & tap use them => Korzystają z nich Dokończ zdanie oraz Słuchaj i dotknij
 #h #m => # godz. # min
+Switch to the Fun look => Przełącz na wygląd Zabawny
+Switch to the Professional look => Przełącz na wygląd Profesjonalny
+Lock => Zablokuj
+Your profile => Twój profil
+Your picture and name are at the top of Settings. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Twoje zdjęcie i imię są na górze Ustawień. Możesz tam edytować profil, przełączać się między wyglądem Zabawnym a Profesjonalnym albo dodać profil dla kogoś innego.
+Your picture and name are at the top of Settings, under More. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Twoje zdjęcie i imię są na górze Ustawień, w zakładce Więcej. Możesz tam edytować profil, przełączać się między wyglądem Zabawnym a Profesjonalnym albo dodać profil dla kogoś innego.
 `), like: [
   [/^🎯 A quiz on your hardest (.+) from “(.+)”$/, (m, x, d) => `🎯 Quiz: najtrudniejsze ${uiLowPl(uiFind(x) ?? x)} z „${d}”`],
   [/^(\d+) weak words? in (.+)$/, (m, n, g) => `${uiNPl(n, 'słabe słowo', 'słabe słowa', 'słabych słów')} (${uiFind(g) ?? g})`],
