@@ -5,7 +5,7 @@
    In the lists:  # = a number (#2 = the second one in the English)   % = whatever stood between “ and ” (%2 = the second)
    Your own words are never translated: cards, decks, folders and names are left alone even when they look like a menu word. */
 var UI_TR = window.UI_TR || (window.UI_TR = {});
-const UI_LANGS = { en: 'English', es: 'Español', pt: 'Português', fr: 'Français', it: 'Italiano', de: 'Deutsch', nl: 'Nederlands' };
+const UI_LANGS = { en: 'English', es: 'Español', pt: 'Português', fr: 'Français', it: 'Italiano', de: 'Deutsch', nl: 'Nederlands', ro: 'Română', pl: 'Polski' };
 const uiDevice = () => { const l = (navigator.languages?.[0] || navigator.language || 'en').slice(0, 2).toLowerCase(); return UI_LANGS[l] ? l : 'en'; };
 const uiLang = () => { const k = typeof S !== 'undefined' && S?.settings?.uiLang; return k && UI_LANGS[k] ? k : uiDevice(); };
 let uiOn = 'en', uiWatch = null;
@@ -20,9 +20,9 @@ const uiList = s => Object.fromEntries(s.trim().split('\n').map(l => l.split(' =
    the black pieces in chess), that wording goes to .game and is used only on the game screens. */
 const UI_GAME_VIEWS = new Set('games game gameResults matchSetup sentenceSetup runner towerSetup tower showdownSetup showdown millionaire priceSetup priceParty spinSetup spinSpell townSetup wordTown trailsTitle trails sagaTitle saga numgame speakgame speakstats listenSetup builder realsent chess'.split(' '));
 const uiInGame = () => typeof view !== 'undefined' && UI_GAME_VIEWS.has(view?.name);
-/* The subject pages (ui-subj-*.js): one row per line, “English | es | pt | fr | it | de | nl”; an empty or unchanged one stays English.
+/* The subject pages (ui-subj-*.js): one row per line, “English | es | pt | fr | it | de | nl | ro | pl”; an empty or unchanged one stays English.
    A subject's own wording of a menu word goes to .scoped and is used only on that subject's pages. */
-const UI_ROW_LANGS = ['es', 'pt', 'fr', 'it', 'de', 'nl'];
+const UI_ROW_LANGS = ['es', 'pt', 'fr', 'it', 'de', 'nl', 'ro', 'pl'];
 /* Each language's files load only when that language is in use (see uiLoad below), so the subject pages' rows are kept
    here and given to a language when its own files are in: in the order they came, as if everything had loaded at once. */
 const uiSubj = [];
@@ -53,7 +53,8 @@ function uiGames(L, list) { L.game ||= {}; for (const [k, v] of Object.entries(l
 const uiKey = t => t.replace(/“[^”]*”/g, '“%”').replace(/\d+(?:[.,:]\d+)*/g, '#');
 function uiFill(tr, t) {
   const quotes = [...t.matchAll(/“([^”]*)”/g)].map(m => m[1]), nums = t.replace(/“[^”]*”/g, '“”').match(/\d+(?:[.,:]\d+)*/g) || []; let q = 0, n = 0;
-  return tr.replace(/([%#])(\d)?/g, (m, k, i) => (k === '%' ? quotes[i ? i - 1 : q++] : nums[i ? i - 1 : n++]) ?? m);
+  const r = tr.replace(/([%#])(\d)?/g, (m, k, i) => (k === '%' ? quotes[i ? i - 1 : q++] : nums[i ? i - 1 : n++]) ?? m);
+  return UI_TR[uiOn]?.plural?.(r) ?? r;   // a language with {one|few|many} after a number picks the form (ui-ro.js, ui-pl.js)
 }
 function uiFind(t, deep = true) {   // the translation of one clean piece of text, or null
   const L = UI_TR[uiOn], k = uiKey(t); if (!L) return null;
