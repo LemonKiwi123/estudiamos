@@ -3585,7 +3585,7 @@ views.settings = () => {
 function saveBootLook() {
   try {
     const root = document.documentElement, st = document.createElement('i').style; st.cssText = root.style.cssText; st.removeProperty('--boot-bg');
-    const b = JSON.stringify({ pro: document.body.classList.contains('look-pro'), acc: root.dataset.accent || 'blue', desk: view.name === 'profiles' ? window.bootLook?.desk : deskSimple(), theme: S.settings.theme, dark: root.dataset.theme === 'dark', css: st.cssText, bg: document.body.classList.contains('has-scene') ? '' : getComputedStyle(document.body).backgroundColor });
+    const b = JSON.stringify({ pro: document.body.classList.contains('look-pro'), acc: root.dataset.accent || 'blue', desk: view.name === 'profiles' ? window.bootLook?.desk : deskSimple(), theme: S.settings.theme, ui: typeof uiOn === 'string' ? uiOn : undefined, dark: root.dataset.theme === 'dark', css: st.cssText, bg: document.body.classList.contains('has-scene') ? '' : getComputedStyle(document.body).backgroundColor });
     if (localStorage.getItem('estudiar.bootLook') !== b) localStorage.setItem('estudiar.bootLook', b);
     if (view.name !== 'profiles') (window.bootLook ||= {}).desk = deskSimple();
   } catch {}
@@ -3986,22 +3986,6 @@ document.addEventListener('DOMContentLoaded', () => boot());
 <!-- Glyphs: optional line icons instead of the emoji (Settings, Icons) -->
 <script src="phone.js"></script>
 <script src="uilang.js"></script>
-<script src="ui-es.js"></script>
-<script src="ui-es-games.js"></script>
-<script src="ui-pt.js"></script>
-<script src="ui-pt-games.js"></script>
-<script src="ui-fr.js"></script>
-<script src="ui-fr-games.js"></script>
-<script src="ui-it.js"></script>
-<script src="ui-it-games.js"></script>
-<script src="ui-subj-math.js"></script>
-<script src="ui-subj-timeline.js"></script>
-<script src="ui-subj-keys.js"></script>
-<script src="ui-subj-code.js"></script>
-<script src="ui-subj-art.js"></script>
-<script src="ui-subj-world.js"></script>
-<script src="ui-subj-music.js"></script>
-<script src="ui-subj-science.js"></script>
 <script src="learn.js"></script>
 <script src="iphone.js"></script>
 <script src="montage.js"></script>

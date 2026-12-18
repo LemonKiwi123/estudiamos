@@ -6,7 +6,7 @@
    Your own words are never translated: cards, decks, folders and names are left alone even when they look like a menu word. */
 var UI_TR = window.UI_TR || (window.UI_TR = {});
 const UI_LANGS = { en: 'English', es: 'Español', pt: 'Português', fr: 'Français', it: 'Italiano' };
-const uiDevice = () => { const l = (navigator.languages?.[0] || navigator.language || 'en').slice(0, 2).toLowerCase(); return UI_TR[l] ? l : 'en'; };
+const uiDevice = () => { const l = (navigator.languages?.[0] || navigator.language || 'en').slice(0, 2).toLowerCase(); return UI_LANGS[l] ? l : 'en'; };
 const uiLang = () => { const k = typeof S !== 'undefined' && S?.settings?.uiLang; return k && UI_LANGS[k] ? k : uiDevice(); };
 let uiOn = 'en', uiWatch = null;
 const uiDone = new WeakMap();   // text node → { was, now }, to go back to English
@@ -23,16 +23,23 @@ const uiInGame = () => typeof view !== 'undefined' && UI_GAME_VIEWS.has(view?.na
 /* The subject pages (ui-subj-*.js): one row per line, “English | es | pt | fr | it”; an empty or unchanged one stays English.
    A subject's own wording of a menu word goes to .scoped and is used only on that subject's pages. */
 const UI_ROW_LANGS = ['es', 'pt', 'fr', 'it'];
-function uiRows(views, s) {
-  const vs = new Set(views.split(' '));
+/* Each language's files load only when that language is in use (see uiLoad below), so the subject pages' rows are kept
+   here and given to a language when its own files are in: in the order they came, as if everything had loaded at once. */
+const uiSubj = [];
+const uiReady = l => l === 'en' || !!UI_TR[l]?.ready;
+function uiRowsTo(l, vs, s) {
+  const i = UI_ROW_LANGS.indexOf(l), L = UI_TR[l];
   for (const line of s.trim().split('\n')) {
-    const [en, ...tr] = line.split(' | ');
-    UI_ROW_LANGS.forEach((l, i) => { const L = UI_TR[l], v = tr[i]?.trim(); if (!L || !v || v === en) return;
-      if (Object.hasOwn(L.text, en) && L.text[en] !== v) ((L.scoped ||= {})[en] ||= []).push([vs, v]); else L.text[en] = v; });
+    const [en, ...tr] = line.split(' | '), v = tr[i]?.trim(); if (!v || v === en) continue;
+    if (Object.hasOwn(L.text, en) && L.text[en] !== v) ((L.scoped ||= {})[en] ||= []).push([vs, v]); else L.text[en] = v;
   }
 }
+function uiLikeTo(l, list) { for (const [re, by] of list) if (by[l]) UI_TR[l].like.unshift([re, by[l]]); }
+function uiSubjTo(l, [kind, a, b]) { if (kind === 'rows') uiRowsTo(l, a, b); else uiLikeTo(l, a); }
+function uiRows(views, s) { const x = ['rows', new Set(views.split(' ')), s]; uiSubj.push(x); UI_ROW_LANGS.forEach(l => { if (uiReady(l) && l !== 'en') uiSubjTo(l, x); }); }
 /* pattern rules for the subject pages: [regex, { es: 'replacement', pt: …, fr: …, it: … }] (a replacement string can use $1, or be a function) */
-function uiLikeAll(list) { for (const [re, by] of list) UI_ROW_LANGS.forEach(l => { if (UI_TR[l] && by[l]) UI_TR[l].like.unshift([re, by[l]]); }); }
+function uiLikeAll(list) { const x = ['like', list]; uiSubj.push(x); UI_ROW_LANGS.forEach(l => { if (uiReady(l) && l !== 'en') uiSubjTo(l, x); }); }
+const uiLow = x => { const y = uiFind(x) ?? x; return y[0].toLowerCase() + y.slice(1); };
 /* country names from the world map's list, in the app's language */
 let uiGeo = null;
 function uiCountry(t) {
@@ -120,8 +127,43 @@ function uiBack(root) {
   for (const el of root.querySelectorAll('*')) { const d = uiDone.get(el); if (d) for (const a in d) if (el.getAttribute(a) === d[a].now) el.setAttribute(a, d[a].was); uiDone.delete(el); }
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode, d = uiDone.get(n); if (d && n.nodeValue === d.now) n.nodeValue = d.was; uiDone.delete(n); }
 }
+/* Loading a language: its menus (ui-xx.js), its games (ui-xx-games.js), and the subject pages once for all languages.
+   At the start they are written into the page while it loads (uiFirst), so the first screen is already in that language;
+   a language chosen later loads in the background and the page is drawn again when it's in. */
+const UI_SUBJ_FILES = 'math timeline keys code art world music science'.split(' ').map(s => `ui-subj-${s}.js`);
+const uiAsked = new Set(), uiFailed = new Set();
+let uiSubjAsked = false;
+const uiFiles = l => [`ui-${l}.js`, `ui-${l}-games.js`, ...(uiSubjAsked ? [] : (uiSubjAsked = true, UI_SUBJ_FILES))];
+function uiLoaded(l) {   // after the last of a language's files
+  const L = UI_TR[l]; if (!L) { uiFailed.add(l); return; } if (L.ready) return;
+  L.ready = true; for (const x of uiSubj) uiSubjTo(l, x);
+  document.documentElement.classList.remove('ui-wait');
+  if (uiLang() !== l) return;
+  if (typeof render === 'function' && document.getElementById('main')?.childElementCount) render(); else uiSync();
+}
+function uiLoad(l) {
+  if (uiAsked.has(l)) return; uiAsked.add(l);
+  const fail = () => { uiFailed.add(l); document.documentElement.classList.remove('ui-wait'); uiSync(); };
+  const files = uiFiles(l);
+  files.forEach((f, i) => { const s = document.createElement('script'); s.src = f; s.async = false; s.onerror = fail;
+    if (i === files.length - 1) s.onload = () => uiLoaded(l); document.head.appendChild(s); });
+}
+function uiFirst() {   // while the page is still loading: the language this device showed last time
+  const l = window.bootLook?.ui && UI_LANGS[window.bootLook.ui] ? window.bootLook.ui : uiLang();
+  if (l === 'en' || document.readyState !== 'loading') return;
+  uiAsked.add(l); document.write(uiFiles(l).map(f => `<script src="${f}"><\/script>`).join('') + `<script>uiLoaded('${l}')<\/script>`);
+}
+{ const st = document.createElement('style'); st.textContent = 'html.ui-wait body{visibility:hidden}'; document.head.appendChild(st); }
 function uiSync() {
-  const l = uiLang(); if (l === uiOn) return;
+  let l = uiLang(); if (l === uiOn) return;
+  if (!uiReady(l)) {
+    if (!uiFailed.has(l)) {   // not here yet: stays as it is until it is (hidden only while the app is starting)
+      uiLoad(l); const root = document.documentElement;
+      if (root.classList.contains('booting')) { root.classList.add('ui-wait'); setTimeout(() => root.classList.remove('ui-wait'), 5000); }
+      return;
+    }
+    l = 'en'; if (l === uiOn) return;
+  }
   uiWatch?.disconnect(); uiWatch = null; if (uiOn !== 'en') uiBack(document.body);
   uiOn = l; document.documentElement.lang = l; if (l === 'en') return;
   uiApply(document.body);
@@ -146,5 +188,5 @@ if (typeof views !== 'undefined' && typeof views.settings === 'function') {
   };
   document.addEventListener('change', e => { if (e.target.id !== 'setUiLang') return; if (e.target.value) S.settings.uiLang = e.target.value; else delete S.settings.uiLang; save(); render(); });
   const draw = render; render = function () { uiSync(); return draw.apply(this, arguments); };   // the language first, so dates are right
-  uiSync();
+  uiFirst(); uiSync();
 }
