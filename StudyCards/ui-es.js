@@ -2111,4 +2111,3 @@ function uiLangEs(t) {
   const m = t.match(/^(\p{L}+)(?: \(([^()]+)\))?( \([\w-]+\))?$/u); if (!m || !Object.hasOwn(UI_ES_LANG, m[1])) return null;
   return UI_ES_LANG[m[1]] + (m[2] ? ` (${/^[a-z]{2,3}-/.test(m[2]) ? m[2] : uiRegionEs(m[2])})` : '') + (m[3] || '');
 }
-const uiLow = x => { const y = uiFind(x) ?? x; return y[0].toLowerCase() + y.slice(1); };
