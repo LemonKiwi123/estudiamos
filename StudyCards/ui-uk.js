@@ -2069,6 +2069,13 @@ Lock => Заблокувати
 Your profile => Твій профіль
 Your picture and name are at the top of Settings. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Твоє зображення й ім’я — угорі Налаштувань. Там можна змінити профіль, перемкнутися між веселим і професійним виглядом або додати профіль для когось іще.
 Your picture and name are at the top of Settings, under More. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Твоє зображення й ім’я — угорі Налаштувань, у розділі «Ще». Там можна змінити профіль, перемкнутися між веселим і професійним виглядом або додати профіль для когось іще.
+Tap your picture for your profile. There you can edit it, switch between the Fun and Professional look, or add a profile for someone else. => Натисни на своє зображення, щоб відкрити профіль. Там можна змінити його, перемкнутися між веселим і професійним виглядом або додати профіль для когось іще.
+Simple: a short plan for today and four tabs. Detailed: the full home page and menu. Each layout keeps its own background theme. => Простий: короткий план на сьогодні й чотири вкладки. Докладний: повна головна сторінка й меню. Кожен вигляд має свою тему фону.
+Simple: a short plan for today and four tabs. Desktop portable: the full home page and menu. Each layout keeps its own background theme. => Простий: короткий план на сьогодні й чотири вкладки. Як на ПК: повна головна сторінка й меню. Кожен вигляд має свою тему фону.
+Lagoon => Лагуна
+Sunset => Захід сонця
+Twilight => Сутінки
+Mint => М’ята
 `), like: [
   [/^🎯 A quiz on your hardest (.+) from “(.+)”$/, (m, x, d) => `🎯 Тест: найважчі ${uiLowUk(uiFind(x) ?? x)} з «${d}»`],
   [/^(\d+) weak words? in (.+)$/, (m, n, g) => `${uiNUk(n, 'слабке слово', 'слабкі слова', 'слабких слів')} (${uiFind(g) ?? g})`],

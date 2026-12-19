@@ -2070,6 +2070,13 @@ Lock => Kilitle
 Your profile => Profilin
 Your picture and name are at the top of Settings. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Resmin ve adın Ayarlar’ın en üstünde. Profilini orada düzenle, Eğlenceli ve Profesyonel görünüm arasında geçiş yap ya da başka biri için profil ekle.
 Your picture and name are at the top of Settings, under More. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Resmin ve adın Ayarlar’ın en üstünde (Daha fazla altında). Profilini orada düzenle, Eğlenceli ve Profesyonel görünüm arasında geçiş yap ya da başka biri için profil ekle.
+Tap your picture for your profile. There you can edit it, switch between the Fun and Professional look, or add a profile for someone else. => Profilin için resmine dokun. Orada profilini düzenleyebilir, Eğlenceli ve Profesyonel görünüm arasında geçiş yapabilir ya da başka biri için profil ekleyebilirsin.
+Simple: a short plan for today and four tabs. Detailed: the full home page and menu. Each layout keeps its own background theme. => Basit: bugün için kısa bir plan ve dört sekme. Ayrıntılı: tam ana sayfa ve menü. Her düzenin kendi arka plan teması var.
+Simple: a short plan for today and four tabs. Desktop portable: the full home page and menu. Each layout keeps its own background theme. => Basit: bugün için kısa bir plan ve dört sekme. Masaüstü gibi: tam ana sayfa ve menü. Her düzenin kendi arka plan teması var.
+Lagoon => Lagün
+Sunset => Gün batımı
+Twilight => Alacakaranlık
+Mint => Nane
 `), like: [
   [/^🎯 A quiz on your hardest (.+) from “(.+)”$/, (m, x, d) => `🎯 Test: “${d}” destesindeki en zor ${uiLowTr(uiFind(x) ?? x)}`],
   [/^(\d+) weak words? in (.+)$/, (m, n, g) => `${uiFind(g) ?? g}: ${n} zayıf kelime`],
