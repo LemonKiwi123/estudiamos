@@ -17,7 +17,7 @@ function enKnown(d) {
 }
 /* ---------- starter deck ---------- */
 /* named in the menu language when it is made (Spanish meanings on the back); a deck you already have keeps its name */
-const EN_STARTER_NAMES = { es: 'Inglés: primeras palabras', pt: 'Inglês: primeiras palavras', fr: 'Anglais : premiers mots', it: 'Inglese: prime parole', de: 'Englisch: erste Wörter', nl: 'Engels: eerste woorden', ro: 'Engleză: primele cuvinte', pl: 'Angielski: pierwsze słowa', sv: 'Engelska: första orden', nb: 'Engelsk: de første ordene', da: 'Engelsk: de første ord', en: 'English: first words' };
+const EN_STARTER_NAMES = { es: 'Inglés: primeras palabras', pt: 'Inglês: primeiras palavras', fr: 'Anglais : premiers mots', it: 'Inglese: prime parole', de: 'Englisch: erste Wörter', nl: 'Engels: eerste woorden', ro: 'Engleză: primele cuvinte', pl: 'Angielski: pierwsze słowa', sv: 'Engelska: första orden', nb: 'Engelsk: de første ordene', da: 'Engelsk: de første ord', ru: 'Английский: первые слова', uk: 'Англійська: перші слова', en: 'English: first words' };
 STARTERS.en = { get name() { return EN_STARTER_NAMES[uiLang()] || EN_STARTER_NAMES.en; }, names: Object.values(EN_STARTER_NAMES), flag: '🇺🇸', label: 'English', frontLang: 'en-US', backLang: 'es-ES', cards: [
   ['hello', 'hola', '', 'Hello! How are you?', '¡Hola! ¿Cómo estás?'], ['good morning', 'buenos días', '', 'Good morning, Ana.', 'Buenos días, Ana.'],
   ['good night', 'buenas noches', 'Para despedirse. Al saludar de noche se dice “good evening”.', 'Good night! See you tomorrow.', '¡Buenas noches! Nos vemos mañana.'],
