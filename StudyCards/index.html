@@ -2598,16 +2598,26 @@ function cardStatus(c, now = Date.now()) {
 /* ================= Text to speech ================= */
 let voices = [];
 const normLang = l => (l || '').replace('_', '-');
-function loadVoices() { voices = ('speechSynthesis' in window) ? speechSynthesis.getVoices() : []; }
+/* Apple's "Albert" voice is never used or offered, for anything (user's wish) */
+function loadVoices() { voices = (('speechSynthesis' in window) ? speechSynthesis.getVoices() : []).filter(v => !/^Albert\b/i.test(v.name || '')); }
 if ('speechSynthesis' in window) {
   loadVoices();
   speechSynthesis.addEventListener('voiceschanged', () => { loadVoices(); if (view.name === 'settings') render(); });
 }
+/* Apple's novelty and old robotic voices (Albert, Zarvox, Whisper, Fred…) come first in A–Z order on iPhone, iPad and Mac:
+   they are never the default. Eloquence voices (Eddy, Flo, Grandma…) sound synthetic, so they come after the normal ones */
+const VOICE_NOVELTY = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Pipe Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Deranged|Hysterical|Fred|Junior|Kathy|Ralph|Princess|Agnes|Bruce|Vicki|Victoria)\b/i;
+const VOICE_ELOQUENCE = /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i;
 function voiceScore(v, lang) {
   let s = 0;
   if (normLang(v.lang).toLowerCase() === lang.toLowerCase()) s += 10;
   if (/natural|neural|online/i.test(v.name)) s += 5;
+  if (/premium/i.test(v.name) || /premium/i.test(v.voiceURI)) s += 6;
+  else if (/enhanced/i.test(v.name) || /enhanced/i.test(v.voiceURI)) s += 4;
   if (/google/i.test(v.name)) s += 2;
+  if (v.default) s += 1;
+  if (VOICE_NOVELTY.test(v.name)) s -= 30;
+  else if (VOICE_ELOQUENCE.test(v.name)) s -= 3;
   return s;
 }
 function voicesFor(lang) {
