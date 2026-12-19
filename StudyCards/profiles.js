@@ -142,7 +142,7 @@ function profileDialog(p, { setup = false } = {}) {
         <div id="pfPreview">${avatarHtml(prof, 96)}</div>
         <div class="stack" style="flex:1">
           <div class="row"><button type="button" class="btn sm" id="pfPick">Choose picture…</button>
-            <button type="button" class="btn sm ghost" id="pfRemove" ${prof.avatar ? '' : 'hidden'}>Remove picture</button></div>
+            <button type="button" class="btn sm" id="pfRemove" ${prof.avatar ? '' : 'hidden'}>Remove picture</button></div>
           <div class="seg" style="margin-top:0">${[['photo', '📷 Photo'], ...(prof.avatarCfg ? [['built', '🎨 Avatar']] : []), ['initials', '🔤 Initials']].map(([v, l]) => `<label><input type="radio" name="avmode" value="${v}">${l}</label>`).join('')}</div>
           <div><span class="muted small">Or a color for your initials:</span>
             <div class="row" style="gap:6px;margin-top:4px">${AVATAR_COLORS.map(c => `<label class="swatch" style="background:${c}"><input type="radio" name="color" value="${c}" ${c === prof.color ? 'checked' : ''}></label>`).join('')}</div></div>
