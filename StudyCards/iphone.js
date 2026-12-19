@@ -45,20 +45,20 @@ async function ulDo(what) {
 function ulBack() { const b = UL.back; UL.back = null; go(b && !UL_VIEWS[b.name] && b.name !== 'unlock' || b && appFull() && b.name !== 'unlock' ? b : { name: 'home' }); }
 Object.assign(actions, { unlock: () => unlockShow(''), unlockBuy: () => ulDo('buy'), unlockRestore: () => ulDo('restore'), unlockBack: ulBack });
 views.unlock = () => {
-  const why = { decks: 'The free version has room for 3 decks.', sync: 'Syncing with your PC is part of the full version.', game: 'This game is part of the full version.' }[view.why] || '';
+  const full = appFull(), why = { decks: 'The free version has room for 3 decks.', sync: 'Syncing with your PC is part of the full version.', game: 'This game is part of the full version.' }[view.why] || '';
   return `<section class="panel" style="max-width:560px;margin:0 auto;text-align:center">
     ${typeof mascot === 'function' ? `<div style="display:flex;justify-content:center">${mascot(84)}</div>` : ''}
-    <h2 style="margin:8px 0 4px">Unlock all of Estudiamos</h2>
-    ${why ? `<p style="margin:0 0 4px"><b>${why}</b></p>` : ''}
-    <p class="muted" style="margin:0 0 12px">One payment. No subscription and no ads.</p>
+    <h2 style="margin:8px 0 4px">${full ? 'Full version' : 'Unlock all of Estudiamos'}</h2>
+    ${why && !full ? `<p style="margin:0 0 4px"><b>${why}</b></p>` : ''}
+    <p class="${full ? '' : 'muted'}" style="margin:0 0 12px">${full ? '<b>Everything is unlocked. Thank you!</b>' : 'One payment. No subscription and no ads.'}</p>
     <ul style="text-align:left;display:inline-block;margin:0 0 14px;padding-left:22px;line-height:1.7">
       <li>As many decks as you want</li><li>Every game, with Lexicon Saga and Wordling Trails</li><li>Say it!: practice speaking</li><li>Sentence Builder, with real sentences</li><li>Sync with Estudiamos on your PC</li></ul>
-    <div class="stack" style="gap:8px;align-items:center">
+    ${full ? '<div class="stack" style="gap:8px;align-items:center"><button type="button" class="btn primary" data-act="unlockBack">Close</button></div>' : `<div class="stack" style="gap:8px;align-items:center">
       <button type="button" class="btn primary big" data-act="unlockBuy" ${UL.busy ? 'disabled' : ''}>${UL.busy ? 'One moment…' : UL.price ? `<span>Unlock for</span> <span class="keep-en">${esc(UL.price)}</span>` : 'Unlock'}</button>
       <button type="button" class="btn" data-act="unlockRestore" ${UL.busy ? 'disabled' : ''}>Restore purchase</button>
-      <button type="button" class="btn ghost" data-act="unlockBack">Not now</button></div>
+      <button type="button" class="btn ghost" data-act="unlockBack">Not now</button></div>`}
     <p class="small" role="status" style="min-height:1.4em;margin:10px 0 0">${UL.msg}</p>
-    <p class="muted small" style="margin:4px 0 0">Your decks, reviews and quizzes stay free.</p></section>`;
+    ${full ? '' : '<p class="muted small" style="margin:4px 0 0">Your decks, reviews and quizzes stay free.</p>'}</section>`;
 };
 
 if (window.IosApp) {
@@ -70,7 +70,7 @@ if (window.IosApp) {
     const out = base.apply(this, arguments); ulMark(); return out;
   }; }
   { const base = views.settings; views.settings = function () {
-    return `<section class="panel" style="margin-bottom:16px"><div class="row-between"><div><h3 style="margin:0">Full version</h3><p class="muted small" style="margin:4px 0 0">${appFull() ? 'Everything is unlocked. Thank you!' : 'Any number of decks, every game, and syncing with your PC.'}</p></div>${appFull() ? '' : '<button type="button" class="btn primary" data-act="unlock">See what you get</button>'}</div></section>` + base.apply(this, arguments);
+    return `<section class="panel" style="margin-bottom:16px"><div class="row-between"><div><h3 style="margin:0">Full version</h3><p class="muted small" style="margin:4px 0 0">${appFull() ? 'Everything is unlocked. Thank you!' : 'Any number of decks, every game, and syncing with your PC.'}</p></div><button type="button" class="btn${appFull() ? '' : ' primary'}" data-act="unlock">See what you get</button></div></section>` + base.apply(this, arguments);
   }; }
   setTimeout(ulStatus, 1500);
 }
