@@ -246,6 +246,7 @@ const glSpan = (e, name) => { const s = document.createElement('span'); s.classN
 
 // your own words keep the emoji you typed: deck, folder and profile names, and everything on the cards
 let glMine = null, glMineAt = null;
+const GL_NONE = { exact: new Set(), inside: [] };
 function glUserText() {
   const at = `${typeof currentProfileId !== 'undefined' ? currentProfileId : ''}:${S.savedAt}:${S.cards.length}:${S.decks.length}`;
   if (glMine && glMineAt === at) return glMine;
@@ -253,7 +254,11 @@ function glUserText() {
   for (const d of S.decks) if (!d.name.startsWith('🎴 Collection')) add(d.name);   // that name is the app's own (Packs)
   for (const f of S.folders || []) add(f.name);
   for (const p of (typeof profiles !== 'undefined' && profiles?.list) || []) add(p.name);
-  for (const c of S.cards) { add(c.front); add(c.back); add(c.notes); add(c.example); }
+  const packs = new Set(S.decks.filter(d => d.name.startsWith('🎴 Collection')).map(d => d.id));   // pack cards are the app's own too
+  // card text shows in its own boxes (.rich, .word, .notes, .keep-emoji), which keep their emoji anyway. Here a card counts only
+  // with words in it: a card that is just 🎵 or 🏠 would otherwise keep the app's own Music or tour icon from becoming a glyph
+  const addCard = t => { if (typeof t === 'string' && /[\p{L}\p{N}]/u.test(t)) add(t); };
+  for (const c of S.cards) if (!packs.has(c.deckId)) { addCard(c.front); addCard(c.back); addCard(c.notes); addCard(c.example); }
   glMineAt = at;
   return glMine = { exact: all, inside: [...all].filter(t => /[\p{L}\p{N}]/u.test(t)) };
 }
@@ -273,7 +278,7 @@ function glText(node) {
   const el = node.parentElement; if (el?.tagName === 'OPTION') return glOption(el);
   if (!el || el.closest(GL_SKIP)) return;
   if (glSkipView() && !el.closest('header.top')) return;
-  const mine = glUserText(); if (mine.exact.has(t.trim())) return;
+  const mine = el.closest('#tour') ? GL_NONE : glUserText(); if (mine.exact.has(t.trim())) return;   // the tour is all the app's own words
   const calm = phoneCalm(), keep = []; for (const m of mine.inside) for (let i = t.indexOf(m); i >= 0; i = t.indexOf(m, i + m.length)) keep.push([i, i + m.length]);
   const out = document.createDocumentFragment(); let at = 0, n = 0;
   for (const m of t.matchAll(GL_RE)) {

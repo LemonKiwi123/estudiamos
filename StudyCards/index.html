@@ -3296,7 +3296,7 @@ function renderCardTable() {
   const row = st.row = c => `<tr class="${bulkSel?.has(c.id) ? 'sel-on' : ''}${c.frozen ? ' frozen' : ''}${dups.get(c.id)?.kind === 'exact' ? ' dup-row' : ''}">
       <td class="sel"><input type="checkbox" class="cardSel" data-id="${c.id}" ${bulkSel?.has(c.id) ? 'checked' : ''} title="Select card"></td>
       <td class="txt pv-open-cell" data-act="clPreview" data-id="${c.id}" title="Tap to preview"><div class="cell">${speakBtn(c.front, d.frontLang)}<span class="rich">${clTrimEnd(sideHtml(c, 'front', d, { full: true }))}</span>${typeof posTag === 'function' ? posTag(c, 'front', d) : ''}${dups.size ? dupTag(c, dups) : ''}${typeof clBlankTag === 'function' ? clBlankTag(c, 'front') : ''}</div>${c.example ? `<div class="muted small">“${esc(plainSent(c.example))}”</div>` : ''}</td>
-      <td class="txt pv-open-cell" data-act="clPreview" data-id="${c.id}" title="Tap to preview"><div class="cell">${speakBtn(c.back, d.backLang)}<span class="rich">${clTrimEnd(sideHtml(c, 'back', d, { full: true }))}</span>${typeof posTag === 'function' ? posTag(c, 'back', d) : ''}${typeof clBlankTag === 'function' ? clBlankTag(c, 'back') : ''}</div>${c.notes ? `<div class="muted small">${esc(c.notes).replace(/\n/g, '<br>')}</div>` : ''}</td>
+      <td class="txt pv-open-cell" data-act="clPreview" data-id="${c.id}" title="Tap to preview"><div class="cell">${speakBtn(c.back, d.backLang)}<span class="rich">${clTrimEnd(sideHtml(c, 'back', d, { full: true }))}</span>${typeof posTag === 'function' ? posTag(c, 'back', d) : ''}${typeof clBlankTag === 'function' ? clBlankTag(c, 'back') : ''}</div>${c.notes ? `<div class="muted small keep-emoji">${esc(c.notes).replace(/\n/g, '<br>')}</div>` : ''}</td>
       <td class="hide-sm">${c.frozen ? '<span class="pill frozen">❄️ Frozen</span>' : cardStatus(c, now)}</td>
       <td class="act"><div class="act-stack"><button type="button" class="icon-btn" data-act="editCard" data-id="${c.id}" title="Edit">${ICON.edit}</button><button type="button" class="icon-btn ${c.frozen ? 'on' : ''}" data-act="clFreeze" data-id="${c.id}" title="${c.frozen ? 'Unfreeze: study this card again' : 'Freeze: skip this card when studying'}">❄️</button><button type="button" class="icon-btn" data-act="duplicateCard" data-id="${c.id}" title="Duplicate this card">📄</button><button type="button" class="icon-btn" data-act="deleteCard" data-id="${c.id}" title="Delete">${ICON.trash}</button></div></td>
     </tr>`;
@@ -3444,9 +3444,9 @@ views.quiz = () => {
     const ok = q.result !== 'bad';
     fb = `<div class="feedback ${ok ? 'ok' : 'bad'}">
       <div>${ok ? `<b class="ok">${q.result === 'typo' ? 'Correct (small typo)' : 'Correct!'}</b>` : `<b class="bad">${q.given == null ? 'Answer:' : 'Not quite.'}</b>`}
-        ${q.mode === 'type' && q.given ? ` You wrote <b>${esc(q.given)}</b>.` : ''}
-        ${!ok || q.result === 'typo' || q.mode === 'type' ? ` The answer is <b>${esc(q.answer)}</b>` : ''}
-        ${q.notes ? `<div class="muted small">${esc(q.notes)}</div>` : ''}</div>
+        ${q.mode === 'type' && q.given ? ` You wrote <b class="keep-emoji">${esc(q.given)}</b>.` : ''}
+        ${!ok || q.result === 'typo' || q.mode === 'type' ? ` The answer is <b class="keep-emoji">${esc(q.answer)}</b>` : ''}
+        ${q.notes ? `<div class="muted small keep-emoji">${esc(q.notes)}</div>` : ''}</div>
       <div class="row">${speakBtn(q.answer, q.answerLang)}${quiz.autoAt ? '<button type="button" class="btn ghost" data-act="quizStay" title="Stop the countdown and stay on this question">⏸ Stay</button>' : ''}<button type="button" class="btn primary" id="quizNextBtn" data-act="quizNext">${quiz.i < total - 1 ? 'Next' : 'See results'}<span class="qn-count">${quiz.autoAt ? ` (${Math.max(1, Math.ceil((quiz.autoAt - Date.now()) / 1000))})` : ''}</span> <kbd style="background:transparent;color:inherit;border-color:currentColor;opacity:.7">Enter</kbd></button></div></div>`;
   }
   return `

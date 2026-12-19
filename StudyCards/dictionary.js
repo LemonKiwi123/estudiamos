@@ -87,7 +87,7 @@ function renderDictList() {
       </div>
       <div class="de-meaning rich">${e.kind === 'card' ? e.mhtml : esc(e.meaning)}</div>
       ${e.example ? `<div class="de-ex"><span lang="${esc(e.lang)}">“${esc(e.example)}”</span>${e.exTr ? ` <span class="muted">· ${esc(e.exTr)}</span>` : ''}</div>` : ''}
-      ${e.notes ? `<div class="muted small">${esc(e.notes)}</div>` : ''}
+      ${e.notes ? `<div class="muted small keep-emoji">${esc(e.notes)}</div>` : ''}
       <div class="de-meta muted small">${e.deck ? `📚 ${esc(e.deck.name)}` : '🎴 From card packs'}${e.reps ? ` · reviewed ${e.reps} time${e.reps === 1 ? '' : 's'}` : ''}${e.card?.state === 'review' ? (() => { const dd = Math.round((e.card.due - startOfDay(Date.now())) / DAY); return dd <= 0 ? ' · due for review today' : ` · next review in ${fmtDays(dd)}`; })() : ''}</div>
     </div>`;
   }
