@@ -2069,6 +2069,13 @@ Lock => Verrouiller
 Your profile => Ton profil
 Your picture and name are at the top of Settings. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Ta photo et ton nom sont en haut des Paramètres. Tu peux y modifier ton profil, passer du style Ludique au style Professionnel, ou ajouter un profil pour quelqu’un d’autre.
 Your picture and name are at the top of Settings, under More. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Ta photo et ton nom sont en haut des Paramètres, dans Plus. Tu peux y modifier ton profil, passer du style Ludique au style Professionnel, ou ajouter un profil pour quelqu’un d’autre.
+Tap your picture for your profile. There you can edit it, switch between the Fun and Professional look, or add a profile for someone else. => Touche ta photo pour ouvrir ton profil. Tu peux le modifier, passer du style Ludique au style Professionnel, ou ajouter un profil pour quelqu’un d’autre.
+Simple: a short plan for today and four tabs. Detailed: the full home page and menu. Each layout keeps its own background theme. => Simple : un court programme pour aujourd’hui et quatre onglets. Détaillée: la page d’accueil et le menu complets. Chaque disposition garde son propre thème de fond.
+Simple: a short plan for today and four tabs. Desktop portable: the full home page and menu. Each layout keeps its own background theme. => Simple : un court programme pour aujourd’hui et quatre onglets. Comme sur PC: la page d’accueil et le menu complets. Chaque disposition garde son propre thème de fond.
+Lagoon => Lagon
+Sunset => Coucher de soleil
+Twilight => Crépuscule
+Mint => Menthe
 `), like: [
   [/^🎯 A quiz on your hardest (.+) from “(.+)”$/, (m, x, d) => `🎯 Quiz : ${uiFind(x) ?? x} les plus difficiles de “${d}”`],
   [/^(\d+) weak words? in (.+)$/, (m, n, g) => `${n} ${n === '1' ? 'mot faible' : 'mots faibles'} dans ${uiFind(g) ?? g}`],

@@ -48,8 +48,7 @@ function initials(name) {
   return ((parts[0] || '?')[0] + (parts.length > 1 ? parts.at(-1)[0] : '')).toUpperCase();
 }
 function avatarHtml(p, size = 32) {
-  if (p?.avatarMode === 'built' && p.avatarCfg && typeof avatarSvg === 'function')
-    return `<span class="avatar" style="width:${size}px;height:${size}px">${avatarSvg(p.avatarCfg, size)}</span>`;
+  // the cartoon avatar is gone: a profile that showed one shows its photo, or its initials (avatarCfg stays saved, unused)
   const url = p?.avatar && p?.avatarMode !== 'initials' && mediaURL.get(avatarKey(p.id));
   const st = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.4)}px`;
   return url ? `<span class="avatar" style="${st}"><img src="${url}" alt=""></span>`
@@ -124,11 +123,11 @@ function profileDialog(p, { setup = false } = {}) {
   const prof = p || { id: 'p' + uid(), name: '', color: AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)], avatar: false, pin: null };
   let pendingAvatar = undefined;    // Blob = new picture, null = remove, undefined = unchanged
   let pendingBg = null;             // a newly chosen background photo (Blob)
-  let mode = prof.avatarMode || (prof.avatar ? 'photo' : 'initials');   // what the profile shows: photo | built | initials
+  let mode = prof.avatarMode && prof.avatarMode !== 'built' ? prof.avatarMode : prof.avatar ? 'photo' : 'initials';   // what the profile shows: photo | initials
   const hasPhoto = () => !!pendingAvatar || (pendingAvatar !== null && !!prof.avatar);
   const preview = () => {
     const tmp = { ...prof, name: $('#pfName')?.value || prof.name, color: document.querySelector('[name=color]:checked')?.value || prof.color, avatarMode: mode };
-    document.querySelectorAll('[name=avmode]').forEach(r => { r.checked = r.value === mode; r.disabled = (r.value === 'photo' && !hasPhoto()) || (r.value === 'built' && !prof.avatarCfg); });
+    document.querySelectorAll('[name=avmode]').forEach(r => { r.checked = r.value === mode; r.disabled = (r.value === 'photo' && !hasPhoto()); });
     if (mode === 'photo' && pendingAvatar) { $('#pfPreview').innerHTML = `<span class="avatar" style="width:96px;height:96px"><img src="${URL.createObjectURL(pendingAvatar)}" alt=""></span>`; return; }
     if (pendingAvatar === null) tmp.avatar = false;
     $('#pfPreview').innerHTML = avatarHtml(tmp, 96);
@@ -143,7 +142,7 @@ function profileDialog(p, { setup = false } = {}) {
         <div class="stack" style="flex:1">
           <div class="row"><button type="button" class="btn sm" id="pfPick">Choose picture…</button>
             <button type="button" class="btn sm" id="pfRemove" ${prof.avatar ? '' : 'hidden'}>Remove picture</button></div>
-          <div class="seg" style="margin-top:0">${[['photo', '📷 Photo'], ...(prof.avatarCfg ? [['built', '🎨 Avatar']] : []), ['initials', '🔤 Initials']].map(([v, l]) => `<label><input type="radio" name="avmode" value="${v}">${l}</label>`).join('')}</div>
+          <div class="seg" style="margin-top:0">${[['photo', '📷 Photo'], ['initials', '🔤 Initials']].map(([v, l]) => `<label><input type="radio" name="avmode" value="${v}">${l}</label>`).join('')}</div>
           <div><span class="muted small">Or a color for your initials:</span>
             <div class="row" style="gap:6px;margin-top:4px">${AVATAR_COLORS.map(c => `<label class="swatch" style="background:${c}"><input type="radio" name="color" value="${c}" ${c === prof.color ? 'checked' : ''}></label>`).join('')}</div></div>
         </div>
@@ -153,8 +152,8 @@ function profileDialog(p, { setup = false } = {}) {
         <div class="seg" style="margin-top:6px">${[['light', '☀️ Light'], ['dark', '🌙 Dark'], ['system', '💻 Match device']].map(([v, l]) => `<label><input type="radio" name="pfTheme" value="${v}" ${(S.settings.theme || 'system') === v ? 'checked' : ''}>${l}</label>`).join('')}</div></div>
       <div class="field">Layout <span class="hint muted">(${phoneSize() ? 'on phones' : 'on computers and tablets'}; also in Settings)</span>
         <div class="seg" style="margin-top:6px">${[['simple', 'Simple'], phoneSize() ? ['desktop', 'Desktop portable'] : ['full', 'Detailed']].map(([v, l]) => `<label><input type="radio" name="pfLayout" value="${v}" ${(S.settings[layoutKey()] || 'simple') === v ? 'checked' : ''}>${l}</label>`).join('')}</div>
-        <div class="muted small" style="margin-top:6px;font-weight:400">Simple: a short plan for today, four tabs and a plain background. ${phoneSize() ? 'Desktop portable' : 'Detailed'}: the full home page and menu, with your background theme.</div></div>` : ''}
-      <div class="field">Background theme <span class="hint muted">(click one to preview it, or use your own picture)</span>${scenePicker(prof.scene || 'meadow', prof.id)}</div>
+        <div class="muted small" style="margin-top:6px;font-weight:400">Simple: a short plan for today and four tabs. ${phoneSize() ? 'Desktop portable' : 'Detailed'}: the full home page and menu. Each layout keeps its own background theme.</div></div>` : ''}
+      <div class="field">Background theme <span class="hint muted">(click one to preview it, or use your own picture)</span>${scenePicker(sceneOf(prof), prof.id)}</div>
       <div class="field">Theme color <span class="hint muted">(buttons, links and the logo)</span>${accentPicker(prof)}</div>
       <div class="row" style="gap:10px;align-items:center"><button type="button" class="btn" id="themeDefault">↩️ Default theme</button><span class="muted small">Puts the Meadow background and the blue back. Save to keep it.</span></div>
       <div class="feat"><h4>PIN lock <span class="muted small" style="font-weight:400">(optional)</span></h4>
@@ -188,7 +187,7 @@ function profileDialog(p, { setup = false } = {}) {
       $('#themeDefault').addEventListener('click', () => {
         const blue = dlg.querySelector('[name=accent][value=blue]');
         if (blue && !blue.checked) { blue.checked = true; blue.dispatchEvent(new Event('change')); }
-        const meadow = dlg.querySelector('[name=scene][value=meadow]');
+        const meadow = dlg.querySelector(`[name=scene][value=${phoneCalm() ? 'plain' : 'meadow'}]`);   // the simple layout's default is plain
         if (meadow && !meadow.checked) { meadow.checked = true; meadow.dispatchEvent(new Event('change')); }
         toast('Default theme. Press Save to keep it.');
       });
@@ -203,7 +202,7 @@ function profileDialog(p, { setup = false } = {}) {
       $('#pfPick').onclick = () => pickBinaryFile('image/*', async f => {
         try { pendingAvatar = await squareImage(f); mode = 'photo'; $('#pfRemove').hidden = false; preview(); } catch { toast('Could not use that picture'); }
       });
-      $('#pfRemove').onclick = () => { pendingAvatar = null; if (mode === 'photo') mode = prof.avatarCfg ? 'built' : 'initials'; $('#pfRemove').hidden = true; preview(); };
+      $('#pfRemove').onclick = () => { pendingAvatar = null; if (mode === 'photo') mode = 'initials'; $('#pfRemove').hidden = true; preview(); };
       dlg.querySelectorAll('[name=avmode]').forEach(r => r.addEventListener('change', () => { mode = r.value; preview(); }));
       preview();
       $('#pfDelete')?.addEventListener('click', () => deleteProfile(prof));
@@ -217,13 +216,13 @@ function profileDialog(p, { setup = false } = {}) {
       if (pin !== pin2) { toast('The two PINs don’t match'); return false; }
       if (f.pfLayout && f.pfLayout.value !== (S.settings[layoutKey()] || 'simple')) { S.settings[layoutKey()] = f.pfLayout.value; save(); }   // the page is drawn again below
       (async () => {
-        const prevScene = prof.scene || 'meadow';
-        prof.name = name; prof.color = f.color.value || prof.color; prof.scene = f.scene?.value || prevScene;
+        const key = sceneKey(), prevScene = sceneOf(prof);   // the simple and the detailed layout each keep their own background
+        prof.name = name; prof.color = f.color.value || prof.color; prof[key] = f.scene?.value || prevScene;
         if (accent && accent !== 'blue') prof.accentColor = accent; else delete prof.accentColor;
         delete prof.bgColor; delete prof.boxColor; delete prof.sideColor;   // from the old color pickers
-        if (prof.scene === 'custom') {
+        if (prof[key] === 'custom') {
           if (pendingBg) await putBackground(prof.id, pendingBg);
-          else if (!mediaURL.get(bgKey(prof.id))) prof.scene = prevScene === 'custom' ? 'meadow' : prevScene;   // no picture chosen
+          else if (!mediaURL.get(bgKey(prof.id))) prof[key] = prevScene === 'custom' ? (key === 'scene' ? 'meadow' : 'plain') : prevScene;   // no picture chosen
         }
         if (scenePreviewUrl) { URL.revokeObjectURL(scenePreviewUrl); scenePreviewUrl = null; }
         if (f.removePin?.checked) prof.pin = null;
@@ -271,30 +270,38 @@ function profileGreeting() {
   const p = currentProfile(); if (!p) return '';
   return `<div class="greet">${avatarHtml(p, 44)}<div><div class="muted small">Welcome back</div><b style="font-size:18px">${esc(p.name || 'there')}</b></div></div>`;
 }
-/* the header has no profile button any more: your picture and the profile choices are at the top of Settings */
 function renderProfileBtn() {
-  document.querySelector('header nav').style.visibility = view.name === 'profiles' ? 'hidden' : '';
+  const b = $('#profileBtn'), p = currentProfile(), onPicker = view.name === 'profiles';
+  document.querySelector('header nav').style.visibility = onPicker ? 'hidden' : '';
+  if (!b) return;
+  b.hidden = !p || onPicker;
+  if (p) b.innerHTML = avatarHtml(p, 30);
+  b.title = p ? `${p.name || 'My profile'}: profile menu` : '';
 }
-function profilePanel() {
-  const p = currentProfile(); if (!p) return '';
-  return `<section class="panel" id="setProfile">
-      <h3>Profile</h3>
-      <div class="pf-row">${avatarHtml(p, 56)}<div><b style="font-size:17px">${esc(p.name || 'My profile')}</b><div class="muted small"><span>${S.cards.length} cards</span> · <span>${S.decks.length} decks</span></div></div></div>
-      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
-        <button type="button" class="btn" data-act="editProfile">Edit profile</button>
-        <button type="button" class="btn" data-act="toggleLook" title="Switch the whole app between the playful and the professional design">${p.look === 'pro' ? '🎈 Switch to the Fun look' : '💼 Switch to the Professional look'}</button>
-        ${profiles.list.length > 1 ? '<button type="button" class="btn" data-act="switchProfile">Switch profile</button>' : ''}
-        <button type="button" class="btn" data-act="newProfile">Add profile</button>
-        ${p.pin ? '<button type="button" class="btn" data-act="lockApp">Lock 🔒</button>' : ''}</div>
-    </section>`;
+function toggleProfileMenu(force) {
+  const m = $('#pmenu'), open = force ?? m.hidden;
+  if (!open) { m.hidden = true; return; }
+  const p = currentProfile(); if (!p) return;
+  m.innerHTML = `<div class="pm-head">${avatarHtml(p, 40)}<div><b>${esc(p.name || 'My profile')}</b><div class="muted small"><span>${S.cards.length} cards</span> · <span>${S.decks.length} decks</span></div></div></div>
+    <button type="button" data-act="editProfile">Edit profile</button>
+    <button type="button" data-act="toggleLook" title="Switch the whole app between the playful and the professional design">${p.look === 'pro' ? '🎈 Switch to the Fun look' : '💼 Switch to the Professional look'}</button>
+    ${profiles.list.length > 1 ? '<button type="button" data-act="switchProfile">Switch profile</button>' : ''}
+    <button type="button" data-act="newProfile">Add profile</button>
+    ${p.pin ? '<button type="button" data-act="lockApp">Lock 🔒</button>' : ''}`;
+  m.hidden = false;
 }
-{ const base = views.settings;
-  views.settings = function () { return base.apply(this, arguments).replace('<div class="stack">', () => '<div class="stack">' + profilePanel()); }; }
+document.addEventListener('click', e => {
+  const m = $('#pmenu'); if (!m || m.hidden) return;
+  if (!e.target.closest('#pmenu') && !e.target.closest('#profileBtn')) m.hidden = true;
+  else if (e.target.closest('#pmenu button')) setTimeout(() => { m.hidden = true; }, 0);
+}, true);
+
 Object.assign(actions, {
   enterProfile: el => enterProfile(el.dataset.id),
   newProfile: () => profileDialog(null),
   editProfile: () => profileDialog(currentProfile()),
   switchProfile: () => lockApp(),
   lockApp: () => lockApp(),
+  profileMenu: () => toggleProfileMenu(),
   toggleLook: () => toggleLook(),
 });

@@ -2069,6 +2069,13 @@ Lock => Bloquear
 Your profile => Seu perfil
 Your picture and name are at the top of Settings. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Sua imagem e seu nome ficam no topo de Configurações. Lá você pode editar seu perfil, alternar entre o visual Divertido e o Profissional ou adicionar um perfil para outra pessoa.
 Your picture and name are at the top of Settings, under More. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Sua imagem e seu nome ficam no topo de Configurações, em Mais. Lá você pode editar seu perfil, alternar entre o visual Divertido e o Profissional ou adicionar um perfil para outra pessoa.
+Tap your picture for your profile. There you can edit it, switch between the Fun and Professional look, or add a profile for someone else. => Toque na sua imagem para abrir seu perfil. Lá você pode editá-lo, alternar entre o visual Divertido e o Profissional ou adicionar um perfil para outra pessoa.
+Simple: a short plan for today and four tabs. Detailed: the full home page and menu. Each layout keeps its own background theme. => Simples: um plano curto para hoje e quatro abas. Detalhado: a página inicial e o menu completos. Cada layout guarda o seu próprio tema de fundo.
+Simple: a short plan for today and four tabs. Desktop portable: the full home page and menu. Each layout keeps its own background theme. => Simples: um plano curto para hoje e quatro abas. Como no PC: a página inicial e o menu completos. Cada layout guarda o seu próprio tema de fundo.
+Lagoon => Lagoa
+Sunset => Pôr do sol
+Twilight => Crepúsculo
+Mint => Menta
 `), like: [
   [/^🎯 A quiz on your hardest (.+) from “(.+)”$/, (m, x, d) => `🎯 Quiz: ${uiFind(x) ?? x} mais difíceis de “${d}”`],
   [/^(\d+) weak words? in (.+)$/, (m, n, g) => `${n} ${n === '1' ? 'palavra fraca' : 'palavras fracas'} em ${uiFind(g) ?? g}`],

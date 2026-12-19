@@ -2069,6 +2069,13 @@ Lock => Blochează
 Your profile => Profilul tău
 Your picture and name are at the top of Settings. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Imaginea și numele tău sunt în partea de sus a Setărilor. Acolo îți poți edita profilul, poți trece între aspectul Distractiv și cel Profesional sau poți adăuga un profil pentru altcineva.
 Your picture and name are at the top of Settings, under More. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Imaginea și numele tău sunt în partea de sus a Setărilor, în Mai mult. Acolo îți poți edita profilul, poți trece între aspectul Distractiv și cel Profesional sau poți adăuga un profil pentru altcineva.
+Tap your picture for your profile. There you can edit it, switch between the Fun and Professional look, or add a profile for someone else. => Atinge imaginea ta pentru profil. Acolo îl poți edita, poți trece între aspectul Distractiv și cel Profesional sau poți adăuga un profil pentru altcineva.
+Simple: a short plan for today and four tabs. Detailed: the full home page and menu. Each layout keeps its own background theme. => Simplu: un plan scurt pentru azi și patru file. Detaliat: pagina principală și meniul complete. Fiecare aspect își păstrează propria temă de fundal.
+Simple: a short plan for today and four tabs. Desktop portable: the full home page and menu. Each layout keeps its own background theme. => Simplu: un plan scurt pentru azi și patru file. Ca pe PC: pagina principală și meniul complete. Fiecare aspect își păstrează propria temă de fundal.
+Lagoon => Lagună
+Sunset => Apus
+Twilight => Amurg
+Mint => Mentă
 `), like: [
   [/^🎯 A quiz on your hardest (.+) from “(.+)”$/, (m, x, d) => `🎯 Test: cele mai grele ${uiLowRo(uiFind(x) ?? x)} din „${d}”`],
   [/^(\d+) weak words? in (.+)$/, (m, n, g) => `${uiNRo(n, 'cuvânt slab', 'cuvinte slabe')} în ${uiFind(g) ?? g}`],

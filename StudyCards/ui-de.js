@@ -2069,6 +2069,13 @@ Lock => Sperren
 Your profile => Dein Profil
 Your picture and name are at the top of Settings. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Dein Bild und dein Name stehen oben in den Einstellungen. Dort kannst du dein Profil bearbeiten, zwischen dem lustigen und dem professionellen Look wechseln oder ein Profil für jemand anderen hinzufügen.
 Your picture and name are at the top of Settings, under More. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Dein Bild und dein Name stehen oben in den Einstellungen (unter Mehr). Dort kannst du dein Profil bearbeiten, zwischen dem lustigen und dem professionellen Look wechseln oder ein Profil für jemand anderen hinzufügen.
+Tap your picture for your profile. There you can edit it, switch between the Fun and Professional look, or add a profile for someone else. => Tippe auf dein Bild, um dein Profil zu öffnen. Dort kannst du es bearbeiten, zwischen dem lustigen und dem professionellen Look wechseln oder ein Profil für jemand anderen hinzufügen.
+Simple: a short plan for today and four tabs. Detailed: the full home page and menu. Each layout keeps its own background theme. => Einfach: ein kurzer Plan für heute und vier Tabs. Ausführlich: die ganze Startseite und das ganze Menü. Jedes Layout hat sein eigenes Hintergrundthema.
+Simple: a short plan for today and four tabs. Desktop portable: the full home page and menu. Each layout keeps its own background theme. => Einfach: ein kurzer Plan für heute und vier Tabs. Wie am PC: die ganze Startseite und das ganze Menü. Jedes Layout hat sein eigenes Hintergrundthema.
+Lagoon => Lagune
+Sunset => Sonnenuntergang
+Twilight => Dämmerung
+Mint => Minze
 `), like: [
   [/^🎯 A quiz on your hardest (.+) from “(.+)”$/, (m, x, d) => `🎯 Quiz: deine schwersten ${uiFind(x) ?? x} aus „${d}“`],
   [/^(\d+) weak words? in (.+)$/, (m, n, g) => `${n} ${n === '1' ? 'schwaches Wort' : 'schwache Wörter'} in ${uiFind(g) ?? g}`],

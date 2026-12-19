@@ -2069,6 +2069,13 @@ Lock => Lås
 Your profile => Din profil
 Your picture and name are at the top of Settings. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Din bild och ditt namn finns högst upp i Inställningar. Där kan du redigera din profil, byta mellan det roliga och det professionella utseendet eller lägga till en profil för någon annan.
 Your picture and name are at the top of Settings, under More. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Din bild och ditt namn finns högst upp i Inställningar, under Mer. Där kan du redigera din profil, byta mellan det roliga och det professionella utseendet eller lägga till en profil för någon annan.
+Tap your picture for your profile. There you can edit it, switch between the Fun and Professional look, or add a profile for someone else. => Tryck på din bild för din profil. Där kan du redigera den, byta mellan det roliga och det professionella utseendet eller lägga till en profil för någon annan.
+Simple: a short plan for today and four tabs. Detailed: the full home page and menu. Each layout keeps its own background theme. => Enkel: en kort plan för i dag och fyra flikar. Detaljerad: hela startsidan och menyn. Varje layout har sitt eget bakgrundstema.
+Simple: a short plan for today and four tabs. Desktop portable: the full home page and menu. Each layout keeps its own background theme. => Enkel: en kort plan för i dag och fyra flikar. Som på datorn: hela startsidan och menyn. Varje layout har sitt eget bakgrundstema.
+Lagoon => Lagun
+Sunset => Solnedgång
+Twilight => Skymning
+Mint => Mynta
 `), like: [
   [/^🎯 A quiz on your hardest (.+) from “(.+)”$/, (m, x, d) => `🎯 Quiz: dina svåraste ${uiLow(x)} från ”${d}”`],
   [/^(\d+) weak words? in (.+)$/, (m, n, g) => `${n} ${n === '1' ? 'svagt ord' : 'svaga ord'} i ${uiLow(g)}`],

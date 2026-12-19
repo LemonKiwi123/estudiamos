@@ -2069,6 +2069,13 @@ Lock => Vergrendelen
 Your profile => Je profiel
 Your picture and name are at the top of Settings. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Je foto en naam staan bovenaan in Instellingen. Daar kun je je profiel bewerken, wisselen tussen de speelse en de professionele look, of een profiel voor iemand anders toevoegen.
 Your picture and name are at the top of Settings, under More. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Je foto en naam staan bovenaan in Instellingen, onder Meer. Daar kun je je profiel bewerken, wisselen tussen de speelse en de professionele look, of een profiel voor iemand anders toevoegen.
+Tap your picture for your profile. There you can edit it, switch between the Fun and Professional look, or add a profile for someone else. => Tik op je foto voor je profiel. Daar kun je het bewerken, wisselen tussen de speelse en de professionele look, of een profiel voor iemand anders toevoegen.
+Simple: a short plan for today and four tabs. Detailed: the full home page and menu. Each layout keeps its own background theme. => Eenvoudig: een kort plan voor vandaag en vier tabbladen. Uitgebreid: de volledige startpagina en het hele menu. Elke indeling heeft zijn eigen achtergrondthema.
+Simple: a short plan for today and four tabs. Desktop portable: the full home page and menu. Each layout keeps its own background theme. => Eenvoudig: een kort plan voor vandaag en vier tabbladen. Zoals op de pc: de volledige startpagina en het hele menu. Elke indeling heeft zijn eigen achtergrondthema.
+Lagoon => Lagune
+Sunset => Zonsondergang
+Twilight => Schemering
+Mint => Munt
 `), like: [
   [/^🎯 A quiz on your hardest (.+) from “(.+)”$/, (m, x, d) => `🎯 Quiz: je moeilijkste ${uiFind(x) ?? x} uit ‘${d}’`],
   [/^(\d+) weak words? in (.+)$/, (m, n, g) => `${n} ${n === '1' ? 'zwak woord' : 'zwakke woorden'} in ${uiFind(g) ?? g}`],

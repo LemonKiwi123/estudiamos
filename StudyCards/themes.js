@@ -10,10 +10,18 @@ const SCENES = [
   { id: 'snow', name: 'Snowy peaks', emoji: '🏔️', biome: 4 },
   { id: 'beach', name: 'Beach', emoji: '🏖️', biome: 5 },
   { id: 'night', name: 'Starry night', emoji: '🌙', biome: 0, night: true },
+  { id: 'lagoon', name: 'Lagoon', emoji: '🌊', grad: ['#1e88e5', '#43a047'] },
+  { id: 'sunset', name: 'Sunset', emoji: '🌅', grad: ['#ff8a65', '#d81b60'] },
+  { id: 'twilight', name: 'Twilight', emoji: '🌌', grad: ['#7e57c2', '#1e88e5'] },
+  { id: 'mint', name: 'Mint', emoji: '🌿', grad: ['#26a69a', '#c0ca33'] },
   { id: 'daily', name: 'New one each day', emoji: '🔄' },
   { id: 'custom', name: 'My picture', emoji: '🖼️' },
 ];
 const bgKey = pid => 'bg:' + pid;
+/* The simple layout has its own background (calmScene), plain until you pick one there; the detailed layout uses scene.
+   A picture you chose before the two were apart (scene 'custom') shows in both. */
+const sceneOf = p => phoneCalm() ? (p?.calmScene || (p?.scene === 'custom' ? 'custom' : 'plain')) : (p?.scene || 'meadow');
+const sceneKey = () => phoneCalm() ? 'calmScene' : 'scene';
 /* Shrink a chosen photo so it loads fast but still looks sharp on big screens. */
 async function prepBackground(file, max = 2560) {
   const bmp = await createImageBitmap(file), k = Math.min(1, max / Math.max(bmp.width, bmp.height));
@@ -60,6 +68,10 @@ function svgProp(type, x, s, dim, hue) {
   return '';
 }
 function sceneSvg(scene, night) {
+  if (scene.grad) {   // a soft diagonal color blend; darker at night
+    const [a, b] = scene.grad.map(c => mix(c, NIGHT_TINT, night ? 0.5 : 0));
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="160" height="90" fill="url(#g)"/></svg>`;
+  }
   const b = BIOMES[scene.biome ?? 0], dim = c => mix(c, NIGHT_TINT, night ? 0.55 : 0);
   const sky = night ? SKY.night : SKY.day;
   let rnd = (scene.biome + 1) * 9301; const R = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647;
@@ -96,9 +108,10 @@ function applyScene() {
   const p = view.name === 'profiles' ? profiles.list.find(x => x.id === profiles.lastId) : (typeof currentProfile === 'function' ? currentProfile() : null);
   applyThemeColors(p); document.documentElement.style.setProperty('--fields', darkPage() ? 'dark' : 'light');   // date pickers, number arrows and lists
   if (typeof applyLook === 'function') applyLook();
-  const calm = phoneCalm() && scenePreview == null;   // simple phone layout: plain background, unless you're choosing one right now
-  const own = !calm && scenePreview == null && p?.scene === 'custom' && mediaURL.get(bgKey(p.id));   // your own picture shows in the Professional look too: you chose it
-  const id = own ? 'custom' : calm || (typeof lookPro === 'function' && lookPro() && scenePreview == null) ? 'plain' : scenePreview ?? p?.scene ?? 'meadow';
+  const calm = phoneCalm();   // the simple layout: its own background, plain unless you picked one there
+  let id = scenePreview ?? sceneOf(p);
+  if (scenePreview == null && !calm && id !== 'custom' && typeof lookPro === 'function' && lookPro()) id = 'plain';   // the Professional look: plain, except your own picture
+  if (id === 'custom' && !scenePreviewUrl && !(p && mediaURL.get(bgKey(p.id)))) id = calm ? 'plain' : 'meadow';
   if (id === 'custom') {
     const url = scenePreviewUrl || (p && mediaURL.get(bgKey(p.id)));
     if (url) { el.hidden = false; el.classList.add('photo'); document.body.classList.add('has-scene'); el.style.backgroundImage = `url("${url}")`; return; }
@@ -147,7 +160,7 @@ function scenePicker(current, pid) {
         <span class="small">🖼️ My picture</span><a class="small" id="customPick" data-has="${url ? 1 : 0}">${url ? 'Change…' : 'Choose…'}</a></label>`;
     }
     return `<label class="scene-opt" title="${esc(s.name)}"><input type="radio" name="scene" value="${s.id}" ${s.id === current ? 'checked' : ''}>
-      <span class="thumb" data-scene="${s.id}" style="${esc(sceneThumbStyle(s))}">${s.id === 'daily' ? '<span class="daily">🔄</span>' : ''}</span><span class="small">${s.emoji} ${esc(s.name)}</span></label>`;
+      <span class="thumb" data-scene="${s.id}" style="${esc(sceneThumbStyle(s))}">${s.id === 'daily' ? '<span class="daily">🔄</span>' : ''}</span><span class="small">${s.id === 'daily' ? s.emoji + ' ' : `<span class="sc-e">${s.emoji} </span>`}${esc(s.name)}</span></label>`;   // the simple layout leaves the scenes' icons out (the picture says it)
   }).join('')}</div>`;
 }
 if (window.bootLook?.pro) showLook(true, window.bootLook.acc || 'blue');   // starting up: last time's logo, until the profile is open

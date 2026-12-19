@@ -2069,6 +2069,13 @@ Lock => Bloquear
 Your profile => Tu perfil
 Your picture and name are at the top of Settings. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Tu imagen y tu nombre están arriba en Ajustes. Ahí puedes editar tu perfil, cambiar entre el aspecto Divertido y el Profesional, o añadir un perfil para otra persona.
 Your picture and name are at the top of Settings, under More. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Tu imagen y tu nombre están arriba en Ajustes, dentro de Más. Ahí puedes editar tu perfil, cambiar entre el aspecto Divertido y el Profesional, o añadir un perfil para otra persona.
+Tap your picture for your profile. There you can edit it, switch between the Fun and Professional look, or add a profile for someone else. => Toca tu imagen para abrir tu perfil. Ahí puedes editarlo, cambiar entre el aspecto Divertido y el Profesional, o añadir un perfil para otra persona.
+Simple: a short plan for today and four tabs. Detailed: the full home page and menu. Each layout keeps its own background theme. => Sencillo: un plan corto para hoy y cuatro pestañas. Detallado: la página de inicio y el menú completos. Cada diseño guarda su propio tema de fondo.
+Simple: a short plan for today and four tabs. Desktop portable: the full home page and menu. Each layout keeps its own background theme. => Sencillo: un plan corto para hoy y cuatro pestañas. Como en la PC: la página de inicio y el menú completos. Cada diseño guarda su propio tema de fondo.
+Lagoon => Laguna
+Sunset => Atardecer
+Twilight => Crepúsculo
+Mint => Menta
 `), like: [
   [/^🎯 A quiz on your hardest (.+) from “(.+)”$/, (m, x, d) => `🎯 Prueba: ${uiFind(x) ?? x} más difíciles de “${d}”`],
   [/^(\d+) weak words? in (.+)$/, (m, n, g) => `${n} ${n === '1' ? 'palabra débil' : 'palabras débiles'} en ${uiFind(g) ?? g}`],

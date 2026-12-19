@@ -2069,6 +2069,13 @@ Lock => Zablokuj
 Your profile => Twój profil
 Your picture and name are at the top of Settings. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Twoje zdjęcie i imię są na górze Ustawień. Możesz tam edytować profil, przełączać się między wyglądem Zabawnym a Profesjonalnym albo dodać profil dla kogoś innego.
 Your picture and name are at the top of Settings, under More. Edit your profile there, switch between the Fun and Professional look, or add a profile for someone else. => Twoje zdjęcie i imię są na górze Ustawień, w zakładce Więcej. Możesz tam edytować profil, przełączać się między wyglądem Zabawnym a Profesjonalnym albo dodać profil dla kogoś innego.
+Tap your picture for your profile. There you can edit it, switch between the Fun and Professional look, or add a profile for someone else. => Dotknij swojego zdjęcia, aby otworzyć profil. Możesz go tam edytować, przełączać się między wyglądem Zabawnym a Profesjonalnym albo dodać profil dla kogoś innego.
+Simple: a short plan for today and four tabs. Detailed: the full home page and menu. Each layout keeps its own background theme. => Prosty: krótki plan na dziś i cztery zakładki. Szczegółowy: pełna strona główna i menu. Każdy układ ma własny motyw tła.
+Simple: a short plan for today and four tabs. Desktop portable: the full home page and menu. Each layout keeps its own background theme. => Prosty: krótki plan na dziś i cztery zakładki. Jak na PC: pełna strona główna i menu. Każdy układ ma własny motyw tła.
+Lagoon => Laguna
+Sunset => Zachód słońca
+Twilight => Zmierzch
+Mint => Mięta
 `), like: [
   [/^🎯 A quiz on your hardest (.+) from “(.+)”$/, (m, x, d) => `🎯 Quiz: najtrudniejsze ${uiLowPl(uiFind(x) ?? x)} z „${d}”`],
   [/^(\d+) weak words? in (.+)$/, (m, n, g) => `${uiNPl(n, 'słabe słowo', 'słabe słowa', 'słabych słów')} (${uiFind(g) ?? g})`],
