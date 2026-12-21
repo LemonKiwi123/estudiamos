@@ -1124,12 +1124,14 @@ dialog h3{font-size:18px;margin-bottom:14px}
 @media (pointer: coarse){ .ed-tools:not(.docked){display:none} .ed-area{border-radius:10px} }
 .ed-area{min-height:64px;max-height:320px;overflow:auto;padding:9px 11px;border:1px solid var(--border);border-radius:0 0 10px 10px;background:var(--bg);outline:none;overflow-wrap:anywhere;font-weight:400}
 /* Edit card window: Front and Back side by side on computers, everything tighter, so the text boxes get the room */
-.card-sides>*+*,.card-ex>*+*{margin-top:14px}
+.card-sides>*+*,.card-ex>*+*{margin-top:14px} .dlg-pos{display:none}
 @media (hover:hover) and (pointer:fine) and (min-width:860px){
   #dlg.card-dlg{width:min(1060px,calc(100vw - 32px));max-height:calc(100dvh - 24px)}
   #dlg.card-dlg form{padding:14px 20px 16px;position:relative}
   #dlg.card-dlg h3{margin-bottom:8px}
   .card-dlg .swap-row{position:absolute;top:10px;right:20px;margin:0!important}
+  .card-dlg .dlg-pos{display:inline-flex} .card-dlg .dlg-pos button{padding:4px 10px;font-size:12.5px}
+  #dlg.card-dlg.pos-left{margin-left:16px;margin-right:auto} #dlg.card-dlg.pos-right{margin-right:16px;margin-left:auto}
   .card-dlg .dlg-body>*+*{margin-top:10px}
   .card-dlg .card-sides,.card-dlg .card-ex{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
   .card-dlg :is(.card-sides,.card-ex)>*+*{margin-top:0}
@@ -2832,12 +2834,26 @@ function deckDialog(deck) {
   });
 }
 
+/* Edit card on computers: the window can sit on the left, in the center or on the right (remembered) */
+const cardDlgPos = () => ['left', 'right'].includes(S.settings.cardDlgPos) ? S.settings.cardDlgPos : 'center';
+const cardDlgPosBtns = () => `<span class="seg-mini dlg-pos" role="group" aria-label="Window position">${[['left', '⇤ Left'], ['center', 'Center'], ['right', 'Right ⇥']].map(([k, l]) => `<button type="button" class="${cardDlgPos() === k ? 'on' : ''}" data-act="cardDlgPos" data-p="${k}" aria-pressed="${cardDlgPos() === k}" title="Move this window to the ${k}">${l}</button>`).join('')}</span>`;
+/* Right: the window moves right until the Front card is in the middle of the screen. Left: it moves left until the Back card is. */
+function placeCardDlg() {
+  const d = $('#dlg'); if (!d?.open || !d.classList.contains('card-dlg')) return;
+  d.style.marginLeft = d.style.marginRight = '';
+  const pos = cardDlgPos(), side = d.querySelectorAll('.card-sides>.field')[pos === 'right' ? 0 : 1];
+  if (pos === 'center' || !side || getComputedStyle(d.querySelector('.card-sides')).display !== 'grid') return;   // only in the wide side-by-side layout
+  const r = d.getBoundingClientRect(), s = side.getBoundingClientRect(), w = document.documentElement.clientWidth;
+  const left = Math.max(8, Math.min(w - r.width - 8, w / 2 - (s.left + s.width / 2 - r.left)));
+  d.style.marginLeft = Math.round(left) + 'px'; d.style.marginRight = 'auto';
+}
+addEventListener('resize', placeCardDlg);
 function cardDialog(card, after) {
   const d = deckById(card.deckId);
   openDialog({
-    title: 'Edit card', cls: 'card-dlg',
+    title: 'Edit card', cls: `card-dlg pos-${cardDlgPos()}`, onOpen: placeCardDlg,
     body: `
-      <div class="row-between swap-row" style="margin:-4px 0 2px"><span></span><button type="button" class="btn sm ghost" data-act="swapCard" data-id="${card.id}" title="Swap this card’s front and back (unsaved changes in this window are left out)">⇄ Swap sides</button></div>
+      <div class="row-between swap-row" style="margin:-4px 0 2px;gap:10px"><span>${cardDlgPosBtns()}</span><button type="button" class="btn sm ghost" data-act="swapCard" data-id="${card.id}" title="Swap this card’s front and back (unsaved changes in this window are left out)">⇄ Swap sides</button></div>
       <div class="card-sides"><div class="field"><span>Front <span class="hint muted">(${esc(langName(d.frontLang))})</span></span>
         ${editorHtml('ef', d, { html: sideHtml(card, 'front', d, { full: true }), text: cardFull(card, 'front'), lang: d.frontLang })}</div>
       <div class="field"><span>Back <span class="hint muted">(${esc(langName(d.backLang))})</span></span>
@@ -3714,6 +3730,7 @@ const actions = {
   },
   addCard: () => addCard(),
   editCard: el => cardDialog(S.cards.find(c => c.id === el.dataset.id)),
+  cardDlgPos: el => { S.settings.cardDlgPos = el.dataset.p; save(); const d = $('#dlg'); d.classList.remove('pos-left', 'pos-center', 'pos-right'); d.classList.add('pos-' + cardDlgPos()); d.querySelectorAll('[data-act=cardDlgPos]').forEach(b => { const on = b.dataset.p === cardDlgPos(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); placeCardDlg(); },
   deleteCard: el => {
     const c = S.cards.find(x => x.id === el.dataset.id);
     confirmDlg('Delete card?', `“${c.front}” → “${c.back}”`, 'Delete', () => { S.cards = S.cards.filter(x => x.id !== c.id); save(); renderCardTable(); toast('Card deleted'); });
