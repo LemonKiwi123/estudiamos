@@ -62,6 +62,15 @@ function qrAnswer(got) {
   }
   render(); speakQuick();
 }
+/* Skip: the card goes to the end of this round, unmarked. Undo brings it back. */
+const qrCanSkip = () => !!(qr && !qr.roundEnd && qrCard() && qr.queue.slice(qr.i + 1).some(id => S.cards.some(c => c.id === id)));
+function qrSkip() {
+  if (!qrCanSkip()) return; const c = qrCard();
+  qr.history.push({ id: c.id, prev: c.fr, i: qr.i, round: qr.round, queue: qr.queue });
+  qr.queue = [...qr.queue.slice(0, qr.i), ...qr.queue.slice(qr.i + 1), c.id]; qr.revealed = false;
+  while (qr.i < qr.queue.length && !qrCard()) qr.i++;
+  render(); speakQuick();
+}
 function qrNextRound() {
   if (!qr) return;
   qr.queue = qrOrder(qr.deckId, qrPool(qr.deckId).filter(x => x.fr === 'nq')).map(x => x.id);
@@ -124,6 +133,7 @@ views.quick = () => {
       <div class="row" style="gap:6px"><span class="muted small" style="font-variant-numeric:tabular-nums">Round ${qr.round} · ${Math.min(qr.i + 1, qr.queue.length)}/${qr.queue.length}</span>
         <button type="button" class="icon-btn qr-tts ${autoplayOn(d) ? 'on' : ''}" data-act="qrTts" title="Read cards aloud automatically: ${autoplayOn(d) ? 'on' : 'off'} (A)" aria-pressed="${autoplayOn(d)}">${autoplayOn(d) ? '🔊' : '🔇'}</button>
         <button type="button" class="icon-btn" data-act="qrUndo" title="Undo (Ctrl+Z)" ${qr.history.length ? '' : 'disabled'}>${ICON.undo}</button>
+        <button type="button" class="icon-btn qr-skip" data-act="qrSkip" title="Skip: show this card again at the end of the round (S)" aria-label="Skip" ${qrCanSkip() ? '' : 'disabled'}>${ICON.undo}</button>
         ${!qr.roundEnd && qrCard() ? `<button type="button" class="icon-btn" data-act="qrEdit" title="Edit this card (E)">${ICON.edit}</button>` : ''}</div>
     </div>`;
   if (qr.roundEnd) {
@@ -151,7 +161,7 @@ views.quick = () => {
       <button type="button" class="btn big qr-nq" data-act="qrAns" data-got="0">✗ Not quite <kbd style="background:transparent;color:inherit;border-color:currentColor;opacity:.7">1</kbd></button>
       <button type="button" class="btn big qr-got" data-act="qrAns" data-got="1">✓ Got it <kbd style="background:transparent;color:inherit;border-color:currentColor;opacity:.7">2</kbd></button>
     </div>
-    <div class="shortcuts">Keys: Space flip · 1 or ← Not quite · 2 or → Got it · R replay · A read aloud on/off · E edit · Ctrl+Z undo</div>`;
+    <div class="shortcuts">Keys: Space flip · 1 or ← Not quite · 2 or → Got it · S skip · R replay · A read aloud on/off · E edit · Ctrl+Z undo</div>`;
 };
 
 views.quickDone = () => {
@@ -181,6 +191,7 @@ Object.assign(actions, {
   qrAns: el => qrAnswer(el.dataset.got === '1'),
   qrNext: () => qrNextRound(),
   qrUndo: () => qrUndo(),
+  qrSkip: () => qrSkip(),
   qrTts: () => { const d = deckById(qr?.deckId); if (!d) return; const on = !autoplayOn(d); d.autoplay = on; save(); if (!on && 'speechSynthesis' in window) speechSynthesis.cancel(); render(); toast(on ? '🔊 Cards are read aloud' : '🔇 Reading aloud is off'); if (on) speakQuick(); },
   qrEdit: () => { const c = qrCard(); if (c) cardDialog(c, () => { if (view.name === 'quick') render(); }); },
 });
@@ -195,6 +206,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === '1' || e.key === 'ArrowLeft') { e.preventDefault(); qrAnswer(false); }
   else if (e.key === '2' || e.key === 'ArrowRight') { e.preventDefault(); qrAnswer(true); }
   else if (k === 'r') speakQuick(true);
+  else if (k === 's') { e.preventDefault(); qrSkip(); }
   else if (k === 'e') { e.preventDefault(); actions.qrEdit(); }
   else if (k === 'a') { e.preventDefault(); actions.qrTts(); }
 });
