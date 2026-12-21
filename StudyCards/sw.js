@@ -1,7 +1,7 @@
 'use strict';
 /* Keeps a copy of the app on the device so it opens with no connection (needs https or localhost).
    Always tries the PC first so updates arrive; falls back to the saved copy when the PC can't be reached. */
-const CACHE = 'estudiar-app-v640';
+const CACHE = 'estudiar-app-v642';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-256.png', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'icon-mask-192.png', 'icon-mask-512.png', 'estudiar.ico', 'console-guts.svg', 'LICENSE.txt',
   'rtl.js', 'glyphs.js', 'uilang.js', 'iphone.js', 'ui-es.js', 'ui-es-games.js', 'ui-pt.js', 'ui-pt-games.js', 'ui-fr.js', 'ui-fr-games.js', 'ui-it.js', 'ui-it-games.js', 'ui-de.js', 'ui-de-games.js', 'ui-nl.js', 'ui-nl-games.js', 'ui-ro.js', 'ui-ro-games.js', 'ui-pl.js', 'ui-pl-games.js', 'ui-sv.js', 'ui-sv-games.js', 'ui-nb.js', 'ui-nb-games.js', 'ui-da.js', 'ui-da-games.js', 'ui-ru.js', 'ui-ru-games.js', 'ui-uk.js', 'ui-uk-games.js', 'ui-tr.js', 'ui-tr-games.js', 'ui-subj-math.js', 'ui-subj-timeline.js', 'ui-subj-keys.js', 'ui-subj-code.js', 'ui-subj-art.js', 'ui-subj-world.js', 'ui-subj-music.js', 'ui-subj-science.js', 'english.js', 'learn.js', 'montage.js', 'phone.js', 'mascot.js', 'rich.js', 'cardfmt.js', 'profiles.js', 'quick.js', 'progress.js', 'retention.js', 'streak.js', 'rewards.js', 'runner.js', 'themes.js', 'friends.js', 'avatar.js',
   'packs.js', 'dictionary.js', 'math.js', 'folders.js', 'sentences.js', 'tower.js', 'showdown.js', 'millionaire.js', 'calendar.js', 'priceparty.js', 'spinspell.js',

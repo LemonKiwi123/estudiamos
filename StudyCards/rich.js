@@ -369,30 +369,65 @@ const PAL_GRID = (() => {
   return [grays, main, shade(91, 70, 'lightest'), shade(82, 66, 'lighter'), shade(70, 62, 'light'), shade(40, 58, 'dark'), shade(30, 60, 'darker'), shade(20, 62, 'darkest')];
 })();
 const palCustom = () => (S.settings.palCustom ||= []);
+const PAL_RM_HINT = matchMedia('(pointer:coarse)').matches ? ' · drag to move, press and hold to remove' : ' · drag to move, right-click to remove';
 function palAddCustom(c) { const l = palCustom(), i = l.indexOf(c); if (i >= 0) l.splice(i, 1); l.unshift(c); l.length = Math.min(l.length, 10); save(); }
-const palSw = (c, n) => `<button type="button" class="pal-sw" style="background:${c}" title="${esc(n)}" aria-label="${esc(n)}" data-color="${c}"></button>`;
+const palSw = (c, n, cust) => `<button type="button" class="pal-sw" style="background:${c}" title="${esc(n)}${cust ? PAL_RM_HINT : ''}" aria-label="${esc(n)}" data-color="${c}" ${cust ? `data-pal-cust="${c}"` : ''}></button>`;
 const palPlus = () => `<label class="pal-add" title="Pick a custom color" aria-label="Pick a custom color">＋<input type="color" data-pal-custom></label>`;
 /* the same palette as a form field (radio buttons), for things like a folder's color */
 function palFieldHtml(name, current) {
   const cur = (current || '').toLowerCase(), all = PAL_GRID.flat().map(([c]) => c);
   const custom = [...(all.includes(cur) || !/^#[0-9a-f]{6}$/.test(cur) ? [] : [cur]), ...palCustom().filter(c => c !== cur)].slice(0, 10);
-  const sw = (c, n) => `<label class="pal-sw pal-pick" style="background:${c}" title="${esc(n)}"><input type="radio" name="${name}" value="${c}" ${c === cur ? 'checked' : ''} aria-label="${esc(n)}"></label>`;
+  const sw = (c, n, cust) => `<label class="pal-sw pal-pick" style="background:${c}" title="${esc(n)}${cust ? PAL_RM_HINT : ''}" ${cust ? `data-pal-cust="${c}"` : ''}><input type="radio" name="${name}" value="${c}" ${c === cur ? 'checked' : ''} aria-label="${esc(n)}"></label>`;
   return `<div class="pal-field" data-pal-field="${name}">${PAL_GRID.map((row, r) => `<div class="pal-grid10${r === 1 ? ' main' : ''}">${row.map(([c, n]) => sw(c, n)).join('')}</div>`).join('')}
-    <div class="pal-sub">Custom</div><div class="pal-grid10 pal-cust">${custom.map(c => sw(c, 'Custom ' + c)).join('')}${palPlus()}</div></div>`;
+    <div class="pal-sub">Custom</div><div class="pal-grid10 pal-cust">${custom.map(c => sw(c, 'Custom ' + c, palCustom().includes(c))).join('')}${palPlus()}</div></div>`;
 }
 document.addEventListener('change', e => {
   const i = e.target.closest?.('.pal-field [data-pal-custom]'); if (!i) return;
   const box = i.closest('.pal-field'), name = box.dataset.palField, c = i.value.toLowerCase(); palAddCustom(c);
   let r = [...box.querySelectorAll('input[type=radio]')].find(x => x.value === c);
-  if (!r) { const l = document.createElement('label'); l.className = 'pal-sw pal-pick'; l.style.background = c; l.title = 'Custom ' + c; l.innerHTML = `<input type="radio" name="${name}" value="${c}" aria-label="Custom ${c}">`; box.querySelector('.pal-cust').prepend(l); r = l.querySelector('input'); }
+  if (!r) { const l = document.createElement('label'); l.className = 'pal-sw pal-pick'; l.style.background = c; l.title = 'Custom ' + c + PAL_RM_HINT; l.dataset.palCust = c; l.innerHTML = `<input type="radio" name="${name}" value="${c}" aria-label="Custom ${c}">`; box.querySelector('.pal-cust').prepend(l); r = l.querySelector('input'); }
   r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true }));
 });
+/* Remove a custom color: right-click it, or press and hold it on a touch screen */
+function palRemoveCustom(el) {
+  const c = el.dataset.palCust, l = palCustom(), i = l.indexOf(c); if (i < 0) return;
+  l.splice(i, 1); save();
+  if (el.querySelector('input:checked')) { el.removeAttribute('data-pal-cust'); el.title = 'Custom ' + c; } else el.remove();   // a folder's current color stays pickable
+  toast('Custom color removed');
+}
+document.addEventListener('contextmenu', e => { const el = e.target.closest?.('[data-pal-cust]'); if (!el) return; e.preventDefault(); palRemoveCustom(el); });
+/* Press and hold (touch) removes a custom color; dragging one moves it forward or back. Both swallow the click that follows. */
+{ let t = null, held = false, x0 = 0, y0 = 0, el = null, drag = false;
+  const stop = () => { clearTimeout(t); t = null; };
+  const row = () => el?.parentElement;
+  document.addEventListener('pointerdown', e => { held = false; drag = false; el = e.target.closest?.('[data-pal-cust]'); if (!el || e.button > 0) { el = null; return; }
+    x0 = e.clientX; y0 = e.clientY; stop();
+    if (e.pointerType !== 'mouse') t = setTimeout(() => { t = null; if (drag) return; held = true; navigator.vibrate?.(15); palRemoveCustom(el); el = null; }, 550); });
+  document.addEventListener('pointermove', e => {
+    if (!el) return;
+    if (!drag) { if (Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return; stop(); drag = true; el.classList.add('pal-dragging'); }
+    e.preventDefault();
+    const over = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-pal-cust]');
+    if (!over || over === el || over.parentElement !== row()) return;
+    const r = over.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2;
+    row().insertBefore(el, after ? over.nextSibling : over);
+  }, { passive: false });
+  const end = () => {
+    stop(); if (!el) return;
+    if (drag) { held = true; el.classList.remove('pal-dragging');
+      const shown = [...row().querySelectorAll('[data-pal-cust]')].map(x => x.dataset.palCust), l = palCustom();
+      const rest = l.filter(c => !shown.includes(c)); l.splice(0, l.length, ...shown.filter(c => l.includes(c)), ...rest); save(); }
+    el = null; drag = false;
+  };
+  for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, end);
+  document.addEventListener('click', e => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, true);   // a hold or a drag doesn't also pick the color
+}
 function openPalette(btn) {
   closePalette();
   palRange = edRange && edId === btn.dataset.ed ? edRange.cloneRange() : null;   // remember the selected text now
   const id = btn.dataset.ed, cmd = btn.dataset.cmd, hl = cmd === 'hiliteColor', list = hl ? HILITE_COLORS : TEXT_COLORS;
   const m = document.createElement('div'); m.className = 'palette pal-big'; m.id = 'palette';
-  const custom = palCustom().map(c => palSw(c, 'Custom ' + c)).join('');
+  const custom = palCustom().map(c => palSw(c, 'Custom ' + c, true)).join('');
   m.innerHTML = `<div class="pal-title">${hl ? 'Highlight color' : 'Text color'}</div>
     <button type="button" class="pal-none" data-color="${hl ? 'transparent' : 'reset'}">${hl ? '⌫ No highlight' : '↺ Default color'}</button>
     ${PAL_GRID.map((row, r) => `<div class="pal-grid10${r === 1 ? ' main' : ''}">${row.map(([c, n]) => palSw(c, n)).join('')}</div>`).join('')}
