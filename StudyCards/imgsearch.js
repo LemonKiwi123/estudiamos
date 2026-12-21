@@ -16,11 +16,18 @@ function picHtml() {
   return `<form method="dialog" class="pic-head" data-pic-form><h3 style="margin:0">🔎 Find a free picture</h3><button type="button" class="icon-btn" data-pic="close" aria-label="Close">✕</button></form>
     <form class="pic-search" data-pic-form><input class="inp" name="q" value="${esc(PIC.q)}" placeholder="Search for a picture (in English works best)" autocomplete="off" aria-label="Search"><button type="submit" class="btn primary">Search</button></form>
     <div class="seg-btns" style="margin:6px 0 8px">${[['free', 'Free for any use'], ['all', 'All Creative Commons']].map(([k, l]) => `<button type="button" class="btn sm ${PIC.lic === k ? 'primary' : ''}" data-pic="lic" data-k="${k}">${l}</button>`).join('')}</div>
-    <div class="pic-grid">${PIC.res.map((r, i) => `<button type="button" class="pic-item" data-pic="pick" data-i="${i}" title="${esc(`${r.title || 'Picture'} by ${r.creator || 'unknown'} · ${lic(r)}`)}"><img src="${esc(r.thumbnail)}" alt="${esc(r.title || '')}" loading="lazy"><span>${esc(lic(r))}</span></button>`).join('')}</div>
+    <div class="pic-grid">${PIC.res.map((r, i) => r.bad ? '' : `<button type="button" class="pic-item" data-pic="pick" data-i="${i}" title="${esc(`${r.title || 'Picture'} by ${r.creator || 'unknown'} · ${lic(r)}`)}"><img src="${esc(r.thumbnail)}" alt="${esc(r.title || '')}" loading="lazy"><span>${esc(lic(r))}</span></button>`).join('')}</div>
     ${PIC.busy ? '<p class="muted" style="text-align:center">Searching…</p>' : PIC.err ? `<p class="muted" style="text-align:center">${esc(PIC.err)}</p>` : PIC.q && !PIC.res.length ? '<p class="muted" style="text-align:center">No pictures found. Try a simpler word in English.</p>' : ''}
     ${PIC.more && !PIC.busy ? '<div style="text-align:center"><button type="button" class="btn" data-pic="more">Show more</button></div>' : ''}
     <p class="muted small" style="margin:8px 0 0">Pictures from <b>Openverse</b> (openverse.org), shared under Creative Commons licenses. The picture’s credit is added to the card’s notes. Made using Openverse, but not endorsed or certified by Openverse.</p>`;
 }
+/* a picture that won't load: try the full-size picture once, and if that fails too, take it out of the results */
+document.addEventListener('error', e => {
+  const img = e.target, it = img?.closest?.('#picDlg .pic-item'); if (!it || img.tagName !== 'IMG') return;
+  const r = PIC.res[+it.dataset.i];
+  if (r?.url && !img.dataset.tried && /^https:/.test(r.url)) { img.dataset.tried = 1; img.src = r.url; return; }
+  if (r) r.bad = true; it.remove();
+}, true);
 function picDraw() { const d = picDlg(); const y = d.querySelector('.pic-grid')?.scrollTop || 0; d.innerHTML = picHtml(); const g = d.querySelector('.pic-grid'); if (g) g.scrollTop = y; }
 async function picSearch(more) {
   if (!PIC.q.trim()) return; PIC.busy = true; PIC.err = ''; if (!more) { PIC.page = 1; PIC.res = []; } picDraw();

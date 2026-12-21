@@ -30,6 +30,21 @@
   --ok-bg:#17301f; --bad-bg:#3a1c1c;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25);
 }
+/* ---------- Scroll bars on computers: square, in the theme color, on a plain gray track ---------- */
+@media (hover:hover) and (pointer:fine){
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track{background:var(--surface2);border-left:1px solid var(--border)}
+  ::-webkit-scrollbar-track:horizontal{border-left:0;border-top:1px solid var(--border)}
+  ::-webkit-scrollbar-thumb{background:var(--accent);border-radius:0}
+  ::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--accent) 80%,var(--text))}
+  ::-webkit-scrollbar-corner{background:var(--surface2)}
+  /* inside windows, boxes and panels the bar floats a little in from the edge and the rounded corners */
+  :not(html)::-webkit-scrollbar{width:16px;height:16px}
+  :not(html)::-webkit-scrollbar-track{background:transparent;border:0;margin:14px 0}
+  :not(html)::-webkit-scrollbar-track:horizontal{margin:0 14px}
+  :not(html)::-webkit-scrollbar-thumb{border:4px solid transparent;background-clip:padding-box}
+  :not(html)::-webkit-scrollbar-corner{background:transparent}
+}
 /* ---------- Professional look (profile menu → Switch to the Professional look) ---------- */
 body.look-pro{--radius:8px;letter-spacing:.003em}
 :root:not([style*="--accent:"]) body.look-pro{--accent:#2563eb;--accent-soft:#e6eefd;--accent-ink:#fff}   /* the blue of the shortcut icon */
@@ -1088,7 +1103,7 @@ dialog h3{font-size:18px;margin-bottom:14px}
 .ed-tools.docked::-webkit-scrollbar{display:none}
 .ed-tools.docked{gap:6px;padding:6px 10px;background:var(--surface)}.ed-tools.docked .tool{flex:none;min-width:44px;height:44px;font-size:19px;border-radius:10px}.ed-tools.docked .tool svg{width:22px;height:22px}.ed-tools.docked .tool-sel{flex:none;height:44px}.ed-tools.docked .tool:active{background:var(--accent-soft)}
 .ed-tools.docked .tool-sp{display:none}
-.ed-tools.docked [data-act=edPic]{order:-4}.ed-tools.docked [data-act=edWebPic]{order:-3}.ed-tools.docked [data-act=edScan],.ed-tools.docked [data-act=edTranslate]{order:-2}.ed-tools.docked [data-act=speakField]{order:-1}
+.ed-tools.docked [data-act=edFocus]{order:-5}.ed-tools.docked [data-act=edPic]{order:-4}.ed-tools.docked [data-act=edWebPic]{order:-3}.ed-tools.docked [data-act=edScan],.ed-tools.docked [data-act=edTranslate]{order:-2}.ed-tools.docked [data-act=speakField]{order:-1}
 /* rounded top corners; the white carries on down so no page shows between the bar and the keyboard */
 .ed-tools.docked{border-radius:16px 16px 0 0;padding-top:14px;will-change:transform;box-shadow:0 40px 0 var(--surface),0 80px 0 var(--surface),0 120px 0 var(--surface),0 160px 0 var(--surface),0 200px 0 var(--surface),0 240px 0 var(--surface),0 -4px 14px rgba(0,0,0,.12)} :root{--ed-under:0px}
 /* iPhone Safari won't draw an element past the bottom of the visible page while the keyboard is up, but it does draw its shadow:
@@ -1108,6 +1123,21 @@ dialog h3{font-size:18px;margin-bottom:14px}
 /* phones: the toolbar only shows on top of the keyboard while you type, so the fields stay clean */
 @media (pointer: coarse){ .ed-tools:not(.docked){display:none} .ed-area{border-radius:10px} }
 .ed-area{min-height:64px;max-height:320px;overflow:auto;padding:9px 11px;border:1px solid var(--border);border-radius:0 0 10px 10px;background:var(--bg);outline:none;overflow-wrap:anywhere;font-weight:400}
+/* Edit card window: Front and Back side by side on computers, everything tighter, so the text boxes get the room */
+.card-sides>*+*,.card-ex>*+*{margin-top:14px}
+@media (hover:hover) and (pointer:fine) and (min-width:860px){
+  #dlg.card-dlg{width:min(1060px,calc(100vw - 32px));max-height:calc(100dvh - 24px)}
+  #dlg.card-dlg form{padding:14px 20px 16px;position:relative}
+  #dlg.card-dlg h3{margin-bottom:8px}
+  .card-dlg .swap-row{position:absolute;top:10px;right:20px;margin:0!important}
+  .card-dlg .dlg-body>*+*{margin-top:10px}
+  .card-dlg .card-sides,.card-dlg .card-ex{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+  .card-dlg :is(.card-sides,.card-ex)>*+*{margin-top:0}
+  .card-dlg .card-sides>.field{display:flex;flex-direction:column}
+  .card-dlg .card-sides .editor{flex:1;display:flex;flex-direction:column}
+  .card-dlg .card-sides .ed-area{flex:1}
+  .card-dlg textarea[name=notes]{height:44px}
+}
 .ed-area:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .ed-area:empty::before{content:attr(data-placeholder);color:var(--muted);pointer-events:none}
 .ed-area img{max-height:150px;max-width:100%;border-radius:8px;vertical-align:middle;margin:2px}
@@ -1574,7 +1604,7 @@ nav .ni{display:none}
 #rail{display:none}
 @media (min-width:1400px){
   body.has-rail{padding-right:calc(var(--rail-w) + var(--lay-gap) * 2)}
-  body.has-rail #rail{display:flex;position:fixed;top:var(--lay-gap);right:var(--lay-gap);bottom:var(--lay-gap);width:var(--rail-w);flex-direction:column;gap:14px;padding:0;overflow-y:auto;scrollbar-width:thin}
+  body.has-rail #rail{display:flex;position:fixed;top:var(--lay-gap);right:var(--lay-gap);bottom:var(--lay-gap);width:var(--rail-w);flex-direction:column;gap:14px;padding:0;overflow-y:auto}
   body.has-rail #rail[hidden]{display:none}
   body.has-rail .home-dash{display:none}
 }
@@ -2155,9 +2185,9 @@ kbd{display:inline-block;min-width:22px;text-align:center;padding:2px 7px;border
 .pic-dlg[open]{display:flex} .pic-dlg::backdrop{background:rgba(0,0,0,.45)}
 .pic-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .pic-search{display:flex;gap:8px} .pic-search .inp{margin:0;flex:1}
-.pic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;overflow:auto;min-height:120px;max-height:56vh;padding:2px}
-.pic-item{position:relative;border:2px solid transparent;border-radius:10px;padding:0;overflow:hidden;cursor:pointer;background:var(--surface2);aspect-ratio:1}
-.pic-item:hover,.pic-item:focus-visible{border-color:var(--accent)} .pic-item img{width:100%;height:100%;object-fit:cover;display:block}
+.pic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));grid-auto-rows:max-content;align-content:start;align-items:start;gap:8px;overflow:auto;min-height:120px;max-height:56vh;padding:2px;flex:1 1 auto}   /* max-content rows: with plain auto rows the squares were squeezed into thin overlapping strips */
+.pic-item{position:relative;border:2px solid transparent;border-radius:10px;padding:0;overflow:hidden;cursor:pointer;background:var(--surface2);aspect-ratio:1;width:100%;height:auto;align-self:start}
+.pic-item:hover,.pic-item:focus-visible{border-color:var(--accent)} .pic-item img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}   /* the square comes from the button, not the picture: iPhone Safari squashed the squares into thin strips */
 .pic-item span{position:absolute;left:4px;bottom:4px;font-size:10.5px;font-weight:700;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;padding:1px 6px}
 /* 💻 Code lab (code.js) */
 .mono,.pg-code,.code-box,.code-card,.rx-out{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
@@ -2499,7 +2529,7 @@ function migrate(s) {
   }
   return s;
 }
-const APP_VERSION = '1.22.0';
+const APP_VERSION = '1.23.0';
 let S = load();
 function save() {
   S.savedAt = Date.now();
@@ -2716,9 +2746,25 @@ function speakBtn(text, lang, big) {
 }
 
 /* ================= Dialogs ================= */
-function openDialog({ title, body, ok = 'Save', danger = false, wide = false, onOk, onOpen }) {
+/* On computers a window with card editors (Edit card) fits the screen: the Front and Back boxes get the tallest height that still fits, and scroll inside past that, so the window itself needs no scroll bar */
+function fitEditors(dlg) {
+  if (!dlg?.open || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+  const eds = [...dlg.querySelectorAll('.ed-area')]; if (!eds.length) return;
+  const top = dlg.scrollTop, fits = () => dlg.scrollHeight <= dlg.clientHeight, cap = h => eds.forEach(e => e.style.maxHeight = h);
+  cap('none');
+  if (!fits()) {
+    let lo = 64, hi = Math.max(...eds.map(e => e.scrollHeight));
+    while (hi - lo > 4) { const m = (lo + hi) >> 1; cap(m + 'px'); if (fits()) lo = m; else hi = m; }
+    cap(lo - 2 + 'px');   // a couple of pixels spare, so rounding never brings the scroll bar back
+  }
+  dlg.scrollTop = top;
+}
+addEventListener('resize', () => fitEditors($('#dlg')));
+document.addEventListener('input', e => { if (e.target.closest?.('#dlg .ed-area')) fitEditors($('#dlg')); });
+document.addEventListener('load', e => { if (e.target.closest?.('#dlg .ed-area')) fitEditors($('#dlg')); }, true);   // a picture finished loading
+function openDialog({ title, body, ok = 'Save', danger = false, wide = false, cls = '', onOk, onOpen }) {
   const dlg = $('#dlg');
-  dlg.className = wide ? 'wide' : '';
+  dlg.className = [wide ? 'wide' : '', cls].join(' ').trim();
   dlg.innerHTML = `<form><h3>${esc(title)}</h3><div class="dlg-body">${body}</div>
     <div class="dlg-actions"><button type="button" class="btn" data-dlg="cancel">Cancel</button>
     <button type="submit" class="btn ${danger ? 'danger' : 'primary'}">${esc(ok)}</button></div></form>`;
@@ -2727,12 +2773,19 @@ function openDialog({ title, body, ok = 'Save', danger = false, wide = false, on
   form.onsubmit = e => { e.preventDefault(); if (onOk(form) !== false) dlg.close(); };
   dlg.showModal();
   onOpen?.(dlg);
+  fitEditors(dlg);
   // put the cursor in the first real field. Never a toolbar dropdown (on phones, focusing the Font list pops it open),
   // and on touch screens don't jump into a card's text box either, so the keyboard doesn't cover the card you came to look at.
   const touch = matchMedia('(pointer: coarse)').matches;
   const cardEditor = !!form.querySelector('.ed-area, .ed-tools');
   const first = touch && cardEditor ? null : [...form.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]),textarea,select,.ed-area')].find(el => !el.closest('.ed-tools'));
   if (first) first.focus(); else if (touch) document.activeElement?.blur?.();   // phone + card editor: nothing selected, so no list or keyboard pops up
+  if (touch && cardEditor) {   // phones: open at the top, on the Front, even if the phone scrolled the window toward a box while it opened
+    let moved = false; const stop = () => moved = true;
+    for (const ev of ['pointerdown', 'touchstart', 'focusin']) dlg.addEventListener(ev, stop, { once: true, passive: true });
+    const top = () => { if (!moved && dlg.open && dlg.scrollTop) dlg.scrollTop = 0; };   // never once you touch it or a box has the cursor
+    top(); requestAnimationFrame(top); setTimeout(top, 150); setTimeout(top, 500);
+  }
 }
 function confirmDlg(title, msg, ok, fn) {
   openDialog({ title, body: `<p style="margin:0">${esc(msg)}</p>`, ok, danger: true, onOk: () => { fn(); } });
@@ -2782,16 +2835,16 @@ function deckDialog(deck) {
 function cardDialog(card, after) {
   const d = deckById(card.deckId);
   openDialog({
-    title: 'Edit card',
+    title: 'Edit card', cls: 'card-dlg',
     body: `
-      <div class="row-between" style="margin:-4px 0 2px"><span></span><button type="button" class="btn sm ghost" data-act="swapCard" data-id="${card.id}" title="Swap this card’s front and back (unsaved changes in this window are left out)">⇄ Swap sides</button></div>
-      <div class="field">Front <span class="hint muted">(${esc(langName(d.frontLang))})</span>
+      <div class="row-between swap-row" style="margin:-4px 0 2px"><span></span><button type="button" class="btn sm ghost" data-act="swapCard" data-id="${card.id}" title="Swap this card’s front and back (unsaved changes in this window are left out)">⇄ Swap sides</button></div>
+      <div class="card-sides"><div class="field"><span>Front <span class="hint muted">(${esc(langName(d.frontLang))})</span></span>
         ${editorHtml('ef', d, { html: sideHtml(card, 'front', d, { full: true }), text: cardFull(card, 'front'), lang: d.frontLang })}</div>
-      <div class="field">Back <span class="hint muted">(${esc(langName(d.backLang))})</span>
-        ${editorHtml('eb', d, { html: sideHtml(card, 'back', d, { full: true }), text: cardFull(card, 'back'), lang: d.backLang })}</div>
-      <label class="field">Example sentence <span class="hint muted">(${esc(langName(d.frontLang))}, optional, used by the games)</span>
+      <div class="field"><span>Back <span class="hint muted">(${esc(langName(d.backLang))})</span></span>
+        ${editorHtml('eb', d, { html: sideHtml(card, 'back', d, { full: true }), text: cardFull(card, 'back'), lang: d.backLang })}</div></div>
+      <div class="card-ex"><label class="field">Example sentence <span class="hint muted">(${esc(langName(d.frontLang))}, optional, used by the games)</span>
         <div class="inp-wrap"><input name="example" id="ee" value="${esc(card.example)}" placeholder="A sentence that uses the word">${d.frontLang && d.tts !== false ? `<button type="button" class="icon-btn speak" data-act="speakField" data-field="ee" data-lang="${d.frontLang}">${ICON.speak}</button>` : ''}</div></label>
-      <label class="field">Sentence translation <span class="hint muted">(optional)</span><input name="exampleTr" id="eet" value="${esc(card.exampleTr)}"></label>
+      <label class="field">Sentence translation <span class="hint muted">(optional)</span><input name="exampleTr" id="eet" value="${esc(card.exampleTr)}"></label></div>
       ${typeof suggestRow === 'function' ? suggestRow(card.deckId, 'ef', 'ee', 'eet') : ''}
       ${card.exampleSrc ? `<div class="muted small">Sentence from ${esc(card.exampleSrc)} (tatoeba.org, CC BY 2.0 FR)</div>` : ''}
       <label class="field">Notes <span class="hint muted">(optional)</span><textarea name="notes" rows="2">${esc(card.notes)}</textarea></label>
@@ -3601,6 +3654,16 @@ function saveBootLook() {
     if (view.name !== 'profiles') (window.bootLook ||= {}).desk = deskSimple();
   } catch {}
 }
+/* Study and Quick review on computers: the text keeps its size, and a long card scrolls inside itself so the whole page (card, answer buttons, keys line) fits in the window */
+function fitFlash() {
+  const f = $('#main .flash'); if (!f) return;
+  f.style.maxHeight = ''; f.style.overflowY = ''; f.style.justifyContent = '';
+  if (!matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+  const over = document.scrollingElement.scrollHeight - innerHeight; if (over <= 0) return;
+  f.style.maxHeight = Math.max(160, f.offsetHeight - over - 2) + 'px'; f.style.overflowY = 'auto'; f.style.justifyContent = 'flex-start';   // from the top, so the first line can't be cut off
+}
+addEventListener('resize', () => { if (view.name === 'study' || view.name === 'quick') fitFlash(); });
+document.addEventListener('load', e => { if (e.target.closest?.('#main .flash')) fitFlash(); }, true);   // a picture finished loading
 function render() {
   document.documentElement.classList.remove('booting'); setTimeout(saveBootLook, 0);
   applyTheme();
@@ -3622,6 +3685,7 @@ function render() {
     if (typeof posMaybeFill === 'function') posMaybeFill(deckById(view.deckId));
   }
   if (view.name === 'quiz' && curQ()?.mode === 'type' && !curQ().result) setTimeout(() => $('#typeAns')?.focus(), 0);
+  if (view.name === 'study' || view.name === 'quick') fitFlash();
   if (view.name === 'runner' && typeof initRunnerCanvas === 'function') initRunnerCanvas();
   if ((view.name === 'builder' || view.name === 'realsent') && typeof bldShowEnd === 'function') bldShowEnd();
   if (view.name === 'trails' && typeof trInit === 'function') trInit();
