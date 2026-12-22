@@ -5,12 +5,12 @@
    In the lists:  # = a number (#2 = the second one in the English)   % = whatever stood between “ and ” (%2 = the second)
    Your own words are never translated: cards, decks, folders and names are left alone even when they look like a menu word. */
 var UI_TR = window.UI_TR || (window.UI_TR = {});
-const UI_LANGS = { en: 'English', es: 'Español', pt: 'Português', fr: 'Français', it: 'Italiano', de: 'Deutsch', nl: 'Nederlands', ro: 'Română', pl: 'Polski', sv: 'Svenska', nb: 'Norsk bokmål', da: 'Dansk', ru: 'Русский', uk: 'Українська', tr: 'Türkçe' };
-const uiDevice = () => { const l = (navigator.languages?.[0] || navigator.language || 'en').slice(0, 2).toLowerCase().replace(/^n[on]$/, 'nb'); return UI_LANGS[l] ? l : 'en'; };
+const UI_LANGS = { en: 'English', es: 'Español', pt: 'Português', fr: 'Français', it: 'Italiano', de: 'Deutsch', nl: 'Nederlands', ro: 'Română', pl: 'Polski', sv: 'Svenska', nb: 'Norsk bokmål', da: 'Dansk', ru: 'Русский', uk: 'Українська', tr: 'Türkçe', ja: '日本語', ko: '한국어', zh: '简体中文', he: 'עברית', ar: 'العربية' };
+const uiDevice = () => { const l = (navigator.languages?.[0] || navigator.language || 'en').slice(0, 2).toLowerCase().replace(/^n[on]$/, 'nb').replace('iw', 'he'); return UI_LANGS[l] ? l : 'en'; };
 const uiLang = () => { const k = typeof S !== 'undefined' && S?.settings?.uiLang; return k && UI_LANGS[k] ? k : uiDevice(); };
 let uiOn = 'en', uiWatch = null;
 const uiDone = new WeakMap();   // text node → { was, now }, to go back to English
-const UI_SKIP = '.bld-chip .w,.bld-chip .g,.rs-q,b[lang],.wc-word,.wc-en,.sk-prompt,.rich,.word:not(.ui),.notes,.de-word,.rem-text,.keep-en,[contenteditable],script,style,svg,canvas,pre,code,textarea,.code-opt';
+const UI_SKIP = '.bld-chip .w,.bld-chip .g,.rs-q,b[lang],.wc-word,.wc-en,.sk-prompt,.rich,.word:not(.ui),.notes,.de-word,.rem-text,.keep-en,.pt-el b,.pt-big b,[contenteditable],script,style,svg,canvas,pre,code,textarea,.code-opt';
 const UI_ATTRS = ['placeholder', 'title', 'aria-label', 'label', 'alt', 'data-placeholder'];
 // where a word is surely the app's own, even if one of your cards says the same
 const UI_SURE = '[data-nav],.subj-tab,#phBar,.phm-sheet,.rate,.dlg-actions', UI_LABEL = 'h1,h2,h3,.btn,.set-row,.field';
@@ -20,9 +20,9 @@ const uiList = s => Object.fromEntries(s.trim().split('\n').map(l => l.split(' =
    the black pieces in chess), that wording goes to .game and is used only on the game screens. */
 const UI_GAME_VIEWS = new Set('games game gameResults matchSetup sentenceSetup runner towerSetup tower showdownSetup showdown millionaire priceSetup priceParty spinSetup spinSpell townSetup wordTown trailsTitle trails sagaTitle saga numgame speakgame speakstats listenSetup builder realsent chess'.split(' '));
 const uiInGame = () => typeof view !== 'undefined' && UI_GAME_VIEWS.has(view?.name);
-/* The subject pages (ui-subj-*.js): one row per line, “English | es | pt | fr | it | de | nl | ro | pl | sv | nb | da | ru | uk | tr”; an empty or unchanged one stays English.
+/* The subject pages (ui-subj-*.js): one row per line, “English | es | pt | fr | it | de | nl | ro | pl | sv | nb | da | ru | uk | tr | ja | ko | zh | he | ar”; an empty or unchanged one stays English.
    A subject's own wording of a menu word goes to .scoped and is used only on that subject's pages. */
-const UI_ROW_LANGS = ['es', 'pt', 'fr', 'it', 'de', 'nl', 'ro', 'pl', 'sv', 'nb', 'da', 'ru', 'uk', 'tr'];
+const UI_ROW_LANGS = ['es', 'pt', 'fr', 'it', 'de', 'nl', 'ro', 'pl', 'sv', 'nb', 'da', 'ru', 'uk', 'tr', 'ja', 'ko', 'zh', 'he', 'ar'];
 /* Each language's files load only when that language is in use (see uiLoad below), so the subject pages' rows are kept
    here and given to a language when its own files are in: in the order they came, as if everything had loaded at once. */
 const uiSubj = [];
@@ -65,21 +65,24 @@ function uiFind(t, deep = true) {   // the translation of one clean piece of tex
   const c = uiCountry(t); if (c) return c;
   let tm = t.match(/^(.+) \([a-zA-Z]+ tab\)$/);   // “Math (tip tab)” in the report-a-problem strip: the page's name is enough
   if (tm) { const r = uiFind(tm[1], false); if (r != null) return r; }
-  let em = t.match(/^(\d+) (\p{Lu}\p{Ll}+)$/u);   // “8 Oxygen”
+  let em = t.match(/^Custom (#[0-9a-f]{6})$/i); if (em) return `${uiFind('Custom', false) ?? 'Custom'} ${em[1]}`;   // a color of your own
+  em = t.match(/^(\d+) (\p{Lu}\p{Ll}+)$/u);   // “8 Oxygen”
   if (em) { const r = uiFind(em[2], false); if (r != null) return em[1] + ' ' + r; }
   em = t.match(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2}), (\d{1,4})$/);   // “Oct 4, 1957”
-  if (em) { const d = new Date(2000, UI_MONTHS.indexOf(em[1]), +em[2]); d.setFullYear(+em[3]); return d.toLocaleDateString(uiOn, { day: 'numeric', month: 'short', year: 'numeric' }); }
+  if (em) { const d = new Date(2000, UI_MONTHS.indexOf(em[1]), +em[2]); d.setFullYear(+em[3]); return d.toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', year: 'numeric' }); }
   if (t.endsWith(')') && t.split(')').length > t.split('(').length) { const r = uiFind(t.slice(0, -1), false); if (r != null) return r + ')'; }
-  if (t.includes(' → ')) { const p = t.split(' → ').map(x => uiFind(x, false)); if (p.every(x => x != null)) return p.join(' → '); }
+  if (t.includes(' → ')) { const p = t.split(' → ').map(x => uiFind(x, false)); if (p.every(x => x != null)) return p.join(L.rtl ? ' ← ' : ' → '); }
   if (!deep) return null;
-  if (/[:.…]$/.test(t)) { const r = uiFind(t.slice(0, -1), false); if (r != null) return r + t.slice(-1); }
+  if (/[:.…]$/.test(t)) { const r = uiFind(t.slice(0, -1), false); if (r != null) return r + (L.end?.[t.slice(-1)] ?? t.slice(-1)); }
   if (t.includes(' · ')) { let hit = false; const r = t.split(' · ').map(x => { const e = x.match(/^(?:\p{Extended_Pictographic}\uFE0F?\s*)+(?=\p{L})/u)?.[0] || '', z = uiIsMine(x, true) ? null : uiFind(x, false) ?? (e && !uiIsMine(x.slice(e.length), true) ? uiFind(x.slice(e.length), false) : null), y = z != null && e && !z.startsWith(e) ? e + z : z; if (y != null) hit = true; return y ?? x; }); if (hit) return r.join(' · '); }
   return null;
 }
+const uiFlip = s => s.replace(/[←→▸◂]/g, a => ({ '←': '→', '→': '←', '▸': '◂', '◂': '▸' })[a]);   // “back” points the other way on a right-to-left page
 function uiCore(one) {   // keeps the emoji, arrows and marks around the words
   let r = uiFind(one); if (r != null) return r;
   const m = one.match(/^([^\p{L}\p{N}“¿¡#]*)([\s\S]*?)([^\p{L}\p{N}”?!.)…:%]*)$/u); if (!m || !(m[1] || m[3])) return null;
-  return !uiIsMine(m[2], true) && (r = uiFind(m[2])) != null ? m[1] + r + m[3] : null;
+  if (uiIsMine(m[2], true) || (r = uiFind(m[2])) == null) return null;
+  return UI_TR[uiOn]?.rtl ? uiFlip(m[1]) + r + uiFlip(m[3]) : m[1] + r + m[3];
 }
 function uiTr(text) {   // null = nothing to change
   if (uiOn === 'en' || !/\p{L}/u.test(text)) return null;
@@ -105,11 +108,13 @@ function uiIsMine(t, names) {   // names: only your decks, folders and people, n
   const k = t.trim().toLowerCase(); return uiNames.has(k) || (!names && uiMine.has(k));
 }
 function uiText(node) {
-  const el = node.parentElement, t = node.nodeValue; if (!el || !/\p{L}/u.test(t)) return;
+  const el = node.parentElement, t = node.nodeValue; if (!el) return;
+  if (!/\p{L}/u.test(t)) { if (UI_TR[uiOn]?.rtl && /^\s*[←→▸◂]\s*$/.test(t) && !el.closest(UI_LTR) && uiDone.get(node)?.now !== t) { const now = uiFlip(t); uiDone.set(node, { was: t, now }); node.nodeValue = now; } return; }
   const d = uiDone.get(node); if (d && d.now === t) return;
   if (el.closest(UI_SKIP) && !(el.classList.contains('code-opt') && /^An error/.test(t))) return;   // a code answer stays as printed, “An error” is words
   const r = uiTr(t); if (r == null || r === t) return;
   if (!el.closest(UI_SURE) && uiIsMine(t, !!el.closest(UI_LABEL) && !el.closest('.opt,.in-game') && el.tagName !== 'OPTION')) return;
+  if (t.trim() === 'Home' && el.tagName === 'KBD') return;   // the key, not the Today page
   if (t.trim().length === 1 && !el.closest('.tour-card')) return;   // initials and letters, not the word “A”
   if (el.tagName === 'OPTION' && !el.hasAttribute('value')) el.value = t.trim();   // the list still answers with the English word
   uiDone.set(node, { was: t, now: r }); node.nodeValue = r;
@@ -134,8 +139,8 @@ function uiBack(root) {
    a language chosen later loads in the background and the page is drawn again when it's in. */
 const UI_SUBJ_FILES = 'math timeline keys code art world music science'.split(' ').map(s => `ui-subj-${s}.js`);
 const uiAsked = new Set(), uiFailed = new Set();
-let uiSubjAsked = false;
-const uiFiles = l => [`ui-${l}.js`, `ui-${l}-games.js`, ...(uiSubjAsked ? [] : (uiSubjAsked = true, UI_SUBJ_FILES))];
+let uiSubjAsked = false, uiRtlAsked = false;
+const uiFiles = l => [`ui-${l}.js`, `ui-${l}-games.js`, ...((l === 'he' || l === 'ar') && !uiRtlAsked ? (uiRtlAsked = true, ['uirtl.js']) : []), ...(uiSubjAsked ? [] : (uiSubjAsked = true, UI_SUBJ_FILES))];
 function uiLoaded(l) {   // after the last of a language's files
   const L = UI_TR[l]; if (!L) { uiFailed.add(l); return; } if (L.ready) return;
   L.ready = true; for (const x of uiSubj) uiSubjTo(l, x);
@@ -155,7 +160,7 @@ function uiFirst() {   // while the page is still loading: the language this dev
   if (l === 'en' || document.readyState !== 'loading') return;
   uiAsked.add(l); document.write(uiFiles(l).map(f => `<script src="${f}"><\/script>`).join('') + `<script>uiLoaded('${l}')<\/script>`);
 }
-{ const st = document.createElement('style'); st.textContent = 'html.ui-wait body{visibility:hidden}'; document.head.appendChild(st); }
+{ const st = document.createElement('style'); st.textContent = 'html.ui-wait body{visibility:hidden} html[lang=ko] body{word-break:keep-all;overflow-wrap:break-word}'; document.head.appendChild(st); }
 function uiSync() {
   let l = uiLang(); if (l === uiOn) return;
   if (!uiReady(l)) {
@@ -167,7 +172,7 @@ function uiSync() {
     l = 'en'; if (l === uiOn) return;
   }
   uiWatch?.disconnect(); uiWatch = null; if (uiOn !== 'en') uiBack(document.body);
-  uiOn = l; document.documentElement.lang = l; if (l === 'en') return;
+  uiOn = l; document.documentElement.lang = l; window.uiRtlSet?.(!!UI_TR[l]?.rtl); if (l === 'en') return;   // Hebrew and Arabic turn the page around (uirtl.js)
   uiApply(document.body);
   uiWatch = new MutationObserver(list => {
     const todo = new Set();
@@ -176,11 +181,13 @@ function uiSync() {
   });
   uiWatch.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: UI_ATTRS });
 }
-// dates follow the app's language, not the browser's
+// dates follow the app's language, not the browser's (Arabic with 0–9; Korean and Arabic on the 24-hour clock, so “3:49 PM” is a plain number like everywhere else)
+const uiLocale = () => { const l = (navigator.language || '').startsWith(uiOn) ? navigator.language : uiOn; return uiOn === 'ar' ? l.split('-u-')[0] + '-u-hc-h23-nu-latn' : uiOn === 'ko' ? l.split('-u-')[0] + '-u-hc-h23' : l; };
 for (const f of ['toLocaleDateString', 'toLocaleTimeString', 'toLocaleString']) {
   const was = Date.prototype[f];
-  Date.prototype[f] = function (l, o) { return was.call(this, uiOn !== 'en' && (l == null || (Array.isArray(l) && !l.length)) ? (navigator.language || '').startsWith(uiOn) ? navigator.language : uiOn : l, o); };
+  Date.prototype[f] = function (l, o) { return was.call(this, uiOn !== 'en' && (l == null || (Array.isArray(l) && !l.length)) ? uiLocale() : l, o); };
 }
+{ const was = Number.prototype.toLocaleString; Number.prototype.toLocaleString = function (l, o) { return was.call(this, l == null && uiOn === 'ar' ? 'en-US' : l, o); }; }
 if (typeof views !== 'undefined' && typeof views.settings === 'function') {
   const base = views.settings, mark = '<div class="set-row"><div><b>Background theme and theme color</b>';
   views.settings = function () {

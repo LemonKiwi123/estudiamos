@@ -10,7 +10,7 @@ if (!STARTERS.es) { const s = { decks: [], cards: [] }; seed(s, false); const d 
   STARTERS.es = { name: d.name, flag: '🇪🇸', label: 'Spanish', frontLang: d.frontLang, backLang: d.backLang, cards: s.cards.map(c => [c.front, c.back, c.notes, c.example, c.exampleTr]) }; }
 
 /* the voice of each menu language, for the meanings of a new deck */
-const UI_VOICE = { es: 'es-ES', pt: 'pt-BR', fr: 'fr-FR', it: 'it-IT', de: 'de-DE', nl: 'nl-NL', ro: 'ro-RO', pl: 'pl-PL', sv: 'sv-SE', nb: 'nb-NO', da: 'da-DK', ru: 'ru-RU', uk: 'uk-UA', tr: 'tr-TR' };
+const UI_VOICE = { es: 'es-ES', pt: 'pt-BR', fr: 'fr-FR', it: 'it-IT', de: 'de-DE', nl: 'nl-NL', ro: 'ro-RO', pl: 'pl-PL', sv: 'sv-SE', nb: 'nb-NO', da: 'da-DK', ru: 'ru-RU', uk: 'uk-UA', tr: 'tr-TR', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN', he: 'he-IL', ar: 'ar-SA' };
 const learnList = () => Array.isArray(S.settings.learn) ? S.settings.learn : [];
 const learnVoice = k => STARTERS[k]?.frontLang || k;                    // fr → fr-FR
 const learnName = k => STARTERS[k]?.label || langName(k);
@@ -51,7 +51,7 @@ function learnSave(keys, addDecks) {
 }
 /* the inside of the window; on = the ticked choices, so changing the menus' language keeps them */
 function learnBody(first, on, other, none) {
-  const ui = uiLang(), es = ui === 'es', keys = Object.keys(STARTERS), top = { es: ['en', 'fr', 'it', 'pt-BR', 'de', 'ja'], pt: ['en', 'es', 'fr', 'it', 'de', 'ja'], fr: ['en', 'es', 'it', 'de', 'pt-BR', 'ja'], it: ['en', 'es', 'fr', 'de', 'pt-BR', 'ja'], de: ['en', 'es', 'fr', 'it', 'pt-BR', 'ja'], nl: ['en', 'es', 'fr', 'de', 'it', 'ja'], ro: ['en', 'es', 'fr', 'it', 'de', 'ja'], pl: ['en', 'de', 'es', 'fr', 'it', 'ja'], sv: ['en', 'es', 'fr', 'de', 'it', 'ja'], nb: ['en', 'es', 'fr', 'de', 'it', 'ja'], da: ['en', 'es', 'fr', 'de', 'it', 'ja'], ru: ['en', 'de', 'fr', 'es', 'it', 'ja'], uk: ['en', 'de', 'es', 'fr', 'it', 'ja'], tr: ['en', 'de', 'es', 'fr', 'it', 'ja'] }[ui] || ['es', 'fr', 'ja', 'de', 'it', 'ko'];
+  const ui = uiLang(), es = ui === 'es', keys = Object.keys(STARTERS), top = { es: ['en', 'fr', 'it', 'pt-BR', 'de', 'ja'], pt: ['en', 'es', 'fr', 'it', 'de', 'ja'], fr: ['en', 'es', 'it', 'de', 'pt-BR', 'ja'], it: ['en', 'es', 'fr', 'de', 'pt-BR', 'ja'], de: ['en', 'es', 'fr', 'it', 'pt-BR', 'ja'], nl: ['en', 'es', 'fr', 'de', 'it', 'ja'], ro: ['en', 'es', 'fr', 'it', 'de', 'ja'], pl: ['en', 'de', 'es', 'fr', 'it', 'ja'], sv: ['en', 'es', 'fr', 'de', 'it', 'ja'], nb: ['en', 'es', 'fr', 'de', 'it', 'ja'], da: ['en', 'es', 'fr', 'de', 'it', 'ja'], ru: ['en', 'de', 'fr', 'es', 'it', 'ja'], uk: ['en', 'de', 'es', 'fr', 'it', 'ja'], tr: ['en', 'de', 'es', 'fr', 'it', 'ja'], ja: ['en', 'ko', 'zh', 'fr', 'es', 'de'], ko: ['en', 'ja', 'zh', 'es', 'fr', 'de'], zh: ['en', 'ja', 'ko', 'fr', 'es', 'de'], he: ['en', 'es', 'fr', 'ar', 'it', 'de'], ar: ['en', 'fr', 'es', 'tr', 'de', 'it'] }[ui] || ['es', 'fr', 'ja', 'de', 'it', 'ko'];
   keys.sort((a, b) => (top.includes(b) - top.includes(a)) || (top.includes(a) ? top.indexOf(a) - top.indexOf(b) : 0));
   const shown = first ? keys.filter(k => ui === 'en' || langBase(learnVoice(k)) !== ui) : keys, bases = new Set(Object.values(STARTERS).map(s => langBase(s.frontLang)));
   const others = LANGS.filter(([c]) => !bases.has(langBase(c)));
