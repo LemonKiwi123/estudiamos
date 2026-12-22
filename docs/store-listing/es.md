@@ -27,7 +27,7 @@ PARA CUALQUIER MATERIA
 Inglés, francés, japonés, portugués, biología, historia… Si cabe en una tarjeta, puedes estudiarlo.
 
 IMPORTANTE
-Los menús y los juegos están en español, y también en inglés, portugués, francés, italiano, alemán, neerlandés, rumano, polaco, sueco, noruego y danés. Los mazos y las frases de otros idiomas (no el inglés) vienen con su significado en inglés. ¡Dilo! necesita conexión a internet.
+Los menús y los juegos están en español, y también en inglés, portugués, francés, italiano, alemán, neerlandés, rumano, polaco, sueco, noruego, danés, ruso, ucraniano, turco, japonés, coreano, chino, hebreo y árabe. Los mazos y las frases de otros idiomas (no el inglés) vienen con su significado en inglés. ¡Dilo! necesita conexión a internet.
 
 ## Descripción corta
 
@@ -35,11 +35,9 @@ Tarjetas, pruebas y juegos para aprender idiomas con tus propias palabras. Grati
 
 ## Novedades de esta versión
 
-• Menús, juegos y páginas de materias también en alemán, neerlandés, rumano, polaco, sueco, noruego y danés.
-• Cuatro fondos nuevos con degradado: Laguna, Atardecer, Crepúsculo y Menta.
-• El diseño sencillo ya muestra el fondo que elijas, también tu propia imagen.
-• Editar perfil: elige una foto o tus iniciales.
-• Los iconos de la app siguen siendo iconos aunque una de tus tarjetas sea solo ese emoji.
+• Menús, juegos y páginas de materias también en japonés, coreano, chino, hebreo y árabe.
+• En hebreo y árabe toda la app va de derecha a izquierda.
+• Los botones más nuevos (Izquierda / Centro / Derecha al editar, Saltar en Repaso rápido, consejos de colores) ya están traducidos en todos los idiomas.
 
 ## Características (una por línea)
 

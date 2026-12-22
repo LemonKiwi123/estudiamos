@@ -21,7 +21,7 @@ Connect your phone over your own Wi-Fi and pick up where you left off. Your deck
 FOR ANY SUBJECT
 Spanish, French, Japanese, biology, history… If it fits on a card, you can study it.
 
-Menus and games come in 12 languages: English, Spanish, Portuguese, French, Italian, German, Dutch, Romanian, Polish, Swedish, Norwegian and Danish. Say it! needs an internet connection.
+Menus and games come in 20 languages: English, Spanish, Portuguese, French, Italian, German, Dutch, Romanian, Polish, Swedish, Norwegian, Danish, Russian, Ukrainian, Turkish, Japanese, Korean, Chinese, Hebrew and Arabic. Say it! needs an internet connection.
 
 ## Short description
 
@@ -29,11 +29,9 @@ Flashcards, quizzes and games for learning languages with your own words. Free, 
 
 ## What's new in this version
 
-• Menus, games and every subject page now come in German, Dutch, Romanian, Polish, Swedish, Norwegian and Danish too.
-• Four new gradient backgrounds: Lagoon, Sunset, Twilight and Mint.
-• The simple layout now shows the background you pick, including your own picture.
-• Edit profile: choose a photo or your initials.
-• App icons stay icons even when one of your cards is just that emoji.
+• Menus, games and every subject page now come in Japanese, Korean, Chinese, Hebrew and Arabic too.
+• In Hebrew and Arabic the whole app runs right to left.
+• The newest buttons (Edit card Left / Center / Right, Quick review Skip, custom color tips) are translated in every menu language.
 
 ## Features (one per line)
 
